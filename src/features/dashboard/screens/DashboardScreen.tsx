@@ -1,15 +1,22 @@
 import React, { useEffect } from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
+import type { NativeStackScreenProps } from '@react-navigation/native-stack';
+import type { RootStackParamList } from '@/app/navigation/types';
 import {
   FloatingQRISButton,
   SegmentedPillTabs,
   SkeletonShimmer,
 } from '@/components';
+import { GrowthTabView } from '@/features/growth/components/GrowthTabView';
+import { InsightTabView } from '@/features/insight/components/InsightTabView';
+import { TransaksiTabView } from '@/features/transaksi/components/TransaksiTabView';
 import { useAuthStore } from '@/store/authStore';
 import { useUiStore, type DashboardTab } from '@/store/uiStore';
-import { colors, radius, spacing, typography } from '@/theme';
+import { colors, radius, spacing } from '@/theme';
 import { DashboardHeader } from '../components/DashboardHeader';
+
+type Props = NativeStackScreenProps<RootStackParamList, 'Dashboard'>;
 
 const DASHBOARD_TABS = [
   { key: 'insight', label: 'Insight' },
@@ -17,7 +24,7 @@ const DASHBOARD_TABS = [
   { key: 'growth', label: 'Growth' },
 ] as const;
 
-export function DashboardScreen() {
+export function DashboardScreen({ navigation }: Props) {
   const insets = useSafeAreaInsets();
   const touchActivity = useAuthStore((s) => s.touchActivity);
   const {
@@ -41,6 +48,38 @@ export function DashboardScreen() {
     setActiveDashboardTab(tab);
   };
 
+  const renderTabBody = () => {
+    if (shouldShowDashboardSkeleton) {
+      return (
+        <View style={styles.skeletonWrap}>
+          <SkeletonShimmer height={148} borderRadius={radius.lg} />
+          <SkeletonShimmer height={180} borderRadius={radius.lg} />
+          <SkeletonShimmer height={116} borderRadius={radius.lg} />
+        </View>
+      );
+    }
+
+    switch (activeDashboardTab) {
+      case 'insight':
+        return (
+          <InsightTabView
+            onOpenHighlightDetail={(insightId) =>
+              navigation.navigate('InsightDetail', { insightId })
+            }
+          />
+        );
+      case 'growth':
+        return <GrowthTabView />;
+      case 'transaksi':
+      default:
+        return (
+          <TransaksiTabView
+            onPressTransfer={() => navigation.navigate('TransferHub')}
+          />
+        );
+    }
+  };
+
   return (
     <SafeAreaView style={styles.safeArea} edges={['top']}>
       <DashboardHeader />
@@ -62,30 +101,7 @@ export function DashboardScreen() {
         showsVerticalScrollIndicator={false}
         onScrollBeginDrag={touchActivity}
       >
-        {shouldShowDashboardSkeleton ? (
-          <View style={styles.skeletonWrap}>
-            <SkeletonShimmer height={140} borderRadius={radius.lg} />
-            <SkeletonShimmer height={180} borderRadius={radius.lg} />
-            <SkeletonShimmer height={110} borderRadius={radius.lg} />
-          </View>
-        ) : (
-          <View style={styles.placeholderCard}>
-            <Text style={styles.placeholderEyebrow}>
-              TAB {activeDashboardTab.toUpperCase()}
-            </Text>
-            <Text style={styles.placeholderTitle}>
-              {activeDashboardTab === 'insight'
-                ? 'Highlight & Rekap Keuanganmu'
-                : activeDashboardTab === 'growth'
-                  ? 'Aset Kamu & Tambah Produk'
-                  : 'Rekening, Fitur Pilihan & Promo'}
-            </Text>
-            <Text style={styles.placeholderBody}>
-              Shell Dashboard Phase 2 siap. Konten lengkap tab Insight, Transaksi, dan Growth
-              akan diisi pada Phase 3 sesuai desain wondr.mp4.
-            </Text>
-          </View>
-        )}
+        {renderTabBody()}
       </ScrollView>
 
       <View
@@ -116,30 +132,9 @@ const styles = StyleSheet.create({
   },
   scrollContent: {
     padding: spacing.lg,
-    gap: spacing.lg,
   },
   skeletonWrap: {
     gap: spacing.lg,
-  },
-  placeholderCard: {
-    backgroundColor: colors.bgPrimary,
-    borderRadius: radius.lg,
-    padding: spacing.xl,
-    gap: spacing.sm,
-  },
-  placeholderEyebrow: {
-    ...typography.micro,
-    color: colors.brandOrange,
-    fontWeight: '700',
-    letterSpacing: 0.6,
-  },
-  placeholderTitle: {
-    ...typography.h2,
-    color: colors.textPrimary,
-  },
-  placeholderBody: {
-    ...typography.body,
-    color: colors.textSecondary,
   },
   qrisAnchor: {
     position: 'absolute',

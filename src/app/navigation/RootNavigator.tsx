@@ -5,6 +5,13 @@ import { AuthLoginModal } from '@/features/auth/screens/AuthLoginModal';
 import { PreLoginScreen } from '@/features/auth/screens/PreLoginScreen';
 import { SplashScreen } from '@/features/auth/screens/SplashScreen';
 import { DashboardScreen } from '@/features/dashboard/screens/DashboardScreen';
+import { InsightDetailScreen } from '@/features/insight/screens/InsightDetailScreen';
+import { NewRecipientScreen } from '@/features/transfer/screens/NewRecipientScreen';
+import { PinVerificationScreen } from '@/features/transfer/screens/PinVerificationScreen';
+import { TransferConfirmScreen } from '@/features/transfer/screens/TransferConfirmScreen';
+import { TransferDetailScreen } from '@/features/transfer/screens/TransferDetailScreen';
+import { TransferHubScreen } from '@/features/transfer/screens/TransferHubScreen';
+import { TransferSuccessScreen } from '@/features/transfer/screens/TransferSuccessScreen';
 import { useAuthStore } from '@/store/authStore';
 import { useUiStore } from '@/store/uiStore';
 import type { RootStackParamList } from './types';
@@ -32,7 +39,24 @@ export function RootNavigator() {
             />
           </>
         ) : (
-          <Stack.Screen name="Dashboard" component={DashboardScreen} />
+          <>
+            <Stack.Screen name="Dashboard" component={DashboardScreen} />
+            <Stack.Screen name="InsightDetail" component={InsightDetailScreen} />
+            <Stack.Screen name="TransferHub" component={TransferHubScreen} />
+            <Stack.Screen name="NewRecipient" component={NewRecipientScreen} />
+            <Stack.Screen name="TransferDetail" component={TransferDetailScreen} />
+            <Stack.Screen name="TransferConfirm" component={TransferConfirmScreen} />
+            <Stack.Screen
+              name="PinVerification"
+              component={PinVerificationScreen}
+              options={{ presentation: 'modal' }}
+            />
+            <Stack.Screen
+              name="TransferSuccess"
+              component={TransferSuccessScreen}
+              options={{ gestureEnabled: false }}
+            />
+          </>
         )}
       </Stack.Navigator>
     </NavigationContainer>

@@ -1,10 +1,34 @@
+import type {
+  TransferInquiryData,
+  TransferMethodCode,
+  TransferReceiptData,
+} from '@/services/api/types';
+
+export interface TransferDraft {
+  inquiry: TransferInquiryData;
+  sourceAccountId: string;
+  sourceProductName: string;
+  sourceAccountNumber: string;
+  sourceBalance: number;
+  amount: number;
+  transferMethod: TransferMethodCode;
+  transferMethodLabel: string;
+  adminFee: number;
+  purposeCode: string;
+  purposeLabel: string;
+  note: string;
+}
+
 export type RootStackParamList = {
   Splash: undefined;
   PreLogin: undefined;
   AuthLogin: undefined;
   Dashboard: undefined;
-  // Routes prepared for Phase 3 & Phase 4
   InsightDetail: { insightId: string };
   TransferHub: undefined;
   NewRecipient: undefined;
+  TransferDetail: { inquiry: TransferInquiryData };
+  TransferConfirm: { draft: TransferDraft };
+  PinVerification: { draft: TransferDraft; idempotencyKey: string };
+  TransferSuccess: { receipt: TransferReceiptData; bankCode: string };
 };
