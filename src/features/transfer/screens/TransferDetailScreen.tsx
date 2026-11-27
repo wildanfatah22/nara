@@ -186,10 +186,10 @@ export function TransferDetailScreen({ navigation, route }: Props) {
             >
               <View style={styles.cardBoxLeft}>
                 <Text style={styles.cardBold}>
-                  {sourceAccount?.productName ?? 'TAPLUS PEGAWAI BNI'}
+                  {sourceAccount?.productName ?? 'TAPLUS BNI'}
                 </Text>
                 <Text style={styles.cardSub}>
-                  {sourceAccount?.accountNumber ?? '2108565954'}
+                  {sourceAccount?.accountNumber ?? '1000000001'}
                 </Text>
                 <Text style={styles.cardBold}>
                   {hideSourceBalance ? formatIDRMasked() : formatIDR(sourceBalance)}

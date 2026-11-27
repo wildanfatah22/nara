@@ -56,7 +56,7 @@ export function AuthLoginModal({ navigation }: Props) {
       <View style={styles.body}>
         <Text style={styles.title}>Masukkan PIN wondr</Text>
         <Text style={styles.subtitle}>
-          Masukkan 6 digit PIN kamu untuk mengakses akun Wildan.
+          Masukkan 6 digit PIN kamu untuk mengakses akun demo.
         </Text>
 
         <View style={styles.dotsRow}>

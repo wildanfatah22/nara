@@ -61,7 +61,7 @@ export function formatIDRMasked(): string {
 }
 
 /**
- * Formats percentage using Indonesian comma decimal separator, e.g. 85.6 -> "85,6%".
+ * Formats percentage using Indonesian comma decimal separator, e.g. 75.5 -> "75,5%".
  */
 export function formatPercentage(value: number, decimals = 1): string {
   const safe = Number.isFinite(value) ? value : 0;
@@ -69,7 +69,7 @@ export function formatPercentage(value: number, decimals = 1): string {
 }
 
 /**
- * Masks an account number keeping only the last 3 digits, e.g. "2108565954" -> "******954".
+ * Masks an account number keeping only the last 3 digits, e.g. "1000000001" -> "******001".
  */
 export function maskAccountNumber(accountNumber: string): string {
   const cleaned = accountNumber.trim();

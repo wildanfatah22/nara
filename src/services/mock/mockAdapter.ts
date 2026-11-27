@@ -134,7 +134,7 @@ export class MockApiService implements WondrApiService {
     return {
       periodLabel: '1 Nov 2026 - 26 Nov 2026',
       accountFilterLabel:
-        params.accountId === 'ALL' ? 'Semua tabungan & giro rupiah' : 'TAPLUS PEGAWAI BNI',
+        params.accountId === 'ALL' ? 'Semua tabungan & giro rupiah' : 'TAPLUS BNI',
       totalIncome: this.db.totalIncome,
       totalExpense: this.db.totalExpense,
       netDifference: this.db.totalIncome - this.db.totalExpense,

@@ -36,13 +36,13 @@ export function DashboardHeader() {
         </View>
       </View>
 
-      {/* Greeting Row: Avatar + Hi, Wildan! + Notifikasi & Bukti Transaksi */}
+      {/* Greeting Row: Avatar + Hi, Nara! + Notifikasi & Bukti Transaksi */}
       <View style={styles.greetingRow}>
         <View style={styles.userLeft}>
           <View style={styles.avatar}>
-            <Text style={styles.avatarText}>{user?.initials ?? 'W'}</Text>
+            <Text style={styles.avatarText}>{user?.initials ?? 'NP'}</Text>
           </View>
-          <Text style={styles.greetingText}>Hi, {user?.displayName ?? 'Wildan'}!</Text>
+          <Text style={styles.greetingText}>Hi, {user?.displayName ?? 'Nara'}!</Text>
         </View>
 
         <View style={styles.iconActions}>

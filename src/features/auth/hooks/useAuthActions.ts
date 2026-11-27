@@ -42,7 +42,7 @@ export function useAuthActions(onSuccess?: () => void) {
       setErrorMsg(null);
       try {
         const session = await apiService.login({
-          identifier: 'wildan@example.com',
+          identifier: 'nara.demo@example.com',
           pin: enteredPin,
           deviceId: DEVICE_ID,
         });
