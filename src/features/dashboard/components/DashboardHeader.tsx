@@ -6,7 +6,11 @@ import { useAuthStore } from '@/store/authStore';
 import { useUiStore } from '@/store/uiStore';
 import { colors, radius, spacing, typography } from '@/theme';
 
-export function DashboardHeader() {
+interface DashboardHeaderProps {
+  onPressHistory: () => void;
+}
+
+export function DashboardHeader({ onPressHistory }: DashboardHeaderProps) {
   const user = useAuthStore((s) => s.user);
   const logout = useAuthStore((s) => s.logout);
   const openComingSoon = useUiStore((s) => s.openComingSoon);
@@ -55,7 +59,7 @@ export function DashboardHeader() {
           </Pressable>
 
           <Pressable
-            onPress={() => openComingSoon('Bukti Transaksi')}
+            onPress={onPressHistory}
             style={({ pressed }) => [styles.iconBtn, pressed && styles.pressed]}
           >
             <Receipt size={18} color={colors.textPrimary} />

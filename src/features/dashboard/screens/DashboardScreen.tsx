@@ -93,7 +93,7 @@ export function DashboardScreen({ navigation }: Props) {
 
   return (
     <SafeAreaView style={styles.safeArea} edges={['top']}>
-      <DashboardHeader />
+      <DashboardHeader onPressHistory={() => navigation.navigate('TransactionHistory')} />
 
       <View style={styles.tabBarWrap}>
         <SegmentedPillTabs<DashboardTab>

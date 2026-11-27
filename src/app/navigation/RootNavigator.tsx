@@ -5,6 +5,8 @@ import { AuthLoginModal } from '@/features/auth/screens/AuthLoginModal';
 import { PreLoginScreen } from '@/features/auth/screens/PreLoginScreen';
 import { SplashScreen } from '@/features/auth/screens/SplashScreen';
 import { DashboardScreen } from '@/features/dashboard/screens/DashboardScreen';
+import { TransactionFilterScreen } from '@/features/history/screens/TransactionFilterScreen';
+import { TransactionHistoryScreen } from '@/features/history/screens/TransactionHistoryScreen';
 import { CategoryTransactionsScreen } from '@/features/insight/screens/CategoryTransactionsScreen';
 import { InsightDetailScreen } from '@/features/insight/screens/InsightDetailScreen';
 import { RecapSettingsScreen } from '@/features/insight/screens/RecapSettingsScreen';
@@ -51,6 +53,14 @@ export function RootNavigator() {
               component={CategoryTransactionsScreen}
             />
             <Stack.Screen name="RecapSettings" component={RecapSettingsScreen} />
+            <Stack.Screen
+              name="TransactionHistory"
+              component={TransactionHistoryScreen}
+            />
+            <Stack.Screen
+              name="TransactionFilter"
+              component={TransactionFilterScreen}
+            />
             <Stack.Screen name="TransferHub" component={TransferHubScreen} />
             <Stack.Screen name="NewRecipient" component={NewRecipientScreen} />
             <Stack.Screen name="TransferDetail" component={TransferDetailScreen} />

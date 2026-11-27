@@ -3,6 +3,7 @@ import type {
   BankItem,
   CategoryTransactionItem,
   EwalletSummaryItem,
+  FundingSourceItem,
   GrowthOverviewData,
   InsightHighlightData,
   PromoItem,
@@ -55,6 +56,7 @@ export const INCOME_CATEGORY_META: readonly CategoryMeta[] = [
 export interface MockDbState {
   user: UserProfile;
   accounts: AccountItem[];
+  fundingSources: FundingSourceItem[];
   preloginPromos: PromoItem[];
   dashboardPromos: PromoItem[];
   ewallets: EwalletSummaryItem[];
@@ -99,6 +101,26 @@ export function createInitialMockDb(): MockDbState {
         currency: 'IDR',
         effectiveBalance: 5400000,
         cardTheme: 'teal',
+      },
+    ],
+    fundingSources: [
+      {
+        id: 'acc_01',
+        group: 'SAVINGS',
+        productName: 'TAPLUS BNI',
+        displayNumber: '1000000001',
+      },
+      {
+        id: 'acc_02',
+        group: 'SAVINGS',
+        productName: 'TAPLUS BISNIS',
+        displayNumber: '1000000002',
+      },
+      {
+        id: 'cc_01',
+        group: 'CREDIT_CARD',
+        productName: 'BNI Visa Platinum',
+        displayNumber: '4000 12** **** 9999',
       },
     ],
     preloginPromos: [
@@ -462,6 +484,67 @@ export function createInitialMockDb(): MockDbState {
         methodLabel: 'QRIS',
         status: 'SUCCESS',
         amount: 320000,
+      },
+      // --- Earlier months & status samples (Jun - Sep) ---
+      {
+        id: 'tx_20',
+        accountId: 'acc_01',
+        period: '2026-09',
+        date: '2026-09-18T14:15:00+07:00',
+        dateLabel: '18 Sep 2026',
+        type: 'EXPENSE',
+        categoryCode: 'OUTGOING_TRANSFER',
+        categoryName: 'Uang keluar',
+        title: 'Transfer',
+        subtitle: 'BCA · FAJAR NUGROHO',
+        methodLabel: 'Transfer',
+        status: 'SUCCESS',
+        amount: 750000,
+      },
+      {
+        id: 'tx_21',
+        accountId: 'acc_01',
+        period: '2026-08',
+        date: '2026-08-21T10:30:00+07:00',
+        dateLabel: '21 Agu 2026',
+        type: 'EXPENSE',
+        categoryCode: 'TOPUP',
+        categoryName: 'Top-up',
+        title: 'E-Wallet',
+        subtitle: 'GOPAY · 081200001111',
+        methodLabel: 'E-Wallet',
+        status: 'SUCCESS',
+        amount: 150000,
+      },
+      {
+        id: 'tx_22',
+        accountId: 'acc_01',
+        period: '2026-07',
+        date: '2026-07-14T16:45:00+07:00',
+        dateLabel: '14 Jul 2026',
+        type: 'EXPENSE',
+        categoryCode: 'SHOPPING',
+        categoryName: 'Belanja',
+        title: 'Lifestyle',
+        subtitle: 'TIKET PESAWAT NUSANTARA',
+        methodLabel: 'Lifestyle',
+        status: 'PENDING',
+        amount: 1250000,
+      },
+      {
+        id: 'tx_23',
+        accountId: 'acc_01',
+        period: '2026-06',
+        date: '2026-06-09T11:10:00+07:00',
+        dateLabel: '9 Jun 2026',
+        type: 'EXPENSE',
+        categoryCode: 'FOOD_BEVERAGE',
+        categoryName: 'Makanan & minuman',
+        title: 'QRIS',
+        subtitle: 'WARUNG SEJAHTERA - TANGERANG',
+        methodLabel: 'QRIS',
+        status: 'FAILED',
+        amount: 45000,
       },
     ],
     growth: {

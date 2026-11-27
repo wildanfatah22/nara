@@ -24,6 +24,8 @@ import type {
   RefreshTokenRequest,
   SaveRecipientData,
   SaveRecipientRequest,
+  TransactionHistoryData,
+  TransactionHistoryFilter,
   TransferExecuteRequest,
   TransferInquiryData,
   TransferInquiryRequest,
@@ -103,6 +105,21 @@ export const realApiService: WondrApiService = {
 
   updateRecapSettings: (payload: RecapSettingsData) =>
     unwrap(httpClient.put<ApiResponse<RecapSettingsData>>('/insights/recap/settings', payload)),
+
+  getTransactionHistory: (filter: TransactionHistoryFilter) =>
+    unwrap(
+      httpClient.get<ApiResponse<TransactionHistoryData>>('/transactions/history', {
+        params: {
+          month: filter.monthKey ?? undefined,
+          sourceIds: filter.sourceIds.length > 0 ? filter.sourceIds.join(',') : undefined,
+          periodPreset: filter.periodPreset ?? undefined,
+          startDate: filter.customStartDate ?? undefined,
+          endDate: filter.customEndDate ?? undefined,
+          methods: filter.methods.length > 0 ? filter.methods.join(',') : undefined,
+          statuses: filter.statuses.length > 0 ? filter.statuses.join(',') : undefined,
+        },
+      })
+    ),
 
   getGrowthOverview: () =>
     unwrap(httpClient.get<ApiResponse<GrowthOverviewData>>('/growth/overview')),

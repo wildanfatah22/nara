@@ -1,6 +1,17 @@
 import { create } from 'zustand';
+import type { TransactionHistoryFilter } from '@/services/api/types';
 
 export type DashboardTab = 'insight' | 'transaksi' | 'growth';
+
+export const DEFAULT_HISTORY_FILTER: TransactionHistoryFilter = {
+  monthKey: '2026-11',
+  sourceIds: [],
+  periodPreset: null,
+  customStartDate: null,
+  customEndDate: null,
+  methods: [],
+  statuses: [],
+};
 
 export interface ToastState {
   visible: boolean;
@@ -19,6 +30,8 @@ interface UiState {
   comingSoonTitle: string | null;
   selectedInsightAccountIds: string[];
   selectedInsightPeriod: string;
+  transactionHistoryFilter: TransactionHistoryFilter;
+  shouldShowHistorySkeleton: boolean;
 
   setHasSeenSplash: () => void;
   setActiveDashboardTab: (tab: DashboardTab) => void;
@@ -32,6 +45,9 @@ interface UiState {
   closeComingSoon: () => void;
   setSelectedInsightAccountIds: (ids: string[]) => void;
   setSelectedInsightPeriod: (period: string) => void;
+  setTransactionHistoryFilter: (filter: TransactionHistoryFilter) => void;
+  resetTransactionHistoryFilter: () => void;
+  setShouldShowHistorySkeleton: (value: boolean) => void;
   resetPrivacyMasks: () => void;
 }
 
@@ -50,6 +66,8 @@ export const useUiStore = create<UiState>((set) => ({
   comingSoonTitle: null,
   selectedInsightAccountIds: [],
   selectedInsightPeriod: '2026-11',
+  transactionHistoryFilter: DEFAULT_HISTORY_FILTER,
+  shouldShowHistorySkeleton: false,
 
   setHasSeenSplash: () => set({ hasSeenSplash: true }),
   setActiveDashboardTab: (tab) => set({ activeDashboardTab: tab }),
@@ -64,6 +82,10 @@ export const useUiStore = create<UiState>((set) => ({
   closeComingSoon: () => set({ comingSoonTitle: null }),
   setSelectedInsightAccountIds: (ids) => set({ selectedInsightAccountIds: ids }),
   setSelectedInsightPeriod: (period) => set({ selectedInsightPeriod: period }),
+  setTransactionHistoryFilter: (filter) => set({ transactionHistoryFilter: filter }),
+  resetTransactionHistoryFilter: () =>
+    set({ transactionHistoryFilter: DEFAULT_HISTORY_FILTER }),
+  setShouldShowHistorySkeleton: (value) => set({ shouldShowHistorySkeleton: value }),
   resetPrivacyMasks: () =>
     set({
       isBalanceHidden: true,

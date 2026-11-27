@@ -207,6 +207,53 @@ export interface RecapSettingsData {
   monthlyHighlightEnabled: boolean;
 }
 
+// --- Transaction History (Bukti Transaksi) ---
+
+export interface FundingSourceItem {
+  id: string;
+  group: 'SAVINGS' | 'CREDIT_CARD';
+  productName: string;
+  displayNumber: string;
+}
+
+export type TransactionPeriodPreset =
+  | 'TODAY'
+  | 'LAST_7_DAYS'
+  | 'LAST_30_DAYS'
+  | 'LAST_3_MONTHS'
+  | 'CUSTOM';
+
+export type TransactionStatusType = 'PENDING' | 'SUCCESS' | 'FAILED';
+
+export interface TransactionHistoryFilter {
+  monthKey: string | null;
+  sourceIds: string[];
+  periodPreset: TransactionPeriodPreset | null;
+  customStartDate: string | null;
+  customEndDate: string | null;
+  methods: string[];
+  statuses: TransactionStatusType[];
+}
+
+export interface TransactionHistoryItem {
+  id: string;
+  accountId: string;
+  date: string;
+  dateGroupLabel: string;
+  title: string;
+  subtitle: string;
+  methodLabel: string;
+  status: TransactionStatusType;
+  statusLabel: string;
+  type: RecapType;
+  amount: number;
+}
+
+export interface TransactionHistoryData {
+  items: TransactionHistoryItem[];
+  availableSources: FundingSourceItem[];
+}
+
 // --- Growth ---
 
 export interface GrowthPortfolio {
@@ -375,6 +422,8 @@ export interface WondrApiService {
   ): Promise<CategoryTransactionsData>;
   getRecapSettings(): Promise<RecapSettingsData>;
   updateRecapSettings(payload: RecapSettingsData): Promise<RecapSettingsData>;
+
+  getTransactionHistory(filter: TransactionHistoryFilter): Promise<TransactionHistoryData>;
 
   getGrowthOverview(): Promise<GrowthOverviewData>;
 

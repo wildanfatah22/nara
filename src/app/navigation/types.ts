@@ -34,6 +34,8 @@ export type RootStackParamList = {
     period: string;
   };
   RecapSettings: undefined;
+  TransactionHistory: undefined;
+  TransactionFilter: undefined;
   TransferHub: undefined;
   NewRecipient: undefined;
   TransferDetail: { inquiry: TransferInquiryData };

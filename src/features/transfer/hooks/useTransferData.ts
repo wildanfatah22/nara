@@ -57,6 +57,8 @@ export function useExecuteTransferMutation() {
         qc.invalidateQueries({ queryKey: ['accounts'] }),
         qc.invalidateQueries({ queryKey: ['transfers', 'recipients'] }),
         qc.invalidateQueries({ queryKey: ['insights', 'recap'] }),
+        qc.invalidateQueries({ queryKey: ['insights', 'category-tx'] }),
+        qc.invalidateQueries({ queryKey: ['transactions', 'history'] }),
       ]);
     },
   });

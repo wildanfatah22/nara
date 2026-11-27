@@ -23,6 +23,9 @@ import {
   type RefreshTokenRequest,
   type SaveRecipientData,
   type SaveRecipientRequest,
+  type TransactionHistoryData,
+  type TransactionHistoryFilter,
+  type TransactionStatusType,
   type TransferExecuteRequest,
   type TransferInquiryData,
   type TransferInquiryRequest,
@@ -65,6 +68,39 @@ function clone<T>(value: T): T {
 function formatShortDateLabel(iso: string): string {
   const wib = formatWIBTimestamp(iso);
   return wib.split(' · ')[0] ?? '26 Nov 2026';
+}
+
+const FULL_MONTHS_ID: Record<string, string> = {
+  Jan: 'Januari',
+  Feb: 'Februari',
+  Mar: 'Maret',
+  Apr: 'April',
+  Mei: 'Mei',
+  Jun: 'Juni',
+  Jul: 'Juli',
+  Agu: 'Agustus',
+  Sep: 'September',
+  Okt: 'Oktober',
+  Nov: 'November',
+  Des: 'Desember',
+};
+
+function formatFullDateLabel(shortDate: string): string {
+  const parts = shortDate.split(' ');
+  if (parts.length !== 3) return shortDate;
+  return `${parts[0]} ${FULL_MONTHS_ID[parts[1]] ?? parts[1]} ${parts[2]}`;
+}
+
+function getStatusLabel(status: TransactionStatusType): string {
+  switch (status) {
+    case 'PENDING':
+      return 'Dalam Proses';
+    case 'FAILED':
+      return 'Gagal';
+    case 'SUCCESS':
+    default:
+      return 'Berhasil';
+  }
 }
 
 export class MockApiService implements WondrApiService {
@@ -250,6 +286,80 @@ export class MockApiService implements WondrApiService {
     await delay(200);
     this.db.recapSettings = clone(payload);
     return clone(this.db.recapSettings);
+  }
+
+  async getTransactionHistory(
+    filter: TransactionHistoryFilter
+  ): Promise<TransactionHistoryData> {
+    await delay(280);
+
+    const hasAdvancedFilter =
+      filter.sourceIds.length > 0 ||
+      filter.periodPreset !== null ||
+      filter.methods.length > 0 ||
+      filter.statuses.length > 0;
+
+    // Reference "today" for mock preset filtering matching mock dataset
+    const refNow = new Date('2026-11-27T23:59:59+07:00').getTime();
+
+    const filtered = this.db.transactions
+      .filter((tx) => {
+        if (!hasAdvancedFilter && filter.monthKey && tx.period !== filter.monthKey) {
+          return false;
+        }
+        if (filter.sourceIds.length > 0 && !filter.sourceIds.includes(tx.accountId)) {
+          return false;
+        }
+        if (filter.methods.length > 0 && !filter.methods.includes(tx.methodLabel)) {
+          return false;
+        }
+        if (filter.statuses.length > 0 && !filter.statuses.includes(tx.status)) {
+          return false;
+        }
+        if (filter.periodPreset) {
+          const txTime = new Date(tx.date).getTime();
+          const txDateStr = tx.date.slice(0, 10);
+          if (filter.periodPreset === 'TODAY') {
+            if (txDateStr !== '2026-11-27' && txDateStr !== new Date().toISOString().slice(0, 10)) {
+              return false;
+            }
+          } else if (filter.periodPreset === 'LAST_7_DAYS') {
+            if (refNow - txTime > 7 * 24 * 60 * 60 * 1000) return false;
+          } else if (filter.periodPreset === 'LAST_30_DAYS') {
+            if (refNow - txTime > 30 * 24 * 60 * 60 * 1000) return false;
+          } else if (filter.periodPreset === 'LAST_3_MONTHS') {
+            if (refNow - txTime > 92 * 24 * 60 * 60 * 1000) return false;
+          } else if (
+            filter.periodPreset === 'CUSTOM' &&
+            filter.customStartDate &&
+            filter.customEndDate
+          ) {
+            if (txDateStr < filter.customStartDate || txDateStr > filter.customEndDate) {
+              return false;
+            }
+          }
+        }
+        return true;
+      })
+      .sort((a, b) => b.date.localeCompare(a.date))
+      .map((tx) => ({
+        id: tx.id,
+        accountId: tx.accountId,
+        date: tx.date,
+        dateGroupLabel: formatFullDateLabel(tx.dateLabel),
+        title: tx.title,
+        subtitle: tx.subtitle,
+        methodLabel: tx.methodLabel,
+        status: tx.status,
+        statusLabel: getStatusLabel(tx.status),
+        type: tx.type,
+        amount: tx.amount,
+      }));
+
+    return {
+      items: filtered,
+      availableSources: clone(this.db.fundingSources),
+    };
   }
 
   async getGrowthOverview(): Promise<GrowthOverviewData> {
