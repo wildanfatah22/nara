@@ -1,25 +1,20 @@
 import React from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import {
-  ArrowUpRight,
-  Car,
-  ChevronDown,
-  ChevronRight,
-  Info,
-  Utensils,
-  Wallet,
-} from 'lucide-react-native';
+import { ChevronDown, ChevronRight, Info } from 'lucide-react-native';
 import { SegmentedPillTabs } from '@/components';
-import type { FinancialRecapData, RecapType } from '@/services/api/types';
+import type { FinancialRecapCategory, FinancialRecapData, RecapType } from '@/services/api/types';
 import { useUiStore } from '@/store/uiStore';
 import { colors, radius, spacing, typography } from '@/theme';
 import { formatIDR, formatPercentage } from '@/utils/formatters';
+import { renderCategoryIcon } from './categoryIcons';
 
 interface FinancialRecapCardProps {
   recap: FinancialRecapData;
   activeType: RecapType;
   onChangeType: (type: RecapType) => void;
-  onToggleAccountFilter: () => void;
+  onOpenAccountFilter: () => void;
+  onPressMore: () => void;
+  onPressCategory: (category: FinancialRecapCategory) => void;
 }
 
 const RECAP_TYPE_OPTIONS = [
@@ -29,31 +24,20 @@ const RECAP_TYPE_OPTIONS = [
 
 const MAX_BAR_HEIGHT = 110;
 
-function getCategoryIcon(iconKey: string) {
-  switch (iconKey) {
-    case 'food':
-      return <Utensils size={18} color={colors.textPrimary} />;
-    case 'transport':
-      return <Car size={18} color={colors.textPrimary} />;
-    case 'income':
-    case 'transfer_in':
-      return <Wallet size={18} color={colors.incomeGreen} />;
-    default:
-      return <ArrowUpRight size={18} color={colors.expenseCoral} />;
-  }
-}
-
 export function FinancialRecapCard({
   recap,
   activeType,
   onChangeType,
-  onToggleAccountFilter,
+  onOpenAccountFilter,
+  onPressMore,
+  onPressCategory,
 }: FinancialRecapCardProps) {
   const openComingSoon = useUiStore((s) => s.openComingSoon);
 
   const maxVal = Math.max(recap.totalIncome, recap.totalExpense, 1);
   const incomeHeight = Math.max(12, Math.round((recap.totalIncome / maxVal) * MAX_BAR_HEIGHT));
   const expenseHeight = Math.max(12, Math.round((recap.totalExpense / maxVal) * MAX_BAR_HEIGHT));
+  const previewCategories = recap.categories.slice(0, 3);
 
   return (
     <View style={styles.section}>
@@ -65,7 +49,7 @@ export function FinancialRecapCard({
             <Info size={16} color={colors.textSecondary} />
           </Pressable>
         </View>
-        <Pressable onPress={() => openComingSoon('Detail Rekap Keuangan')}>
+        <Pressable onPress={onPressMore} hitSlop={8}>
           <Text style={styles.link}>Selengkapnya</Text>
         </Pressable>
       </View>
@@ -76,7 +60,7 @@ export function FinancialRecapCard({
       <View style={styles.card}>
         {/* Account Filter Dropdown */}
         <Pressable
-          onPress={onToggleAccountFilter}
+          onPress={onOpenAccountFilter}
           style={({ pressed }) => [styles.filterBtn, pressed && styles.pressed]}
         >
           <View style={styles.filterLeft}>
@@ -147,15 +131,17 @@ export function FinancialRecapCard({
           activeVariant="lime"
         />
 
-        {/* Category Breakdown List */}
+        {/* Category Breakdown Preview List */}
         <View style={styles.catList}>
-          {recap.categories.map((cat) => (
+          {previewCategories.map((cat) => (
             <Pressable
               key={cat.code}
-              onPress={() => openComingSoon(`Kategori ${cat.name}`)}
+              onPress={() => onPressCategory(cat)}
               style={({ pressed }) => [styles.catRow, pressed && styles.pressed]}
             >
-              <View style={styles.catIcon}>{getCategoryIcon(cat.iconKey)}</View>
+              <View style={styles.catIcon}>
+                {renderCategoryIcon(cat.iconKey, 18, cat.color)}
+              </View>
               <View style={styles.catInfo}>
                 <Text style={styles.catName}>{cat.name}</Text>
                 <Text style={styles.catAmount}>{formatIDR(cat.amount)}</Text>

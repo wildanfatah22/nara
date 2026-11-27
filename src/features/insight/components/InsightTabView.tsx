@@ -1,26 +1,39 @@
 import React, { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { SkeletonShimmer } from '@/components';
-import type { RecapType } from '@/services/api/types';
-import { radius, spacing, typography, colors } from '@/theme';
+import { useTransaksiData } from '@/features/transaksi/hooks/useTransaksiData';
+import type { FinancialRecapCategory, RecapType } from '@/services/api/types';
+import { useUiStore } from '@/store/uiStore';
+import { colors, radius, spacing, typography } from '@/theme';
 import { useFinancialRecap, useInsightHighlight } from '../hooks/useInsightData';
+import { AccountFilterSheet } from './AccountFilterSheet';
 import { FinancialRecapCard } from './FinancialRecapCard';
 import { HighlightCard } from './HighlightCard';
 
 interface InsightTabViewProps {
   onOpenHighlightDetail: (insightId: string) => void;
+  onOpenRekapDetail: () => void;
+  onOpenCategoryTransactions: (
+    category: FinancialRecapCategory,
+    type: RecapType
+  ) => void;
 }
 
-export function InsightTabView({ onOpenHighlightDetail }: InsightTabViewProps) {
-  const [accountFilter, setAccountFilter] = useState<'ALL' | 'acc_01'>('ALL');
+export function InsightTabView({
+  onOpenHighlightDetail,
+  onOpenRekapDetail,
+  onOpenCategoryTransactions,
+}: InsightTabViewProps) {
   const [recapType, setRecapType] = useState<RecapType>('EXPENSE');
+  const [filterVisible, setFilterVisible] = useState(false);
 
+  const selectedAccountIds = useUiStore((s) => s.selectedInsightAccountIds);
+  const setSelectedAccountIds = useUiStore((s) => s.setSelectedInsightAccountIds);
+  const selectedPeriod = useUiStore((s) => s.selectedInsightPeriod);
+
+  const { accounts } = useTransaksiData();
   const highlightQuery = useInsightHighlight();
-  const recapQuery = useFinancialRecap(accountFilter, recapType);
-
-  const toggleAccountFilter = () => {
-    setAccountFilter((prev) => (prev === 'ALL' ? 'acc_01' : 'ALL'));
-  };
+  const recapQuery = useFinancialRecap(selectedPeriod, selectedAccountIds, recapType);
 
   return (
     <View style={styles.container}>
@@ -43,11 +56,21 @@ export function InsightTabView({ onOpenHighlightDetail }: InsightTabViewProps) {
           recap={recapQuery.data}
           activeType={recapType}
           onChangeType={setRecapType}
-          onToggleAccountFilter={toggleAccountFilter}
+          onOpenAccountFilter={() => setFilterVisible(true)}
+          onPressMore={onOpenRekapDetail}
+          onPressCategory={(cat) => onOpenCategoryTransactions(cat, recapType)}
         />
       ) : (
         <SkeletonShimmer height={280} borderRadius={radius.lg} />
       )}
+
+      <AccountFilterSheet
+        visible={filterVisible}
+        accounts={accounts}
+        selectedAccountIds={selectedAccountIds}
+        onClose={() => setFilterVisible(false)}
+        onApply={setSelectedAccountIds}
+      />
     </View>
   );
 }

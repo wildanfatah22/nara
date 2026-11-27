@@ -3,7 +3,10 @@ import {
   type AuthSessionData,
   type BankItem,
   type BiometricLoginRequest,
+  type CategoryTransactionsData,
+  type CategoryTransactionsParams,
   type EwalletSummaryItem,
+  type FinancialRecapCategory,
   type FinancialRecapData,
   type FinancialRecapParams,
   type GetRecipientsParams,
@@ -14,6 +17,7 @@ import {
   type LoginRequest,
   type PromoItem,
   type PromoPlacement,
+  type RecapSettingsData,
   type RecipientsListData,
   type RefreshTokenData,
   type RefreshTokenRequest,
@@ -34,6 +38,8 @@ import {
 import {
   createInitialMockDb,
   DEMO_PIN,
+  EXPENSE_CATEGORY_META,
+  INCOME_CATEGORY_META,
   MAX_SAVED_RECIPIENTS,
   type MockDbState,
 } from './mockDb';
@@ -41,6 +47,12 @@ import {
 const SIMULATED_LATENCY_MS = 350;
 const MAX_PIN_ATTEMPTS = 3;
 const PIN_LOCK_DURATION_MS = 15 * 60 * 1000;
+
+const PERIOD_LABELS: Record<string, string> = {
+  '2026-11': '1 Nov 2026 - 27 Nov 2026',
+  '2026-10': '1 Okt 2026 - 31 Okt 2026',
+  '2026-09': '1 Sep 2026 - 30 Sep 2026',
+};
 
 function delay(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
@@ -50,6 +62,11 @@ function clone<T>(value: T): T {
   return JSON.parse(JSON.stringify(value)) as T;
 }
 
+function formatShortDateLabel(iso: string): string {
+  const wib = formatWIBTimestamp(iso);
+  return wib.split(' · ')[0] ?? '26 Nov 2026';
+}
+
 export class MockApiService implements WondrApiService {
   private db: MockDbState = createInitialMockDb();
 
@@ -57,10 +74,32 @@ export class MockApiService implements WondrApiService {
     this.db = createInitialMockDb();
   }
 
+  private getPeriodLabel(period: string): string {
+    return PERIOD_LABELS[period] ?? '1 Nov 2026 - 27 Nov 2026';
+  }
+
+  private getAccountFilterLabel(accountIds: string[]): string {
+    if (accountIds.length === 0 || accountIds.length >= this.db.accounts.length) {
+      return 'Semua tabungan & giro rupiah';
+    }
+    return `${accountIds.length} tabungan & giro rupiah`;
+  }
+
+  private filterTransactions(period: string, accountIds: string[]) {
+    const useAll = accountIds.length === 0;
+    return this.db.transactions.filter(
+      (tx) => tx.period === period && (useAll || accountIds.includes(tx.accountId))
+    );
+  }
+
   async login(payload: LoginRequest): Promise<AuthSessionData> {
     await delay(SIMULATED_LATENCY_MS);
     if (payload.pin !== DEMO_PIN) {
-      throw new ApiClientError('PIN login tidak valid. Gunakan 123456 untuk mode demo.', 401, 'INVALID_PIN');
+      throw new ApiClientError(
+        'PIN login tidak valid. Gunakan 123456 untuk mode demo.',
+        401,
+        'INVALID_PIN'
+      );
     }
     return {
       accessToken: `mock-access-${Date.now()}`,
@@ -128,19 +167,89 @@ export class MockApiService implements WondrApiService {
 
   async getFinancialRecap(params: FinancialRecapParams): Promise<FinancialRecapData> {
     await delay(250);
-    const categories =
-      params.type === 'EXPENSE' ? this.db.expenseCategories : this.db.incomeCategories;
+    const filtered = this.filterTransactions(params.period, params.accountIds);
+
+    const totalIncome = filtered
+      .filter((tx) => tx.type === 'INCOME')
+      .reduce((sum, tx) => sum + tx.amount, 0);
+    const totalExpense = filtered
+      .filter((tx) => tx.type === 'EXPENSE')
+      .reduce((sum, tx) => sum + tx.amount, 0);
+
+    const metas = params.type === 'EXPENSE' ? EXPENSE_CATEGORY_META : INCOME_CATEGORY_META;
+    const typeTx = filtered.filter((tx) => tx.type === params.type);
+    const totalForType = params.type === 'EXPENSE' ? totalExpense : totalIncome;
+
+    const categories: FinancialRecapCategory[] = metas
+      .map((meta) => {
+        const catTx = typeTx.filter((tx) => tx.categoryCode === meta.code);
+        const amount = catTx.reduce((sum, tx) => sum + tx.amount, 0);
+        const percentage =
+          totalForType > 0 ? Number(((amount / totalForType) * 100).toFixed(1)) : 0;
+        return {
+          code: meta.code,
+          name: meta.name,
+          amount,
+          percentage,
+          transactionCount: catTx.length,
+          color: meta.color,
+          iconKey: meta.iconKey,
+        };
+      })
+      .filter((c) => c.transactionCount > 0)
+      .sort((a, b) => b.amount - a.amount);
 
     return {
-      periodLabel: '1 Nov 2026 - 26 Nov 2026',
-      accountFilterLabel:
-        params.accountId === 'ALL' ? 'Semua tabungan & giro rupiah' : 'TAPLUS BNI',
-      totalIncome: this.db.totalIncome,
-      totalExpense: this.db.totalExpense,
-      netDifference: this.db.totalIncome - this.db.totalExpense,
+      period: params.period,
+      periodLabel: this.getPeriodLabel(params.period),
+      accountFilterLabel: this.getAccountFilterLabel(params.accountIds),
+      totalIncome,
+      totalExpense,
+      netDifference: totalIncome - totalExpense,
       activeType: params.type,
-      categories: clone(categories),
+      categories,
     };
+  }
+
+  async getRecapCategoryTransactions(
+    params: CategoryTransactionsParams
+  ): Promise<CategoryTransactionsData> {
+    await delay(250);
+    const metas = params.type === 'EXPENSE' ? EXPENSE_CATEGORY_META : INCOME_CATEGORY_META;
+    const meta = metas.find((m) => m.code === params.categoryCode) ?? {
+      code: params.categoryCode,
+      name: params.categoryCode,
+      color: '#FF6B18',
+      iconKey: 'transfer_out',
+    };
+
+    const items = this.filterTransactions(params.period, params.accountIds)
+      .filter((tx) => tx.type === params.type && tx.categoryCode === params.categoryCode)
+      .sort((a, b) => b.date.localeCompare(a.date));
+
+    const totalAmount = items.reduce((sum, tx) => sum + tx.amount, 0);
+
+    return {
+      categoryCode: meta.code,
+      categoryName: meta.name,
+      iconKey: meta.iconKey,
+      color: meta.color,
+      periodLabel: this.getPeriodLabel(params.period),
+      totalAmount,
+      transactionCount: items.length,
+      items: clone(items),
+    };
+  }
+
+  async getRecapSettings(): Promise<RecapSettingsData> {
+    await delay(150);
+    return clone(this.db.recapSettings);
+  }
+
+  async updateRecapSettings(payload: RecapSettingsData): Promise<RecapSettingsData> {
+    await delay(200);
+    this.db.recapSettings = clone(payload);
+    return clone(this.db.recapSettings);
   }
 
   async getGrowthOverview(): Promise<GrowthOverviewData> {
@@ -324,13 +433,11 @@ export class MockApiService implements WondrApiService {
   ): Promise<TransferReceiptData> {
     await delay(450);
 
-    // 1. Check idempotency cache first
     const cached = this.db.idempotencyCache.get(idempotencyKey);
     if (cached) {
       return clone(cached);
     }
 
-    // 2. Check PIN lock
     if (this.db.pinLockedUntil && Date.now() < this.db.pinLockedUntil) {
       throw new ApiClientError(
         'PIN kamu diblokir sementara karena 3 kali salah input. Coba lagi nanti.',
@@ -340,7 +447,6 @@ export class MockApiService implements WondrApiService {
       );
     }
 
-    // 3. Verify PIN
     if (payload.pin !== DEMO_PIN) {
       this.db.failedPinAttempts += 1;
       const remaining = MAX_PIN_ATTEMPTS - this.db.failedPinAttempts;
@@ -365,7 +471,6 @@ export class MockApiService implements WondrApiService {
     this.db.failedPinAttempts = 0;
     this.db.pinLockedUntil = null;
 
-    // 4. Verify inquiry token
     const inquiry = this.db.inquiries.get(payload.inquiryToken);
     if (!inquiry || inquiry.used || Date.now() > inquiry.expiresAt) {
       throw new ApiClientError(
@@ -375,7 +480,6 @@ export class MockApiService implements WondrApiService {
       );
     }
 
-    // 5. Verify source account & balance
     const source = this.db.accounts.find((a) => a.id === payload.sourceAccountId);
     if (!source) {
       throw new ApiClientError('Rekening sumber tidak ditemukan.', 403, 'FORBIDDEN');
@@ -395,22 +499,28 @@ export class MockApiService implements WondrApiService {
       );
     }
 
-    // 6. Commit atomic mock state changes
     inquiry.used = true;
     source.effectiveBalance -= totalAmount;
 
-    // Update Insight expense recap
-    this.db.totalExpense += totalAmount;
-    const outgoingCat = this.db.expenseCategories.find((c) => c.code === 'OUTGOING_TRANSFER');
-    if (outgoingCat) {
-      outgoingCat.amount += totalAmount;
-      for (const cat of this.db.expenseCategories) {
-        cat.percentage = Number(((cat.amount / this.db.totalExpense) * 100).toFixed(1));
-      }
-    }
-
-    // Update or add recipient to recent list
     const nowIso = new Date().toISOString();
+
+    // Record transaction in Insight & History ledger
+    this.db.transactions.unshift({
+      id: `tx_${Date.now()}`,
+      accountId: source.id,
+      period: '2026-11',
+      date: nowIso,
+      dateLabel: formatShortDateLabel(nowIso),
+      type: 'EXPENSE',
+      categoryCode: 'OUTGOING_TRANSFER',
+      categoryName: 'Uang keluar',
+      title: 'Transfer',
+      subtitle: `${inquiry.recipient.bankName} · ${inquiry.recipient.accountHolderName}`,
+      methodLabel: 'Transfer',
+      status: 'SUCCESS',
+      amount: totalAmount,
+    });
+
     const existingRecipient = this.db.recipients.find(
       (r) =>
         r.bankCode === inquiry.recipient.bankCode &&

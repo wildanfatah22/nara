@@ -5,7 +5,10 @@ import { AuthLoginModal } from '@/features/auth/screens/AuthLoginModal';
 import { PreLoginScreen } from '@/features/auth/screens/PreLoginScreen';
 import { SplashScreen } from '@/features/auth/screens/SplashScreen';
 import { DashboardScreen } from '@/features/dashboard/screens/DashboardScreen';
+import { CategoryTransactionsScreen } from '@/features/insight/screens/CategoryTransactionsScreen';
 import { InsightDetailScreen } from '@/features/insight/screens/InsightDetailScreen';
+import { RecapSettingsScreen } from '@/features/insight/screens/RecapSettingsScreen';
+import { RekapDetailScreen } from '@/features/insight/screens/RekapDetailScreen';
 import { NewRecipientScreen } from '@/features/transfer/screens/NewRecipientScreen';
 import { PinVerificationScreen } from '@/features/transfer/screens/PinVerificationScreen';
 import { TransferConfirmScreen } from '@/features/transfer/screens/TransferConfirmScreen';
@@ -42,6 +45,12 @@ export function RootNavigator() {
           <>
             <Stack.Screen name="Dashboard" component={DashboardScreen} />
             <Stack.Screen name="InsightDetail" component={InsightDetailScreen} />
+            <Stack.Screen name="RekapDetail" component={RekapDetailScreen} />
+            <Stack.Screen
+              name="CategoryTransactions"
+              component={CategoryTransactionsScreen}
+            />
+            <Stack.Screen name="RecapSettings" component={RecapSettingsScreen} />
             <Stack.Screen name="TransferHub" component={TransferHubScreen} />
             <Stack.Screen name="NewRecipient" component={NewRecipientScreen} />
             <Stack.Screen name="TransferDetail" component={TransferDetailScreen} />

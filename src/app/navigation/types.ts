@@ -1,4 +1,5 @@
 import type {
+  RecapType,
   TransferInquiryData,
   TransferMethodCode,
   TransferReceiptData,
@@ -25,6 +26,14 @@ export type RootStackParamList = {
   AuthLogin: undefined;
   Dashboard: undefined;
   InsightDetail: { insightId: string };
+  RekapDetail: undefined;
+  CategoryTransactions: {
+    categoryCode: string;
+    categoryName: string;
+    type: RecapType;
+    period: string;
+  };
+  RecapSettings: undefined;
   TransferHub: undefined;
   NewRecipient: undefined;
   TransferDetail: { inquiry: TransferInquiryData };

@@ -5,6 +5,8 @@ import type {
   AuthSessionData,
   BankItem,
   BiometricLoginRequest,
+  CategoryTransactionsData,
+  CategoryTransactionsParams,
   EwalletSummaryItem,
   FinancialRecapData,
   FinancialRecapParams,
@@ -16,6 +18,7 @@ import type {
   LoginRequest,
   PromoItem,
   PromoPlacement,
+  RecapSettingsData,
   RecipientsListData,
   RefreshTokenData,
   RefreshTokenRequest,
@@ -73,9 +76,33 @@ export const realApiService: WondrApiService = {
   getFinancialRecap: (params: FinancialRecapParams) =>
     unwrap(
       httpClient.get<ApiResponse<FinancialRecapData>>('/insights/recap', {
-        params,
+        params: {
+          period: params.period,
+          accountIds: params.accountIds.length > 0 ? params.accountIds.join(',') : 'ALL',
+          type: params.type,
+        },
       })
     ),
+
+  getRecapCategoryTransactions: (params: CategoryTransactionsParams) =>
+    unwrap(
+      httpClient.get<ApiResponse<CategoryTransactionsData>>(
+        `/insights/recap/categories/${encodeURIComponent(params.categoryCode)}`,
+        {
+          params: {
+            period: params.period,
+            accountIds: params.accountIds.length > 0 ? params.accountIds.join(',') : 'ALL',
+            type: params.type,
+          },
+        }
+      )
+    ),
+
+  getRecapSettings: () =>
+    unwrap(httpClient.get<ApiResponse<RecapSettingsData>>('/insights/recap/settings')),
+
+  updateRecapSettings: (payload: RecapSettingsData) =>
+    unwrap(httpClient.put<ApiResponse<RecapSettingsData>>('/insights/recap/settings', payload)),
 
   getGrowthOverview: () =>
     unwrap(httpClient.get<ApiResponse<GrowthOverviewData>>('/growth/overview')),

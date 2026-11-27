@@ -145,10 +145,13 @@ export interface FinancialRecapCategory {
   name: string;
   amount: number;
   percentage: number;
+  transactionCount: number;
+  color: string;
   iconKey: string;
 }
 
 export interface FinancialRecapData {
+  period: string;
   periodLabel: string;
   accountFilterLabel: string;
   totalIncome: number;
@@ -160,8 +163,48 @@ export interface FinancialRecapData {
 
 export interface FinancialRecapParams {
   period: string;
-  accountId: string;
+  accountIds: string[];
   type: RecapType;
+}
+
+export interface CategoryTransactionItem {
+  id: string;
+  accountId: string;
+  period: string;
+  date: string;
+  dateLabel: string;
+  type: RecapType;
+  categoryCode: string;
+  categoryName: string;
+  title: string;
+  subtitle: string;
+  methodLabel: string;
+  status: 'SUCCESS' | 'PENDING' | 'FAILED';
+  amount: number;
+}
+
+export interface CategoryTransactionsParams {
+  period: string;
+  accountIds: string[];
+  categoryCode: string;
+  type: RecapType;
+}
+
+export interface CategoryTransactionsData {
+  categoryCode: string;
+  categoryName: string;
+  iconKey: string;
+  color: string;
+  periodLabel: string;
+  totalAmount: number;
+  transactionCount: number;
+  items: CategoryTransactionItem[];
+}
+
+export interface RecapSettingsData {
+  startDayOfMonth: number;
+  weeklyHighlightEnabled: boolean;
+  monthlyHighlightEnabled: boolean;
 }
 
 // --- Growth ---
@@ -327,6 +370,11 @@ export interface WondrApiService {
   getInsightHighlight(): Promise<InsightHighlightData>;
   submitInsightFeedback(id: string, payload: InsightFeedbackRequest): Promise<InsightFeedbackData>;
   getFinancialRecap(params: FinancialRecapParams): Promise<FinancialRecapData>;
+  getRecapCategoryTransactions(
+    params: CategoryTransactionsParams
+  ): Promise<CategoryTransactionsData>;
+  getRecapSettings(): Promise<RecapSettingsData>;
+  updateRecapSettings(payload: RecapSettingsData): Promise<RecapSettingsData>;
 
   getGrowthOverview(): Promise<GrowthOverviewData>;
 

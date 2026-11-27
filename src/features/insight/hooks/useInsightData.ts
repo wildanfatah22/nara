@@ -1,6 +1,10 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiService } from '@/services';
-import type { InsightFeedbackType, RecapType } from '@/services/api/types';
+import type {
+  InsightFeedbackType,
+  RecapSettingsData,
+  RecapType,
+} from '@/services/api/types';
 
 export function useInsightHighlight() {
   return useQuery({
@@ -24,14 +28,61 @@ export function useInsightFeedbackMutation() {
   });
 }
 
-export function useFinancialRecap(accountId: string, type: RecapType) {
+export function useFinancialRecap(
+  period: string,
+  accountIds: string[],
+  type: RecapType
+) {
   return useQuery({
-    queryKey: ['insights', 'recap', '2026-11', accountId, type],
+    queryKey: ['insights', 'recap', period, accountIds.join(',') || 'ALL', type],
     queryFn: () =>
       apiService.getFinancialRecap({
-        period: '2026-11',
-        accountId,
+        period,
+        accountIds,
         type,
       }),
+  });
+}
+
+export function useCategoryTransactions(
+  period: string,
+  accountIds: string[],
+  categoryCode: string,
+  type: RecapType
+) {
+  return useQuery({
+    queryKey: [
+      'insights',
+      'category-tx',
+      period,
+      accountIds.join(',') || 'ALL',
+      categoryCode,
+      type,
+    ],
+    queryFn: () =>
+      apiService.getRecapCategoryTransactions({
+        period,
+        accountIds,
+        categoryCode,
+        type,
+      }),
+  });
+}
+
+export function useRecapSettings() {
+  return useQuery({
+    queryKey: ['insights', 'settings'],
+    queryFn: () => apiService.getRecapSettings(),
+  });
+}
+
+export function useUpdateRecapSettingsMutation() {
+  const qc = useQueryClient();
+
+  return useMutation({
+    mutationFn: (payload: RecapSettingsData) => apiService.updateRecapSettings(payload),
+    onSuccess: (updated) => {
+      qc.setQueryData(['insights', 'settings'], updated);
+    },
   });
 }

@@ -35,6 +35,8 @@ export function DashboardScreen({ navigation }: Props) {
     openComingSoon,
   } = useUiStore();
 
+  const selectedInsightPeriod = useUiStore((s) => s.selectedInsightPeriod);
+
   useEffect(() => {
     if (!shouldShowDashboardSkeleton) return;
     const timer = setTimeout(() => {
@@ -65,6 +67,15 @@ export function DashboardScreen({ navigation }: Props) {
           <InsightTabView
             onOpenHighlightDetail={(insightId) =>
               navigation.navigate('InsightDetail', { insightId })
+            }
+            onOpenRekapDetail={() => navigation.navigate('RekapDetail')}
+            onOpenCategoryTransactions={(category, type) =>
+              navigation.navigate('CategoryTransactions', {
+                categoryCode: category.code,
+                categoryName: category.name,
+                type,
+                period: selectedInsightPeriod,
+              })
             }
           />
         );

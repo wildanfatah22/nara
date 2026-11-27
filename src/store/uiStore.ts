@@ -17,6 +17,8 @@ interface UiState {
   isAppBackgrounded: boolean;
   toast: ToastState;
   comingSoonTitle: string | null;
+  selectedInsightAccountIds: string[];
+  selectedInsightPeriod: string;
 
   setHasSeenSplash: () => void;
   setActiveDashboardTab: (tab: DashboardTab) => void;
@@ -28,6 +30,8 @@ interface UiState {
   hideToast: () => void;
   openComingSoon: (featureName: string) => void;
   closeComingSoon: () => void;
+  setSelectedInsightAccountIds: (ids: string[]) => void;
+  setSelectedInsightPeriod: (period: string) => void;
   resetPrivacyMasks: () => void;
 }
 
@@ -44,6 +48,8 @@ export const useUiStore = create<UiState>((set) => ({
     tone: 'success',
   },
   comingSoonTitle: null,
+  selectedInsightAccountIds: [],
+  selectedInsightPeriod: '2026-11',
 
   setHasSeenSplash: () => set({ hasSeenSplash: true }),
   setActiveDashboardTab: (tab) => set({ activeDashboardTab: tab }),
@@ -56,6 +62,8 @@ export const useUiStore = create<UiState>((set) => ({
   hideToast: () => set((state) => ({ toast: { ...state.toast, visible: false } })),
   openComingSoon: (featureName) => set({ comingSoonTitle: featureName }),
   closeComingSoon: () => set({ comingSoonTitle: null }),
+  setSelectedInsightAccountIds: (ids) => set({ selectedInsightAccountIds: ids }),
+  setSelectedInsightPeriod: (period) => set({ selectedInsightPeriod: period }),
   resetPrivacyMasks: () =>
     set({
       isBalanceHidden: true,
