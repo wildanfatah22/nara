@@ -21,9 +21,17 @@ export interface TransferDraft {
   extremeWarningText?: string;
   assistantContext?: {
     intentId: string;
-    kind: 'TRANSFER' | 'EWALLET' | 'BILL';
+    kind: 'TRANSFER' | 'EWALLET' | 'BILL' | 'QRIS';
     optionId?: string;
     providerName?: string;
+    qrisPayload?: {
+      merchantName: string;
+      categoryCode: string;
+      categoryName: string;
+      voucherId?: string | null;
+      originalAmount: number;
+      discountAmount: number;
+    };
   };
 }
 
@@ -32,8 +40,22 @@ export type RootStackParamList = {
   PreLogin: undefined;
   AuthLogin: undefined;
   Dashboard: undefined;
-  SahabatWondr: undefined;
+  Portfolio: undefined;
+  AllAccounts: { initialTab?: 'SAVINGS' | 'CREDIT_CARD' } | undefined;
+  PensionDetail: undefined;
+  SahabatWondr: { initialPrompt?: string } | undefined;
+  SahabatProfile: undefined;
   RewardsWallet: undefined;
+  QrisScanner: undefined;
+  QrisPayment:
+    | {
+        merchantName?: string;
+        merchantPan?: string;
+        merchantLocation?: string;
+        categoryCode?: string;
+        categoryName?: string;
+      }
+    | undefined;
   InsightDetail: { insightId: string };
   RekapDetail: undefined;
   CategoryTransactions: {

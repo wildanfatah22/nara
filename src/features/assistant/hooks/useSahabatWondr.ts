@@ -65,6 +65,15 @@ export function useSahabatWondr() {
     },
   });
 
+  const updatePinnedBadgesMutation = useMutation({
+    mutationFn: (pinnedBadgeIds: string[]) =>
+      apiService.updatePinnedBadges(pinnedBadgeIds),
+    onSuccess: async () => {
+      await qc.invalidateQueries({ queryKey: ['assistant', 'rewards'] });
+      showToast('Pajangan badge profil berhasil diperbarui!');
+    },
+  });
+
   const chatMutation = useMutation({
     mutationFn: (payload: AssistantChatRequest) => apiService.sendAssistantMessage(payload),
   });
@@ -174,7 +183,8 @@ export function useSahabatWondr() {
       prepareRecurringMutation.isPending ||
       acceptQuestMutation.isPending ||
       claimQuestMutation.isPending ||
-      redeemVoucherMutation.isPending,
+      redeemVoucherMutation.isPending ||
+      updatePinnedBadgesMutation.isPending,
     sendMessage,
     resetChat,
     createSplitBill: splitBillMutation.mutate,
@@ -184,5 +194,6 @@ export function useSahabatWondr() {
     acceptQuest: acceptQuestMutation.mutate,
     claimQuestReward: claimQuestMutation.mutate,
     redeemVoucher: redeemVoucherMutation.mutate,
+    updatePinnedBadges: updatePinnedBadgesMutation.mutate,
   };
 }

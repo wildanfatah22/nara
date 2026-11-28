@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiService } from '@/services';
 import type {
   AssistantTopupBillExecuteRequest,
+  QrisPaymentExecuteRequest,
   RecipientTab,
   SaveRecipientRequest,
   TransferExecuteRequest,
@@ -60,6 +61,7 @@ export function useExecuteTransferMutation() {
         qc.invalidateQueries({ queryKey: ['insights', 'recap'] }),
         qc.invalidateQueries({ queryKey: ['insights', 'category-tx'] }),
         qc.invalidateQueries({ queryKey: ['transactions', 'history'] }),
+        qc.invalidateQueries({ queryKey: ['assistant', 'rewards'] }),
       ]);
     },
   });
@@ -83,6 +85,30 @@ export function useExecuteAssistantTopupBillMutation() {
         qc.invalidateQueries({ queryKey: ['insights', 'recap'] }),
         qc.invalidateQueries({ queryKey: ['insights', 'category-tx'] }),
         qc.invalidateQueries({ queryKey: ['transactions', 'history'] }),
+        qc.invalidateQueries({ queryKey: ['assistant', 'rewards'] }),
+      ]);
+    },
+  });
+}
+
+export function useExecuteQrisMutation() {
+  const qc = useQueryClient();
+
+  return useMutation({
+    mutationFn: ({
+      payload,
+      idempotencyKey,
+    }: {
+      payload: QrisPaymentExecuteRequest;
+      idempotencyKey: string;
+    }) => apiService.executeQrisPayment(payload, idempotencyKey),
+    onSuccess: async () => {
+      await Promise.all([
+        qc.invalidateQueries({ queryKey: ['accounts'] }),
+        qc.invalidateQueries({ queryKey: ['insights', 'recap'] }),
+        qc.invalidateQueries({ queryKey: ['insights', 'category-tx'] }),
+        qc.invalidateQueries({ queryKey: ['transactions', 'history'] }),
+        qc.invalidateQueries({ queryKey: ['assistant', 'rewards'] }),
       ]);
     },
   });

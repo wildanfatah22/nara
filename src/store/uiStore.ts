@@ -32,6 +32,7 @@ interface UiState {
   selectedInsightPeriod: string;
   transactionHistoryFilter: TransactionHistoryFilter;
   shouldShowHistorySkeleton: boolean;
+  selectedVoucherId: string | null;
 
   setHasSeenSplash: () => void;
   setActiveDashboardTab: (tab: DashboardTab) => void;
@@ -48,6 +49,7 @@ interface UiState {
   setTransactionHistoryFilter: (filter: TransactionHistoryFilter) => void;
   resetTransactionHistoryFilter: () => void;
   setShouldShowHistorySkeleton: (value: boolean) => void;
+  setSelectedVoucherId: (id: string | null) => void;
   resetPrivacyMasks: () => void;
 }
 
@@ -68,6 +70,7 @@ export const useUiStore = create<UiState>((set) => ({
   selectedInsightPeriod: '2026-11',
   transactionHistoryFilter: DEFAULT_HISTORY_FILTER,
   shouldShowHistorySkeleton: false,
+  selectedVoucherId: null,
 
   setHasSeenSplash: () => set({ hasSeenSplash: true }),
   setActiveDashboardTab: (tab) => set({ activeDashboardTab: tab }),
@@ -86,6 +89,7 @@ export const useUiStore = create<UiState>((set) => ({
   resetTransactionHistoryFilter: () =>
     set({ transactionHistoryFilter: DEFAULT_HISTORY_FILTER }),
   setShouldShowHistorySkeleton: (value) => set({ shouldShowHistorySkeleton: value }),
+  setSelectedVoucherId: (id) => set({ selectedVoucherId: id }),
   resetPrivacyMasks: () =>
     set({
       isBalanceHidden: true,

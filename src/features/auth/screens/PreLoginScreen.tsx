@@ -10,12 +10,13 @@ import {
   type NativeSyntheticEvent,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   CreditCard,
   Fingerprint,
   Headphones,
   QrCode,
+  RotateCcw,
   Smartphone,
   Wallet,
 } from 'lucide-react-native';
@@ -25,6 +26,7 @@ import { PrimaryButton, WondrLogo } from '@/components';
 import { ENV } from '@/config/env';
 import { apiService } from '@/services';
 import type { PromoItem } from '@/services/api/types';
+import { mockApiService } from '@/services/mock/mockAdapter';
 import { useUiStore } from '@/store/uiStore';
 import { colors, radius, spacing, typography } from '@/theme';
 
@@ -68,8 +70,25 @@ const QUICK_ACTIONS: readonly QuickActionConfig[] = [
 
 export function PreLoginScreen({ navigation }: Props) {
   const openComingSoon = useUiStore((s) => s.openComingSoon);
+  const showToast = useUiStore((s) => s.showToast);
+  const setSelectedVoucherId = useUiStore((s) => s.setSelectedVoucherId);
+  const queryClient = useQueryClient();
+  const [isResettingDemo, setIsResettingDemo] = useState(false);
   const [activeSlide, setActiveSlide] = useState(0);
   const listRef = useRef<FlatList<PromoItem>>(null);
+
+  const handleResetDemo = async () => {
+    if (!ENV.USE_MOCK_API || isResettingDemo) return;
+    setIsResettingDemo(true);
+    try {
+      await mockApiService.reset();
+      setSelectedVoucherId(null);
+      await queryClient.resetQueries();
+      showToast('Data demo berhasil direset ke kondisi awal.', 'success');
+    } finally {
+      setIsResettingDemo(false);
+    }
+  };
 
   const { data: promos = [] } = useQuery({
     queryKey: ['promos', 'prelogin'],
@@ -171,7 +190,21 @@ export function PreLoginScreen({ navigation }: Props) {
             style={styles.loginBtn}
           />
 
-          <Text style={styles.versionText}>{ENV.APP_VERSION}</Text>
+          <View style={styles.footerMetaRow}>
+            <Text style={styles.versionText}>{ENV.APP_VERSION}</Text>
+            {ENV.USE_MOCK_API ? (
+              <Pressable
+                onPress={handleResetDemo}
+                disabled={isResettingDemo}
+                style={({ pressed }) => [styles.resetDemoBtn, pressed && styles.pressedOpacity]}
+              >
+                <RotateCcw size={12} color={colors.textSecondary} />
+                <Text style={styles.resetDemoText}>
+                  {isResettingDemo ? 'Mereset...' : 'Reset Demo'}
+                </Text>
+              </Pressable>
+            ) : null}
+          </View>
         </View>
       </SafeAreaView>
     </View>
@@ -308,6 +341,27 @@ const styles = StyleSheet.create({
     ...typography.caption,
     color: colors.textMuted,
     textAlign: 'center',
+  },
+  footerMetaRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: spacing.md,
+  },
+  resetDemoBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    paddingHorizontal: spacing.sm,
+    paddingVertical: 4,
+    borderRadius: radius.pill,
+    borderWidth: 1,
+    borderColor: colors.borderLight,
+    backgroundColor: colors.bgPrimary,
+  },
+  resetDemoText: {
+    ...typography.captionMedium,
+    color: colors.textSecondary,
   },
   pressedOpacity: {
     opacity: 0.78,

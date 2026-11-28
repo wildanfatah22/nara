@@ -8,10 +8,12 @@ import type { RootStackParamList } from '@/app/navigation/types';
 import { BrandedLoader, CustomNumpad, MaintenanceBottomSheet } from '@/components';
 import { ENV } from '@/config/env';
 import { ApiClientError, type TransferReceiptData } from '@/services/api/types';
+import { useUiStore } from '@/store/uiStore';
 import { colors, radius, spacing, typography } from '@/theme';
 import { PIN_LENGTH, validatePin } from '@/utils/validators';
 import {
   useExecuteAssistantTopupBillMutation,
+  useExecuteQrisMutation,
   useExecuteTransferMutation,
 } from '../hooks/useTransferData';
 
@@ -22,10 +24,14 @@ export function PinVerificationScreen({ navigation, route }: Props) {
   usePreventScreenCapture();
 
   const { draft, idempotencyKey } = route.params;
+  const setSelectedVoucherId = useUiStore((s) => s.setSelectedVoucherId);
   const executeTransferMutation = useExecuteTransferMutation();
   const executeBillMutation = useExecuteAssistantTopupBillMutation();
+  const executeQrisMutation = useExecuteQrisMutation();
   const isSubmitting =
-    executeTransferMutation.isPending || executeBillMutation.isPending;
+    executeTransferMutation.isPending ||
+    executeBillMutation.isPending ||
+    executeQrisMutation.isPending;
 
   const [pin, setPin] = useState('');
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -62,6 +68,37 @@ export function PinVerificationScreen({ navigation, route }: Props) {
             : 'Transaksi gagal diproses. Silakan coba kembali.'
         );
       };
+
+      if (
+        draft.assistantContext?.kind === 'QRIS' &&
+        draft.assistantContext.qrisPayload
+      ) {
+        const qris = draft.assistantContext.qrisPayload;
+        executeQrisMutation.mutate(
+          {
+            idempotencyKey,
+            payload: {
+              merchantName: qris.merchantName,
+              categoryCode: qris.categoryCode,
+              categoryName: qris.categoryName,
+              sourceAccountId: draft.sourceAccountId,
+              amount: qris.originalAmount,
+              voucherId: qris.voucherId,
+              pin: enteredPin,
+            },
+          },
+          {
+            onSuccess: (receipt) => {
+              if (qris.voucherId) {
+                setSelectedVoucherId(null);
+              }
+              onSuccess(receipt);
+            },
+            onError,
+          }
+        );
+        return;
+      }
 
       if (
         draft.assistantContext &&
@@ -101,7 +138,16 @@ export function PinVerificationScreen({ navigation, route }: Props) {
         { onSuccess, onError }
       );
     },
-    [draft, executeBillMutation, executeTransferMutation, idempotencyKey, isSubmitting, navigation]
+    [
+      draft,
+      executeBillMutation,
+      executeQrisMutation,
+      executeTransferMutation,
+      idempotencyKey,
+      isSubmitting,
+      navigation,
+      setSelectedVoucherId,
+    ]
   );
 
   const handleDigit = (digit: string) => {

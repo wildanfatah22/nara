@@ -7,5 +7,6 @@ export { PrimaryButton } from './PrimaryButton';
 export { PrivacyOverlay } from './PrivacyOverlay';
 export { SegmentedPillTabs, type SegmentOption } from './SegmentedPillTabs';
 export { SkeletonShimmer } from './SkeletonShimmer';
+export { SourceAccountPickerModal } from './SourceAccountPickerModal';
 export { TopToast } from './TopToast';
 export { WondrLogo } from './WondrLogo';

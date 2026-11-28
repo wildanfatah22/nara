@@ -1,10 +1,11 @@
 import React, { useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
-import { ArrowLeft, AlertTriangle, ChevronDown, ChevronUp } from 'lucide-react-native';
+import { AlertTriangle, ArrowLeft, ChevronDown, ChevronUp } from 'lucide-react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { RootStackParamList } from '@/app/navigation/types';
 import { PrimaryButton } from '@/components';
+import { useAuthStore } from '@/store/authStore';
 import { colors, radius, spacing, typography } from '@/theme';
 import { formatIDR } from '@/utils/formatters';
 
@@ -17,16 +18,22 @@ function createIdempotencyKey(): string {
 export function TransferConfirmScreen({ navigation, route }: Props) {
   const { draft } = route.params;
   const insets = useSafeAreaInsets();
+  const user = useAuthStore((s) => s.user);
   const [showDetails, setShowDetails] = useState(false);
 
   // Unique per confirmation session to prevent double transfer on retries/double-tap
   const idempotencyKey = useMemo(() => createIdempotencyKey(), []);
-  const totalAmount = draft.amount + draft.adminFee;
+  const qrisDiscount = draft.assistantContext?.qrisPayload?.discountAmount ?? 0;
+  const totalAmount = Math.max(0, draft.amount + draft.adminFee - qrisDiscount);
+  const isQris = draft.assistantContext?.kind === 'QRIS';
   const isBillOrTopup =
     draft.assistantContext && draft.assistantContext.kind !== 'TRANSFER';
 
+  const senderFullName = (user?.fullName ?? 'Nara Pratama').toUpperCase();
+
   return (
     <SafeAreaView style={styles.safeArea}>
+      {/* Left-aligned AppBar matching reference screenshot */}
       <View style={styles.header}>
         <Pressable
           onPress={() => navigation.goBack()}
@@ -36,9 +43,12 @@ export function TransferConfirmScreen({ navigation, route }: Props) {
           <ArrowLeft size={22} color={colors.textPrimary} />
         </Pressable>
         <Text style={styles.headerTitle}>
-          {isBillOrTopup ? 'Konfirmasi pembayaran' : 'Konfirmasi transfer'}
+          {isQris
+            ? 'Konfirmasi QRIS'
+            : isBillOrTopup
+              ? 'Konfirmasi pembayaran'
+              : 'Konfirmasi transfer'}
         </Text>
-        <View style={styles.headerSpacer} />
       </View>
 
       <ScrollView
@@ -58,7 +68,7 @@ export function TransferConfirmScreen({ navigation, route }: Props) {
 
         <View style={styles.section}>
           <Text style={styles.sectionLabel}>
-            {isBillOrTopup ? 'Tujuan pembayaran' : 'Penerima'}
+            {isQris ? 'Merchant QRIS' : isBillOrTopup ? 'Tujuan pembayaran' : 'Penerima'}
           </Text>
           <View style={styles.card}>
             <Text style={styles.cardTitle}>
@@ -73,56 +83,73 @@ export function TransferConfirmScreen({ navigation, route }: Props) {
         <View style={styles.section}>
           <Text style={styles.sectionLabel}>Sumber dana</Text>
           <View style={styles.card}>
-            <Text style={styles.cardTitle}>{draft.sourceProductName}</Text>
-            <Text style={styles.cardSub}>{draft.sourceAccountNumber}</Text>
+            <Text style={styles.cardTitle}>{senderFullName}</Text>
+            <Text style={styles.cardSub}>
+              {draft.sourceProductName} · {draft.sourceAccountNumber}
+            </Text>
           </View>
         </View>
 
-        <View style={styles.section}>
-          <Text style={styles.sectionLabel}>Detail transfer</Text>
-          <View style={styles.card}>
+        {/* Detail Transfer flat white layout with horizontal divider matching screenshot */}
+        <View style={styles.detailBlock}>
+          <Text style={styles.detailHeading}>
+            {isQris ? 'Detail pembayaran' : 'Detail transfer'}
+          </Text>
+          <View style={styles.divider} />
+
+          <View style={styles.kvRow}>
+            <Text style={styles.kvLabel}>Nominal</Text>
+            <Text style={styles.kvValue}>{formatIDR(draft.amount)}</Text>
+          </View>
+
+          {qrisDiscount > 0 ? (
             <View style={styles.kvRow}>
-              <Text style={styles.kvLabel}>Nominal</Text>
-              <Text style={styles.kvValue}>{formatIDR(draft.amount)}</Text>
+              <Text style={styles.kvLabel}>Potongan Voucher</Text>
+              <Text style={styles.kvValue}>-{formatIDR(qrisDiscount)}</Text>
             </View>
+          ) : (
             <View style={styles.kvRow}>
               <Text style={styles.kvLabel}>Biaya transaksi</Text>
               <Text style={styles.kvValue}>{formatIDR(draft.adminFee)}</Text>
             </View>
+          )}
 
-            {showDetails ? (
-              <View style={styles.extraDetails}>
-                <View style={styles.kvRow}>
-                  <Text style={styles.kvLabel}>Metode transfer</Text>
-                  <Text style={styles.kvValue}>{draft.transferMethodLabel}</Text>
-                </View>
-                <View style={styles.kvRow}>
-                  <Text style={styles.kvLabel}>Tujuan transaksi</Text>
-                  <Text style={styles.kvValue}>{draft.purposeLabel}</Text>
-                </View>
-                {draft.note ? (
-                  <View style={styles.kvRow}>
-                    <Text style={styles.kvLabel}>Catatan</Text>
-                    <Text style={styles.kvValue}>{draft.note}</Text>
-                  </View>
-                ) : null}
+          {showDetails ? (
+            <View style={styles.extraDetails}>
+              <View style={styles.kvRow}>
+                <Text style={styles.kvLabel}>
+                  {isQris ? 'Metode pembayaran' : 'Metode transfer'}
+                </Text>
+                <Text style={styles.kvValue}>{draft.transferMethodLabel}</Text>
               </View>
-            ) : null}
+              <View style={styles.kvRow}>
+                <Text style={styles.kvLabel}>
+                  {isQris ? 'Kategori' : 'Tujuan transaksi'}
+                </Text>
+                <Text style={styles.kvValue}>{draft.purposeLabel}</Text>
+              </View>
+              {draft.note ? (
+                <View style={styles.kvRow}>
+                  <Text style={styles.kvLabel}>Catatan</Text>
+                  <Text style={styles.kvValue}>{draft.note}</Text>
+                </View>
+              ) : null}
+            </View>
+          ) : null}
 
-            <Pressable
-              onPress={() => setShowDetails((prev) => !prev)}
-              style={styles.expandBtn}
-            >
-              <Text style={styles.expandText}>
-                {showDetails ? 'Tutup Detail' : 'Lihat Detail'}
-              </Text>
-              {showDetails ? (
-                <ChevronUp size={16} color={colors.brandOrangeDark} />
-              ) : (
-                <ChevronDown size={16} color={colors.brandOrangeDark} />
-              )}
-            </Pressable>
-          </View>
+          <Pressable
+            onPress={() => setShowDetails((prev) => !prev)}
+            style={styles.expandBtn}
+          >
+            <Text style={styles.expandText}>
+              {showDetails ? 'Tutup Detail' : 'Lihat Detail'}
+            </Text>
+            {showDetails ? (
+              <ChevronUp size={16} color={colors.brandOrangeDark} />
+            ) : (
+              <ChevronDown size={16} color={colors.brandOrangeDark} />
+            )}
+          </Pressable>
         </View>
       </ScrollView>
 
@@ -157,14 +184,15 @@ const styles = StyleSheet.create({
   header: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
+    gap: spacing.sm,
     paddingHorizontal: spacing.lg,
     paddingVertical: spacing.md,
+    backgroundColor: colors.bgPrimary,
   },
   backBtn: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
+    width: 34,
+    height: 34,
+    borderRadius: 17,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -172,39 +200,51 @@ const styles = StyleSheet.create({
     ...typography.h3,
     color: colors.textPrimary,
   },
-  headerSpacer: {
-    width: 36,
-  },
   scroll: {
     flex: 1,
-    backgroundColor: colors.bgSecondary,
+    backgroundColor: colors.bgPrimary,
   },
   scrollContent: {
-    padding: spacing.lg,
+    paddingHorizontal: spacing.lg,
+    paddingTop: spacing.sm,
+    paddingBottom: spacing.xxl,
     gap: spacing.lg,
   },
   section: {
     gap: spacing.xs + 2,
   },
   sectionLabel: {
-    ...typography.captionMedium,
+    ...typography.caption,
     color: colors.textSecondary,
   },
   card: {
     backgroundColor: colors.bgPrimary,
-    borderRadius: radius.lg,
-    padding: spacing.lg,
-    gap: spacing.sm,
+    borderRadius: radius.md,
+    paddingHorizontal: spacing.lg,
+    paddingVertical: spacing.md + 2,
+    gap: 4,
     borderWidth: 1,
     borderColor: colors.borderLight,
   },
   cardTitle: {
-    ...typography.bodyBold,
+    ...typography.bodyMedium,
     color: colors.textPrimary,
   },
   cardSub: {
-    ...typography.caption,
+    ...typography.body,
     color: colors.textSecondary,
+  },
+  detailBlock: {
+    marginTop: spacing.xs,
+    gap: spacing.md,
+  },
+  detailHeading: {
+    ...typography.bodyBold,
+    color: colors.textPrimary,
+  },
+  divider: {
+    height: 1,
+    backgroundColor: colors.borderLight,
   },
   kvRow: {
     flexDirection: 'row',
@@ -217,7 +257,7 @@ const styles = StyleSheet.create({
     color: colors.textSecondary,
   },
   kvValue: {
-    ...typography.bodyBold,
+    ...typography.body,
     color: colors.textPrimary,
     flexShrink: 1,
     textAlign: 'right',
@@ -239,6 +279,7 @@ const styles = StyleSheet.create({
     ...typography.captionMedium,
     color: colors.brandOrangeDark,
     fontWeight: '700',
+    textDecorationLine: 'underline',
   },
   footer: {
     backgroundColor: colors.bgPrimary,
@@ -254,11 +295,12 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   totalLabel: {
-    ...typography.bodyBold,
+    ...typography.body,
     color: colors.textPrimary,
   },
   totalValue: {
     ...typography.h1,
+    fontSize: 22,
     color: colors.textPrimary,
   },
   pressed: {

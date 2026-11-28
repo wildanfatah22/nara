@@ -20,6 +20,7 @@ import {
   type LoginRequest,
   type PromoItem,
   type PromoPlacement,
+  type QrisPaymentExecuteRequest,
   type QuestItem,
   type RecapSettingsData,
   type RecipientsListData,
@@ -60,6 +61,11 @@ import {
   createTransferInquiryForDb,
   processAssistantChat,
 } from './assistantEngine';
+import {
+  clearPersistedMockDb,
+  loadPersistedMockSlice,
+  savePersistedMockDb,
+} from './mockPersistence';
 
 const SIMULATED_LATENCY_MS = 350;
 const MAX_PIN_ATTEMPTS = 3;
@@ -119,9 +125,72 @@ function getStatusLabel(status: TransactionStatusType): string {
 
 export class MockApiService implements WondrApiService {
   private db: MockDbState = createInitialMockDb();
+  private hydrated = false;
+  private hydratingPromise: Promise<void> | null = null;
 
-  reset(): void {
+  private async ensureHydrated(): Promise<void> {
+    if (this.hydrated) return;
+    if (!this.hydratingPromise) {
+      this.hydratingPromise = (async () => {
+        const persisted = await loadPersistedMockSlice();
+        if (persisted) {
+          if (persisted.accounts) this.db.accounts = persisted.accounts;
+          if (persisted.ewallets) this.db.ewallets = persisted.ewallets;
+          if (persisted.transactions) this.db.transactions = persisted.transactions;
+          if (persisted.recipients) this.db.recipients = persisted.recipients;
+          if (persisted.recurringSchedules) {
+            this.db.recurringSchedules = persisted.recurringSchedules;
+          }
+          if (persisted.splitBills) this.db.splitBills = persisted.splitBills;
+          if (persisted.rpgProfile) this.db.rpgProfile = persisted.rpgProfile;
+          if (persisted.quests) this.db.quests = persisted.quests;
+          if (persisted.badges) this.db.badges = persisted.badges;
+          if (persisted.vouchers) this.db.vouchers = persisted.vouchers;
+          if (persisted.recapSettings) this.db.recapSettings = persisted.recapSettings;
+        }
+        this.hydrated = true;
+      })();
+    }
+    await this.hydratingPromise;
+  }
+
+  private persist(): void {
+    void savePersistedMockDb(this.db);
+  }
+
+  private syncQuestSpend(categoryCode: string, amount: number): void {
+    for (const quest of this.db.quests) {
+      if (quest.categoryCode === categoryCode && quest.status !== 'CLAIMED') {
+        quest.currentSpend += amount;
+      }
+    }
+  }
+
+  private grantXp(amount: number): void {
+    const profile = this.db.rpgProfile;
+    profile.xp += amount;
+    while (profile.xp >= profile.nextLevelXp) {
+      profile.xp -= profile.nextLevelXp;
+      profile.level += 1;
+      profile.nextLevelXp += 150;
+    }
+  }
+
+  private advanceBadgeProgress(badgeId: string, delta = 1): void {
+    const badge = this.db.badges.find((b) => b.id === badgeId);
+    if (!badge) return;
+    badge.progressCurrent = Math.min(badge.progressTarget, badge.progressCurrent + delta);
+    if (!badge.unlocked && badge.progressCurrent >= badge.progressTarget) {
+      badge.unlocked = true;
+      badge.unlockedAtLabel = '28 Nov 2026';
+    }
+  }
+
+  async reset(): Promise<void> {
     this.db = createInitialMockDb();
+    this.hydrated = true;
+    this.hydratingPromise = null;
+    await clearPersistedMockDb();
   }
 
   private getPeriodLabel(period: string): string {
@@ -187,16 +256,19 @@ export class MockApiService implements WondrApiService {
   }
 
   async getAccounts() {
+    await this.ensureHydrated();
     await delay(250);
     return clone(this.db.accounts);
   }
 
   async getEwalletSummaries(): Promise<EwalletSummaryItem[]> {
+    await this.ensureHydrated();
     await delay(200);
     return clone(this.db.ewallets);
   }
 
   async getInsightHighlight(): Promise<InsightHighlightData> {
+    await this.ensureHydrated();
     await delay(300);
     return clone(this.db.insightHighlight);
   }
@@ -216,6 +288,7 @@ export class MockApiService implements WondrApiService {
   }
 
   async getFinancialRecap(params: FinancialRecapParams): Promise<FinancialRecapData> {
+    await this.ensureHydrated();
     await delay(250);
     const filtered = this.filterTransactions(params.period, params.accountIds);
 
@@ -297,14 +370,17 @@ export class MockApiService implements WondrApiService {
   }
 
   async updateRecapSettings(payload: RecapSettingsData): Promise<RecapSettingsData> {
+    await this.ensureHydrated();
     await delay(200);
     this.db.recapSettings = clone(payload);
+    this.persist();
     return clone(this.db.recapSettings);
   }
 
   async getTransactionHistory(
     filter: TransactionHistoryFilter
   ): Promise<TransactionHistoryData> {
+    await this.ensureHydrated();
     await delay(280);
 
     const hasAdvancedFilter =
@@ -382,6 +458,7 @@ export class MockApiService implements WondrApiService {
   }
 
   async getRecipients(params: GetRecipientsParams): Promise<RecipientsListData> {
+    await this.ensureHydrated();
     await delay(200);
     const query = (params.q ?? '').trim().toLowerCase();
     const savedCount = this.db.recipients.filter((r) => r.isSaved).length;
@@ -441,6 +518,7 @@ export class MockApiService implements WondrApiService {
     if (existing) {
       existing.aliasName = trimmedAlias;
       existing.isSaved = true;
+      this.persist();
       return {
         id: existing.id,
         aliasName: existing.aliasName,
@@ -464,6 +542,7 @@ export class MockApiService implements WondrApiService {
       lastTransferredAt: null,
     };
     this.db.recipients.unshift(newRecipient);
+    this.persist();
 
     return {
       id: newRecipient.id,
@@ -629,6 +708,7 @@ export class MockApiService implements WondrApiService {
 
     inquiry.used = true;
     source.effectiveBalance -= totalAmount;
+    this.syncQuestSpend('OUTGOING_TRANSFER', totalAmount);
 
     const nowIso = new Date().toISOString();
 
@@ -694,12 +774,14 @@ export class MockApiService implements WondrApiService {
     };
 
     this.db.idempotencyCache.set(idempotencyKey, receipt);
+    this.persist();
     return clone(receipt);
   }
 
   async sendAssistantMessage(
     payload: AssistantChatRequest
   ): Promise<AssistantChatResponse> {
+    await this.ensureHydrated();
     await delay(380);
     return clone(processAssistantChat(this.db, payload));
   }
@@ -708,6 +790,7 @@ export class MockApiService implements WondrApiService {
     payload: AssistantTopupBillExecuteRequest,
     idempotencyKey: string
   ): Promise<TransferReceiptData> {
+    await this.ensureHydrated();
     await delay(450);
 
     const cached = this.db.idempotencyCache.get(idempotencyKey);
@@ -741,6 +824,8 @@ export class MockApiService implements WondrApiService {
     }
 
     source.effectiveBalance -= totalAmount;
+    const isEwallet = option.category === 'EWALLET';
+    this.syncQuestSpend(isEwallet ? 'TOPUP' : 'LOAN', totalAmount);
 
     if (option.providerCode === 'GOPAY') {
       const gopay = this.db.ewallets.find((w) => w.providerCode === 'GOPAY');
@@ -750,7 +835,6 @@ export class MockApiService implements WondrApiService {
     }
 
     const nowIso = new Date().toISOString();
-    const isEwallet = option.category === 'EWALLET';
 
     this.db.transactions.unshift({
       id: `tx_${Date.now()}`,
@@ -791,6 +875,7 @@ export class MockApiService implements WondrApiService {
     };
 
     this.db.idempotencyCache.set(idempotencyKey, receipt);
+    this.persist();
     return clone(receipt);
   }
 
@@ -806,10 +891,14 @@ export class MockApiService implements WondrApiService {
       createdAt: new Date().toISOString(),
     };
     this.db.splitBills.unshift(record);
+    this.grantXp(30);
+    this.advanceBadgeProgress('bdg_split', 1);
+    this.persist();
     return clone(record);
   }
 
   async getRecurringSchedules(): Promise<RecurringScheduleItem[]> {
+    await this.ensureHydrated();
     await delay(150);
     return clone(this.db.recurringSchedules);
   }
@@ -817,6 +906,7 @@ export class MockApiService implements WondrApiService {
   async createRecurringSchedule(
     payload: RecurringScheduleCreateRequest
   ): Promise<RecurringScheduleItem> {
+    await this.ensureHydrated();
     await delay(250);
     const created: RecurringScheduleItem = {
       id: `rec_${Date.now()}`,
@@ -833,12 +923,15 @@ export class MockApiService implements WondrApiService {
       status: 'PENDING_APPROVAL',
     };
     this.db.recurringSchedules.unshift(created);
+    this.persist();
     return clone(created);
   }
 
   async deleteRecurringSchedule(id: string): Promise<void> {
+    await this.ensureHydrated();
     await delay(150);
     this.db.recurringSchedules = this.db.recurringSchedules.filter((s) => s.id !== id);
+    this.persist();
   }
 
   async prepareRecurringExecution(scheduleId: string) {
@@ -867,8 +960,10 @@ export class MockApiService implements WondrApiService {
   }
 
   async getRewardsWallet(): Promise<RewardsWalletData> {
+    await this.ensureHydrated();
     await delay(180);
     return {
+      profile: clone(this.db.rpgProfile),
       quests: clone(this.db.quests),
       badges: clone(this.db.badges),
       vouchers: clone(this.db.vouchers),
@@ -876,16 +971,19 @@ export class MockApiService implements WondrApiService {
   }
 
   async acceptQuest(questId: string): Promise<QuestItem> {
+    await this.ensureHydrated();
     await delay(220);
     const quest = this.db.quests.find((q) => q.id === questId);
     if (!quest) {
       throw new ApiClientError('Quest tidak ditemukan.', 404, 'RECIPIENT_NOT_FOUND');
     }
     quest.status = 'ACTIVE';
+    this.persist();
     return clone(quest);
   }
 
   async claimQuestReward(questId: string): Promise<RewardsWalletData> {
+    await this.ensureHydrated();
     await delay(260);
     const quest = this.db.quests.find((q) => q.id === questId);
     if (!quest) {
@@ -900,11 +998,13 @@ export class MockApiService implements WondrApiService {
     }
 
     quest.status = 'CLAIMED';
+    this.grantXp(150);
 
     const badge = this.db.badges.find((b) => b.title === quest.rewardBadgeTitle);
     if (badge) {
+      badge.progressCurrent = badge.progressTarget;
       badge.unlocked = true;
-      badge.unlockedAtLabel = '27 Nov 2026';
+      badge.unlockedAtLabel = '28 Nov 2026';
     }
 
     const voucherExists = this.db.vouchers.some(
@@ -921,17 +1021,142 @@ export class MockApiService implements WondrApiService {
       });
     }
 
+    this.persist();
     return this.getRewardsWallet();
   }
 
   async redeemVoucher(voucherId: string): Promise<VoucherItem> {
+    await this.ensureHydrated();
     await delay(180);
     const voucher = this.db.vouchers.find((v) => v.id === voucherId);
     if (!voucher) {
       throw new ApiClientError('Voucher tidak ditemukan.', 404, 'RECIPIENT_NOT_FOUND');
     }
     voucher.status = 'USED';
+    this.persist();
     return clone(voucher);
+  }
+
+  async updatePinnedBadges(pinnedBadgeIds: string[]): Promise<RewardsWalletData> {
+    await this.ensureHydrated();
+    await delay(180);
+    if (pinnedBadgeIds.length > 3) {
+      throw new ApiClientError(
+        'Maksimal 3 badge favorit yang dapat dipajang di profil.',
+        400,
+        'VALIDATION_ERROR'
+      );
+    }
+
+    const uniqueIds = Array.from(new Set(pinnedBadgeIds));
+    for (const id of uniqueIds) {
+      const found = this.db.badges.find((b) => b.id === id);
+      if (!found || !found.unlocked) {
+        throw new ApiClientError(
+          'Hanya badge yang sudah terbuka yang bisa dipajang.',
+          400,
+          'VALIDATION_ERROR'
+        );
+      }
+    }
+
+    this.db.rpgProfile.pinnedBadgeIds = uniqueIds;
+    this.persist();
+    return this.getRewardsWallet();
+  }
+
+  async executeQrisPayment(
+    payload: QrisPaymentExecuteRequest,
+    idempotencyKey: string
+  ): Promise<TransferReceiptData> {
+    await this.ensureHydrated();
+    await delay(420);
+
+    const cached = this.db.idempotencyCache.get(idempotencyKey);
+    if (cached) {
+      return clone(cached);
+    }
+
+    this.verifyPinOrThrow(payload.pin);
+
+    const source = this.db.accounts.find((a) => a.id === payload.sourceAccountId);
+    if (!source) {
+      throw new ApiClientError('Rekening sumber tidak ditemukan.', 403, 'FORBIDDEN');
+    }
+
+    if (!Number.isInteger(payload.amount) || payload.amount <= 0) {
+      throw new ApiClientError('Nominal QRIS tidak valid.', 400, 'VALIDATION_ERROR');
+    }
+
+    let discount = 0;
+    const voucher = payload.voucherId
+      ? this.db.vouchers.find(
+          (v) => v.id === payload.voucherId && v.status === 'AVAILABLE'
+        )
+      : undefined;
+    if (voucher) {
+      discount = Math.min(payload.amount, voucher.discountAmount);
+    }
+
+    const netAmount = Math.max(0, payload.amount - discount);
+    if (source.effectiveBalance < netAmount) {
+      throw new ApiClientError(
+        'Saldo efektif kamu tidak mencukupi untuk pembayaran QRIS ini.',
+        422,
+        'INSUFFICIENT_BALANCE'
+      );
+    }
+
+    source.effectiveBalance -= netAmount;
+    if (voucher) {
+      voucher.status = 'USED';
+      this.grantXp(25);
+      this.advanceBadgeProgress('bdg_voucher', 1);
+    }
+    this.syncQuestSpend(payload.categoryCode, netAmount);
+
+    const nowIso = new Date().toISOString();
+    this.db.transactions.unshift({
+      id: `tx_${Date.now()}`,
+      accountId: source.id,
+      period: '2026-11',
+      date: nowIso,
+      dateLabel: formatShortDateLabel(nowIso),
+      type: 'EXPENSE',
+      categoryCode: payload.categoryCode,
+      categoryName: payload.categoryName,
+      title: 'QRIS',
+      subtitle: payload.merchantName,
+      methodLabel: 'QRIS',
+      status: 'SUCCESS',
+      amount: netAmount,
+    });
+
+    const refId = `${Date.now()}${Math.floor(1000000 + Math.random() * 8999999)}`;
+    const receipt: TransferReceiptData = {
+      refId,
+      status: 'SUCCESS',
+      timestamp: nowIso,
+      formattedTimestamp: formatWIBTimestamp(nowIso),
+      amount: payload.amount,
+      adminFee: 0,
+      totalAmount: netAmount,
+      recipient: {
+        accountHolderName: payload.merchantName,
+        bankName: discount > 0 ? `QRIS · Diskon Rp${discount.toLocaleString('id-ID')}` : 'QRIS',
+        accountNumber: payload.categoryName,
+        isSaved: true,
+      },
+      sourceAccount: {
+        productName: source.productName,
+        maskedAccountNumber: maskAccountNumber(source.accountNumber),
+        remainingBalance: source.effectiveBalance,
+      },
+    };
+
+    this.db.idempotencyCache.set(idempotencyKey, receipt);
+    this.persist();
+    return clone(receipt);
   }
 }
 

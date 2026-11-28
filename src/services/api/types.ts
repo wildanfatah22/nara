@@ -423,12 +423,35 @@ export interface QuestItem {
   status: QuestStatus;
 }
 
+export type BadgeTier = 'BRONZE' | 'SILVER' | 'GOLD';
+export type BadgeCategory = 'HEMAT' | 'DISIPLIN' | 'SOSIAL' | 'GROWTH';
+
 export interface BadgeItem {
   id: string;
   title: string;
   description: string;
+  iconKey: string;
+  tier: BadgeTier;
+  category: BadgeCategory;
+  progressCurrent: number;
+  progressTarget: number;
   unlocked: boolean;
   unlockedAtLabel: string | null;
+}
+
+export interface AssistantFinancialClass {
+  code: string;
+  title: string;
+  description: string;
+}
+
+export interface AssistantRpgProfile {
+  level: number;
+  xp: number;
+  nextLevelXp: number;
+  streakDays: number;
+  pinnedBadgeIds: string[];
+  financialClass: AssistantFinancialClass;
 }
 
 export interface VoucherItem {
@@ -441,6 +464,7 @@ export interface VoucherItem {
 }
 
 export interface RewardsWalletData {
+  profile: AssistantRpgProfile;
   quests: QuestItem[];
   badges: BadgeItem[];
   vouchers: VoucherItem[];
@@ -678,6 +702,16 @@ export interface TransferReceiptData {
   };
 }
 
+export interface QrisPaymentExecuteRequest {
+  merchantName: string;
+  categoryCode: string;
+  categoryName: string;
+  sourceAccountId: string;
+  amount: number;
+  voucherId?: string | null;
+  pin: string;
+}
+
 /**
  * Shared contract implemented by both real HTTP client and stateful mock adapter.
  */
@@ -730,4 +764,9 @@ export interface WondrApiService {
   acceptQuest(questId: string): Promise<QuestItem>;
   claimQuestReward(questId: string): Promise<RewardsWalletData>;
   redeemVoucher(voucherId: string): Promise<VoucherItem>;
+  updatePinnedBadges(pinnedBadgeIds: string[]): Promise<RewardsWalletData>;
+  executeQrisPayment(
+    payload: QrisPaymentExecuteRequest,
+    idempotencyKey: string
+  ): Promise<TransferReceiptData>;
 }

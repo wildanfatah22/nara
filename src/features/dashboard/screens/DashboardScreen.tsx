@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Sparkles } from 'lucide-react-native';
@@ -16,6 +16,7 @@ import { useAuthStore } from '@/store/authStore';
 import { useUiStore, type DashboardTab } from '@/store/uiStore';
 import { colors, radius, spacing, typography } from '@/theme';
 import { DashboardHeader } from '../components/DashboardHeader';
+import { NotificationsSheet } from '../components/NotificationsSheet';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Dashboard'>;
 
@@ -33,10 +34,11 @@ export function DashboardScreen({ navigation }: Props) {
     setActiveDashboardTab,
     shouldShowDashboardSkeleton,
     setShouldShowDashboardSkeleton,
-    openComingSoon,
   } = useUiStore();
 
   const selectedInsightPeriod = useUiStore((s) => s.selectedInsightPeriod);
+  const [notifVisible, setNotifVisible] = useState(false);
+  const [hasUnreadNotif, setHasUnreadNotif] = useState(true);
 
   useEffect(() => {
     if (!shouldShowDashboardSkeleton) return;
@@ -81,12 +83,23 @@ export function DashboardScreen({ navigation }: Props) {
           />
         );
       case 'growth':
-        return <GrowthTabView />;
+        return (
+          <GrowthTabView
+            onPressPortfolioCard={() => navigation.navigate('PensionDetail')}
+          />
+        );
       case 'transaksi':
       default:
         return (
           <TransaksiTabView
             onPressTransfer={() => navigation.navigate('TransferHub')}
+            onPressTopUpGopay={() =>
+              navigation.navigate('SahabatWondr', {
+                initialPrompt: 'Isi GoPay 100rb',
+              })
+            }
+            onPressPortfolio={() => navigation.navigate('Portfolio')}
+            onPressAllAccounts={() => navigation.navigate('AllAccounts')}
           />
         );
     }
@@ -94,7 +107,18 @@ export function DashboardScreen({ navigation }: Props) {
 
   return (
     <SafeAreaView style={styles.safeArea} edges={['top']}>
-      <DashboardHeader onPressHistory={() => navigation.navigate('TransactionHistory')} />
+      <DashboardHeader
+        onPressHistory={() => navigation.navigate('TransactionHistory')}
+        onPressProfile={() => {
+          touchActivity();
+          navigation.navigate('SahabatProfile');
+        }}
+        hasUnreadNotifications={hasUnreadNotif}
+        onPressNotifications={() => {
+          setHasUnreadNotif(false);
+          setNotifVisible(true);
+        }}
+      />
 
       <View style={styles.tabBarWrap}>
         <SegmentedPillTabs<DashboardTab>
@@ -123,7 +147,12 @@ export function DashboardScreen({ navigation }: Props) {
           { bottom: Math.max(insets.bottom, spacing.md) + spacing.sm },
         ]}
       >
-        <FloatingQRISButton onPress={() => openComingSoon('QRIS Scanner')} />
+        <FloatingQRISButton
+          onPress={() => {
+            touchActivity();
+            navigation.navigate('QrisScanner');
+          }}
+        />
 
         <Pressable
           onPress={() => {
@@ -138,6 +167,15 @@ export function DashboardScreen({ navigation }: Props) {
           <Text style={styles.sahabatLabel}>Sahabat</Text>
         </Pressable>
       </View>
+
+      <NotificationsSheet
+        visible={notifVisible}
+        onClose={() => setNotifVisible(false)}
+        onAskSahabat={(prompt) =>
+          navigation.navigate('SahabatWondr', { initialPrompt: prompt })
+        }
+        onOpenRewards={() => navigation.navigate('RewardsWallet')}
+      />
     </SafeAreaView>
   );
 }

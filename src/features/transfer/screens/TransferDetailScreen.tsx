@@ -24,7 +24,7 @@ import {
 } from 'lucide-react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { RootStackParamList, TransferDraft } from '@/app/navigation/types';
-import { CustomNumpad, PrimaryButton } from '@/components';
+import { CustomNumpad, PrimaryButton, SourceAccountPickerModal } from '@/components';
 import { useTransaksiData } from '@/features/transaksi/hooks/useTransaksiData';
 import type { TransferMethodOption, TransferPurposeOption } from '@/services/api/types';
 import { useUiStore } from '@/store/uiStore';
@@ -42,7 +42,10 @@ export function TransferDetailScreen({ navigation, route }: Props) {
   const openComingSoon = useUiStore((s) => s.openComingSoon);
 
   const { accounts } = useTransaksiData();
-  const sourceAccount = accounts[0];
+  const [selectedSourceId, setSelectedSourceId] = useState<string | null>(null);
+  const [sourcePickerVisible, setSourcePickerVisible] = useState(false);
+  const sourceAccount =
+    accounts.find((a) => a.id === selectedSourceId) ?? accounts[0];
 
   const [rawDigits, setRawDigits] = useState('0');
   const [isNumpadVisible, setIsNumpadVisible] = useState(true);
@@ -181,7 +184,7 @@ export function TransferDetailScreen({ navigation, route }: Props) {
             </View>
 
             <Pressable
-              onPress={() => openComingSoon('Ganti Sumber Dana')}
+              onPress={() => setSourcePickerVisible(true)}
               style={({ pressed }) => [styles.cardBox, pressed && styles.pressed]}
             >
               <View style={styles.cardBoxLeft}>
@@ -299,7 +302,9 @@ export function TransferDetailScreen({ navigation, route }: Props) {
           >
             <View style={styles.handle} />
             <Text style={styles.sheetTitle}>
-              {activePicker === 'METHOD' ? 'Pilih Metode Transfer' : 'Pilih Tujuan Transaksi'}
+              {activePicker === 'METHOD'
+                ? 'Pilih Metode Transfer'
+                : 'Pilih Tujuan Transaksi'}
             </Text>
 
             {activePicker === 'METHOD'
@@ -336,6 +341,14 @@ export function TransferDetailScreen({ navigation, route }: Props) {
           </View>
         </View>
       </Modal>
+
+      <SourceAccountPickerModal
+        visible={sourcePickerVisible}
+        accounts={accounts}
+        selectedAccountId={sourceAccount?.id}
+        onSelect={(acc) => setSelectedSourceId(acc.id)}
+        onClose={() => setSourcePickerVisible(false)}
+      />
     </SafeAreaView>
   );
 }

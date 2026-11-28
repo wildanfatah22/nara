@@ -14,7 +14,11 @@ interface MaintenanceAlertState {
   message: string;
 }
 
-export function GrowthTabView() {
+interface GrowthTabViewProps {
+  onPressPortfolioCard?: () => void;
+}
+
+export function GrowthTabView({ onPressPortfolioCard }: GrowthTabViewProps = {}) {
   const openComingSoon = useUiStore((s) => s.openComingSoon);
   const { data, isLoading } = useGrowthOverview();
 
@@ -52,7 +56,11 @@ export function GrowthTabView() {
     <View style={styles.container}>
       <AssetPortfolioCard
         portfolio={data.portfolio}
-        onPressCard={() => openComingSoon(data.portfolio.categoryName)}
+        onPressCard={() =>
+          onPressPortfolioCard
+            ? onPressPortfolioCard()
+            : openComingSoon(data.portfolio.categoryName)
+        }
       />
 
       <ProductCatalogList

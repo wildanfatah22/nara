@@ -21,6 +21,7 @@ import type {
   LoginRequest,
   PromoItem,
   PromoPlacement,
+  QrisPaymentExecuteRequest,
   QuestItem,
   RecapSettingsData,
   RecipientsListData,
@@ -198,6 +199,13 @@ export const realApiService: WondrApiService = {
       )
     ),
 
+  updatePinnedBadges: (pinnedBadgeIds: string[]) =>
+    unwrap(
+      httpClient.put<ApiResponse<RewardsWalletData>>('/assistant/profile/badges', {
+        pinnedBadgeIds,
+      })
+    ),
+
   getGrowthOverview: () =>
     unwrap(httpClient.get<ApiResponse<GrowthOverviewData>>('/growth/overview')),
 
@@ -219,6 +227,15 @@ export const realApiService: WondrApiService = {
   executeTransfer: (payload: TransferExecuteRequest, idempotencyKey: string) =>
     unwrap(
       httpClient.post<ApiResponse<TransferReceiptData>>('/transfers/execute', payload, {
+        headers: {
+          'Idempotency-Key': idempotencyKey,
+        },
+      })
+    ),
+
+  executeQrisPayment: (payload: QrisPaymentExecuteRequest, idempotencyKey: string) =>
+    unwrap(
+      httpClient.post<ApiResponse<TransferReceiptData>>('/qris/pay', payload, {
         headers: {
           'Idempotency-Key': idempotencyKey,
         },

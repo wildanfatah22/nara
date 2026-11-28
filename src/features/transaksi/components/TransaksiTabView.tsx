@@ -12,9 +12,17 @@ import { TopUpSection } from './TopUpSection';
 
 interface TransaksiTabViewProps {
   onPressTransfer: () => void;
+  onPressTopUpGopay: () => void;
+  onPressPortfolio: () => void;
+  onPressAllAccounts: () => void;
 }
 
-export function TransaksiTabView({ onPressTransfer }: TransaksiTabViewProps) {
+export function TransaksiTabView({
+  onPressTransfer,
+  onPressTopUpGopay,
+  onPressPortfolio,
+  onPressAllAccounts,
+}: TransaksiTabViewProps) {
   const openComingSoon = useUiStore((s) => s.openComingSoon);
   const { accounts, promos, ewallets, isLoading } = useTransaksiData();
 
@@ -42,14 +50,14 @@ export function TransaksiTabView({ onPressTransfer }: TransaksiTabViewProps) {
       <View style={styles.section}>
         <View style={styles.sectionHeader}>
           <Text style={styles.sectionTitle}>Rekening transaksi kamu</Text>
-          <Pressable onPress={() => openComingSoon('Semua Rekening')}>
+          <Pressable onPress={onPressAllAccounts}>
             <Text style={styles.sectionLink}>Lihat Semua</Text>
           </Pressable>
         </View>
 
         <View style={styles.accountsRow}>
           <Pressable
-            onPress={() => openComingSoon('Lihat Portfolio')}
+            onPress={onPressPortfolio}
             style={({ pressed }) => [styles.portfolioShortcut, pressed && styles.pressed]}
           >
             <View style={styles.portfolioCircle}>
@@ -107,7 +115,13 @@ export function TransaksiTabView({ onPressTransfer }: TransaksiTabViewProps) {
         </View>
         <TopUpSection
           ewallets={ewallets}
-          onPressProvider={(provider) => openComingSoon(`Top-up ${provider.providerName}`)}
+          onPressProvider={(provider) => {
+            if (provider.providerCode === 'GOPAY') {
+              onPressTopUpGopay();
+              return;
+            }
+            openComingSoon(`Top-up ${provider.providerName}`);
+          }}
         />
       </View>
     </View>

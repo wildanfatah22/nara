@@ -1,4 +1,4 @@
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   FlatList,
@@ -55,9 +55,10 @@ const VOICE_SIMULATION_SAMPLES = [
   'Bayar listrik bulan ini',
 ] as const;
 
-export function SahabatWondrScreen({ navigation }: Props) {
+export function SahabatWondrScreen({ navigation, route }: Props) {
   const insets = useSafeAreaInsets();
   const listRef = useRef<FlatList<ChatMessageItem>>(null);
+  const initialPromptHandledRef = useRef(false);
   const {
     messages,
     schedules,
@@ -76,6 +77,14 @@ export function SahabatWondrScreen({ navigation }: Props) {
 
   const [inputText, setInputText] = useState('');
   const [voiceModalVisible, setVoiceModalVisible] = useState(false);
+
+  const initialPrompt = route.params?.initialPrompt;
+  useEffect(() => {
+    if (initialPrompt && !initialPromptHandledRef.current) {
+      initialPromptHandledRef.current = true;
+      sendMessage(initialPrompt);
+    }
+  }, [initialPrompt, sendMessage]);
 
   const lastUserCommand =
     [...messages].reverse().find((m) => m.sender === 'USER')?.text ?? '';

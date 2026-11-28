@@ -36,7 +36,7 @@
     "ios": "expo start --ios",
     "web": "expo start --web",
     "typecheck": "tsc --noEmit",
-    "test": "node --experimental-strip-types --test src/utils/__tests__/*.test.mjs src/services/mock/__tests__/*.test.mjs"
+    "test": "node --import ./scripts/register-ts-alias.mjs --experimental-strip-types --test src/utils/__tests__/*.test.mjs src/services/mock/__tests__/*.test.mjs"
   },
   "private": true
 }

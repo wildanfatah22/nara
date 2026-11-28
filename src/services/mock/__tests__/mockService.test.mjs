@@ -1,0 +1,249 @@
+import assert from 'node:assert/strict';
+import { beforeEach, describe, it } from 'node:test';
+import { ApiClientError } from '../../api/types.ts';
+import { MockApiService } from '../mockAdapter.ts';
+
+describe('MockApiService & assistantEngine integration', () => {
+  let service;
+
+  beforeEach(async () => {
+    service = new MockApiService();
+    await service.reset();
+  });
+
+  it('executes transfer, deducts balance, appends history, and enforces idempotency', async () => {
+    const accountsBefore = await service.getAccounts();
+    const initialBalance = accountsBefore[0].effectiveBalance;
+
+    const inquiry = await service.inquiryTransfer({
+      type: 'ACCOUNT',
+      bankCode: '022',
+      accountNumber: '880011223344',
+    });
+
+    const receipt1 = await service.executeTransfer(
+      {
+        inquiryToken: inquiry.inquiryToken,
+        sourceAccountId: accountsBefore[0].id,
+        amount: 500000,
+        transferMethod: 'BI_FAST',
+        purposeCode: 'OTHERS',
+        note: 'Uji transfer',
+        pin: '123456',
+      },
+      'idem-test-transfer-01'
+    );
+
+    const receipt2 = await service.executeTransfer(
+      {
+        inquiryToken: inquiry.inquiryToken,
+        sourceAccountId: accountsBefore[0].id,
+        amount: 500000,
+        transferMethod: 'BI_FAST',
+        purposeCode: 'OTHERS',
+        note: 'Uji transfer',
+        pin: '123456',
+      },
+      'idem-test-transfer-01'
+    );
+
+    assert.equal(receipt1.refId, receipt2.refId);
+    assert.equal(receipt1.totalAmount, 502500);
+
+    const accountsAfter = await service.getAccounts();
+    assert.equal(accountsAfter[0].effectiveBalance, initialBalance - 502500);
+
+    const history = await service.getTransactionHistory({
+      monthKey: '2026-11',
+      sourceIds: [],
+      periodPreset: null,
+      customStartDate: null,
+      customEndDate: null,
+      methods: ['Transfer'],
+      statuses: [],
+    });
+    assert.equal(history.items[0].amount, 502500);
+  });
+
+  it('locks PIN after 3 invalid attempts with 423 PIN_LOCKED', async () => {
+    const accounts = await service.getAccounts();
+    const inquiry = await service.inquiryTransfer({
+      type: 'ACCOUNT',
+      bankCode: '009',
+      accountNumber: '2000000001',
+    });
+
+    for (let attempt = 1; attempt <= 2; attempt += 1) {
+      await assert.rejects(
+        () =>
+          service.executeTransfer(
+            {
+              inquiryToken: inquiry.inquiryToken,
+              sourceAccountId: accounts[0].id,
+              amount: 50000,
+              transferMethod: 'BI_FAST',
+              purposeCode: 'OTHERS',
+              note: '',
+              pin: '000000',
+            },
+            `idem-bad-pin-${attempt}`
+          ),
+        (err) => err instanceof ApiClientError && err.code === 'INVALID_PIN'
+      );
+    }
+
+    await assert.rejects(
+      () =>
+        service.executeTransfer(
+          {
+            inquiryToken: inquiry.inquiryToken,
+            sourceAccountId: accounts[0].id,
+            amount: 50000,
+            transferMethod: 'BI_FAST',
+            purposeCode: 'OTHERS',
+            note: '',
+            pin: '000000',
+          },
+          'idem-bad-pin-3'
+        ),
+      (err) =>
+        err instanceof ApiClientError &&
+        err.status === 423 &&
+        err.code === 'PIN_LOCKED'
+    );
+  });
+
+  it('executes QRIS payment with voucher discount, consumes voucher, and syncs quest spend', async () => {
+    const accountsBefore = await service.getAccounts();
+    const walletBefore = await service.getRewardsWallet();
+    const foodQuestBefore = walletBefore.quests.find((q) => q.id === 'q_food_01');
+    const starterVoucher = walletBefore.vouchers.find((v) => v.id === 'vch_starter');
+    assert.ok(foodQuestBefore);
+    assert.equal(starterVoucher?.status, 'AVAILABLE');
+
+    const receipt = await service.executeQrisPayment(
+      {
+        merchantName: 'KOPI KENANGAN KEMANG',
+        categoryCode: 'FOOD_BEVERAGE',
+        categoryName: 'Makanan & Minuman',
+        sourceAccountId: accountsBefore[0].id,
+        amount: 55000,
+        voucherId: 'vch_starter',
+        pin: '123456',
+      },
+      'idem-qris-01'
+    );
+
+    // 55.000 - 10.000 voucher discount = 45.000
+    assert.equal(receipt.totalAmount, 45000);
+
+    const accountsAfter = await service.getAccounts();
+    assert.equal(
+      accountsAfter[0].effectiveBalance,
+      accountsBefore[0].effectiveBalance - 45000
+    );
+
+    const walletAfter = await service.getRewardsWallet();
+    const usedVoucher = walletAfter.vouchers.find((v) => v.id === 'vch_starter');
+    const foodQuestAfter = walletAfter.quests.find((q) => q.id === 'q_food_01');
+    assert.equal(usedVoucher?.status, 'USED');
+    assert.equal(foodQuestAfter?.currentSpend, foodQuestBefore.currentSpend + 45000);
+  });
+
+  it('handles Sahabat Wondr intents across Phase 1-3 & edge cases', async () => {
+    const disambig = await service.sendAssistantMessage({
+      sessionId: 'ses_test',
+      message: 'Transfer ke Andi 500rb',
+    });
+    assert.equal(disambig.intentType, 'DISAMBIGUATION');
+    assert.equal(disambig.payload.kind, 'DISAMBIGUATION');
+    assert.ok(disambig.payload.candidates.length >= 2);
+
+    const extreme = await service.sendAssistantMessage({
+      sessionId: 'ses_test',
+      message: 'Transfer ke Siti 11jt',
+    });
+    assert.equal(extreme.intentType, 'TRANSFER_INTENT');
+    assert.equal(extreme.payload.isExtremeAmount, true);
+
+    const topup = await service.sendAssistantMessage({
+      sessionId: 'ses_test',
+      message: 'Isi GoPay 100rb',
+    });
+    assert.equal(topup.intentType, 'TOPUP_BILL_INTENT');
+
+    const split = await service.sendAssistantMessage({
+      sessionId: 'ses_test',
+      message: 'Split bill Resto Menteng ke Siti dan Dewi sama rata',
+    });
+    assert.equal(split.intentType, 'SPLIT_BILL_INTENT');
+
+    const recurring = await service.sendAssistantMessage({
+      sessionId: 'ses_test',
+      message: 'Jadwalin transfer uang kos 1,5jt ke Dewi tiap tanggal 1',
+    });
+    assert.equal(recurring.intentType, 'RECURRING_INTENT');
+
+    const anomaly = await service.sendAssistantMessage({
+      sessionId: 'ses_test',
+      message: 'Kenapa pengeluaran bulan ini bengkak?',
+    });
+    assert.equal(anomaly.intentType, 'SPENDING_ANOMALY');
+    assert.ok(anomaly.payload.anomalies.length > 0);
+    assert.ok(anomaly.payload.suggestedQuests.length > 0);
+  });
+
+  it('manages RPG profile XP, badge unlocks, and 3-slot pinned badge showcase', async () => {
+    const initialWallet = await service.getRewardsWallet();
+    assert.equal(initialWallet.profile.pinnedBadgeIds.length, 3);
+    assert.equal(initialWallet.badges.length, 7);
+    const startXp = initialWallet.profile.xp;
+
+    // Using QRIS with voucher unlocks bdg_voucher and grants +25 XP
+    const accounts = await service.getAccounts();
+    await service.executeQrisPayment(
+      {
+        merchantName: 'KOPI KENANGAN KEMANG',
+        categoryCode: 'FOOD_BEVERAGE',
+        categoryName: 'Makanan & Minuman',
+        sourceAccountId: accounts[0].id,
+        amount: 30000,
+        voucherId: 'vch_starter',
+        pin: '123456',
+      },
+      'idem-qris-badge-xp'
+    );
+
+    const afterQris = await service.getRewardsWallet();
+    const voucherBadge = afterQris.badges.find((b) => b.id === 'bdg_voucher');
+    assert.equal(voucherBadge?.unlocked, true);
+    assert.equal(afterQris.profile.xp, startXp + 25);
+
+    // Pinning unlocked badge succeeds; pinning locked badge or >3 fails
+    const updated = await service.updatePinnedBadges([
+      'bdg_starter',
+      'bdg_voucher',
+      'bdg_investor',
+    ]);
+    assert.deepEqual(updated.profile.pinnedBadgeIds, [
+      'bdg_starter',
+      'bdg_voucher',
+      'bdg_investor',
+    ]);
+
+    await assert.rejects(
+      () => service.updatePinnedBadges(['bdg_food']),
+      (err) => err instanceof ApiClientError && err.code === 'VALIDATION_ERROR'
+    );
+    await assert.rejects(
+      () =>
+        service.updatePinnedBadges([
+          'bdg_starter',
+          'bdg_voucher',
+          'bdg_investor',
+          'bdg_bifast',
+        ]),
+      (err) => err instanceof ApiClientError && err.code === 'VALIDATION_ERROR'
+    );
+  });
+});

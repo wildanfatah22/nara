@@ -4,9 +4,15 @@ import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { AuthLoginModal } from '@/features/auth/screens/AuthLoginModal';
 import { PreLoginScreen } from '@/features/auth/screens/PreLoginScreen';
 import { SplashScreen } from '@/features/auth/screens/SplashScreen';
-import { SahabatWondrScreen } from '@/features/assistant/screens/SahabatWondrScreen';
 import { RewardsWalletScreen } from '@/features/assistant/screens/RewardsWalletScreen';
+import { SahabatProfileScreen } from '@/features/assistant/screens/SahabatProfileScreen';
+import { SahabatWondrScreen } from '@/features/assistant/screens/SahabatWondrScreen';
 import { DashboardScreen } from '@/features/dashboard/screens/DashboardScreen';
+import { AllAccountsScreen } from '@/features/portfolio/screens/AllAccountsScreen';
+import { PensionDetailScreen } from '@/features/portfolio/screens/PensionDetailScreen';
+import { PortfolioScreen } from '@/features/portfolio/screens/PortfolioScreen';
+import { QrisPaymentScreen } from '@/features/qris/screens/QrisPaymentScreen';
+import { QrisScannerScreen } from '@/features/qris/screens/QrisScannerScreen';
 import { TransactionFilterScreen } from '@/features/history/screens/TransactionFilterScreen';
 import { TransactionHistoryScreen } from '@/features/history/screens/TransactionHistoryScreen';
 import { CategoryTransactionsScreen } from '@/features/insight/screens/CategoryTransactionsScreen';
@@ -48,8 +54,14 @@ export function RootNavigator() {
         ) : (
           <>
             <Stack.Screen name="Dashboard" component={DashboardScreen} />
+            <Stack.Screen name="Portfolio" component={PortfolioScreen} />
+            <Stack.Screen name="AllAccounts" component={AllAccountsScreen} />
+            <Stack.Screen name="PensionDetail" component={PensionDetailScreen} />
             <Stack.Screen name="SahabatWondr" component={SahabatWondrScreen} />
+            <Stack.Screen name="SahabatProfile" component={SahabatProfileScreen} />
             <Stack.Screen name="RewardsWallet" component={RewardsWalletScreen} />
+            <Stack.Screen name="QrisScanner" component={QrisScannerScreen} />
+            <Stack.Screen name="QrisPayment" component={QrisPaymentScreen} />
             <Stack.Screen name="InsightDetail" component={InsightDetailScreen} />
             <Stack.Screen name="RekapDetail" component={RekapDetailScreen} />
             <Stack.Screen

@@ -108,7 +108,7 @@ export function TransferSuccessScreen({ navigation, route }: Props) {
           </Pressable>
 
           <Pressable
-            onPress={() => openComingSoon('Bukti Transaksi')}
+            onPress={() => navigation.navigate('TransactionHistory')}
             style={({ pressed }) => [styles.actionItem, pressed && styles.pressed]}
           >
             <View style={styles.actionCircle}>

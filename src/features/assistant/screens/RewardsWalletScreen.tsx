@@ -1,12 +1,14 @@
 import React, { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { ArrowLeft, Award, Lock, Ticket } from 'lucide-react-native';
+import { ArrowLeft, Ticket } from 'lucide-react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { RootStackParamList } from '@/app/navigation/types';
 import { PrimaryButton, SegmentedPillTabs, SkeletonShimmer } from '@/components';
+import { useUiStore } from '@/store/uiStore';
 import { colors, radius, spacing, typography } from '@/theme';
 import { formatIDR } from '@/utils/formatters';
+import { BadgeIcon } from '../components/BadgeIcon';
 import { QuestCard } from '../components/QuestCard';
 import { useSahabatWondr } from '../hooks/useSahabatWondr';
 
@@ -22,13 +24,13 @@ const TAB_OPTIONS = [
 
 export function RewardsWalletScreen({ navigation }: Props) {
   const [activeTab, setActiveTab] = useState<RewardTab>('QUESTS');
+  const setSelectedVoucherId = useUiStore((s) => s.setSelectedVoucherId);
   const {
     rewardsWallet,
     isRewardsLoading,
     isMutatingAction,
     acceptQuest,
     claimQuestReward,
-    redeemVoucher,
   } = useSahabatWondr();
 
   return (
@@ -76,36 +78,41 @@ export function RewardsWalletScreen({ navigation }: Props) {
             />
           ))
         ) : activeTab === 'BADGES' ? (
-          rewardsWallet.badges.map((bdg) => (
-            <View
-              key={bdg.id}
-              style={[styles.rewardCard, !bdg.unlocked && styles.lockedCard]}
-            >
+          <>
+            <PrimaryButton
+              label="Atur & Pajang 3 Badge di Profil"
+              variant="secondary"
+              onPress={() => navigation.navigate('SahabatProfile')}
+            />
+            {rewardsWallet.badges.map((bdg) => (
               <View
-                style={[
-                  styles.iconCircle,
-                  bdg.unlocked ? styles.unlockedCircle : styles.lockedCircle,
-                ]}
+                key={bdg.id}
+                style={[styles.rewardCard, !bdg.unlocked && styles.lockedCard]}
               >
-                {bdg.unlocked ? (
-                  <Award size={22} color={colors.brandPurple} />
-                ) : (
-                  <Lock size={20} color={colors.textMuted} />
-                )}
-              </View>
-              <View style={styles.rewardInfo}>
-                <Text style={styles.rewardTitle}>{bdg.title}</Text>
-                <Text style={styles.rewardSub}>{bdg.description}</Text>
-                {bdg.unlocked && bdg.unlockedAtLabel ? (
-                  <Text style={styles.unlockedDate}>
-                    Terbuka · {bdg.unlockedAtLabel}
+                <BadgeIcon
+                  iconKey={bdg.iconKey}
+                  tier={bdg.tier}
+                  unlocked={bdg.unlocked}
+                  size="md"
+                />
+                <View style={styles.rewardInfo}>
+                  <Text style={styles.rewardTitle}>
+                    {bdg.title} · {bdg.tier}
                   </Text>
-                ) : (
-                  <Text style={styles.lockedText}>Selesaikan quest terkait untuk membuka</Text>
-                )}
+                  <Text style={styles.rewardSub}>{bdg.description}</Text>
+                  {bdg.unlocked && bdg.unlockedAtLabel ? (
+                    <Text style={styles.unlockedDate}>
+                      Terbuka · {bdg.unlockedAtLabel}
+                    </Text>
+                  ) : (
+                    <Text style={styles.lockedText}>
+                      Progres: {bdg.progressCurrent}/{bdg.progressTarget}
+                    </Text>
+                  )}
+                </View>
               </View>
-            </View>
-          ))
+            ))}
+          </>
         ) : (
           rewardsWallet.vouchers.map((v) => {
             const isAvailable = v.status === 'AVAILABLE';
@@ -128,7 +135,10 @@ export function RewardsWalletScreen({ navigation }: Props) {
                   label={isAvailable ? 'Pakai Saat Bayar QRIS' : 'Sudah Digunakan'}
                   variant={isAvailable ? 'primary' : 'secondary'}
                   disabled={!isAvailable || isMutatingAction}
-                  onPress={() => redeemVoucher(v.id)}
+                  onPress={() => {
+                    setSelectedVoucherId(v.id);
+                    navigation.navigate('QrisPayment');
+                  }}
                   style={styles.voucherBtn}
                 />
               </View>
