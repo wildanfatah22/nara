@@ -341,6 +341,11 @@ export function SahabatProfileScreen({ navigation }: Props) {
             </View>
 
             <PrimaryButton
+              label="Buka wondr Wrapped · November 2026"
+              onPress={() => navigation.navigate('WondrWrapped')}
+            />
+
+            <PrimaryButton
               label="Cari Quest Baru di Sahabat Wondr"
               variant="secondary"
               onPress={() =>

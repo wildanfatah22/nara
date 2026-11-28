@@ -42,6 +42,7 @@ import {
   type TransferReceiptData,
   type VoucherItem,
   type WondrApiService,
+  type WondrWrappedData,
 } from '@/services/api/types';
 import { formatWIBTimestamp, getInitials, maskAccountNumber } from '@/utils/formatters';
 import {
@@ -142,9 +143,17 @@ export class MockApiService implements WondrApiService {
             this.db.recurringSchedules = persisted.recurringSchedules;
           }
           if (persisted.splitBills) this.db.splitBills = persisted.splitBills;
-          if (persisted.rpgProfile) this.db.rpgProfile = persisted.rpgProfile;
+          if (persisted.rpgProfile?.pinnedBadgeIds && persisted.rpgProfile.financialClass) {
+            this.db.rpgProfile = persisted.rpgProfile;
+          }
           if (persisted.quests) this.db.quests = persisted.quests;
-          if (persisted.badges) this.db.badges = persisted.badges;
+          if (
+            Array.isArray(persisted.badges) &&
+            persisted.badges.length > 0 &&
+            persisted.badges.every((b) => Boolean(b.tier && b.iconKey))
+          ) {
+            this.db.badges = persisted.badges;
+          }
           if (persisted.vouchers) this.db.vouchers = persisted.vouchers;
           if (persisted.recapSettings) this.db.recapSettings = persisted.recapSettings;
         }
@@ -1063,6 +1072,189 @@ export class MockApiService implements WondrApiService {
     this.db.rpgProfile.pinnedBadgeIds = uniqueIds;
     this.persist();
     return this.getRewardsWallet();
+  }
+
+  async getWondrWrapped(period = '2026-11'): Promise<WondrWrappedData> {
+    await this.ensureHydrated();
+    await delay(260);
+
+    const periodTx = this.db.transactions.filter(
+      (tx) => tx.period === period && tx.status === 'SUCCESS'
+    );
+    const activeDaysCount = new Set(periodTx.map((tx) => tx.date.slice(0, 10))).size;
+    const expenseTx = periodTx.filter((tx) => tx.type === 'EXPENSE');
+    const totalExpense = expenseTx.reduce((sum, tx) => sum + tx.amount, 0);
+
+    const catAgg = new Map<
+      string,
+      { code: string; name: string; totalAmount: number; transactionCount: number }
+    >();
+    for (const tx of expenseTx) {
+      const prev = catAgg.get(tx.categoryCode) ?? {
+        code: tx.categoryCode,
+        name: tx.categoryName,
+        totalAmount: 0,
+        transactionCount: 0,
+      };
+      prev.totalAmount += tx.amount;
+      prev.transactionCount += 1;
+      catAgg.set(tx.categoryCode, prev);
+    }
+    const sortedCats = Array.from(catAgg.values()).sort(
+      (a, b) => b.totalAmount - a.totalAmount
+    );
+    const topCat = sortedCats[0] ?? {
+      code: 'FOOD_BEVERAGE',
+      name: 'Makanan & minuman',
+      totalAmount: 0,
+      transactionCount: 0,
+    };
+
+    const merchantAgg = new Map<
+      string,
+      { name: string; visitCount: number; totalAmount: number; favoriteCategory: string }
+    >();
+    for (const tx of expenseTx.filter(
+      (t) =>
+        t.methodLabel === 'QRIS' ||
+        t.categoryCode === 'FOOD_BEVERAGE' ||
+        t.categoryCode === 'SHOPPING'
+    )) {
+      const prev = merchantAgg.get(tx.subtitle) ?? {
+        name: tx.subtitle,
+        visitCount: 0,
+        totalAmount: 0,
+        favoriteCategory: tx.categoryName,
+      };
+      prev.visitCount += 1;
+      prev.totalAmount += tx.amount;
+      merchantAgg.set(tx.subtitle, prev);
+    }
+    const topMerchant =
+      Array.from(merchantAgg.values()).sort(
+        (a, b) => b.visitCount - a.visitCount || b.totalAmount - a.totalAmount
+      )[0] ?? {
+        name: 'KOPI KENANGAN KEMANG',
+        visitCount: 1,
+        totalAmount: 65000,
+        favoriteCategory: 'Makanan & minuman',
+      };
+
+    const buckets = [
+      {
+        key: 'PAGI',
+        label: 'Pagi (06:00–11:59 WIB)',
+        headline: 'Tim Produktif Sejak Pagi!',
+        insightCopy:
+          'Mayoritas transaksimu berlangsung di pagi hari saat mulai beraktivitas.',
+        count: 0,
+      },
+      {
+        key: 'SIANG',
+        label: 'Siang (12:00–14:59 WIB)',
+        headline: 'Siangmu Penuh Gerak!',
+        insightCopy:
+          'Jam makan siang jadi waktu andalanmu buat bereskan transaksi dan ngopi.',
+        count: 0,
+      },
+      {
+        key: 'SORE',
+        label: 'Sore (15:00–17:59 WIB)',
+        headline: 'Jam Sore Paling Aktif!',
+        insightCopy:
+          'Menjelang pulang kerja sering jadi momen favoritmu bertransaksi dan jajan.',
+        count: 0,
+      },
+      {
+        key: 'MALAM',
+        label: 'Malam (18:00–23:59 WIB)',
+        headline: 'Santai Tapi Tetap Terkendali!',
+        insightCopy:
+          'Aktivitas transaksimu banyak terjadi di malam hari untuk makan malam & transfer.',
+        count: 0,
+      },
+    ];
+
+    for (const tx of expenseTx) {
+      const hour = Number(tx.date.slice(11, 13)) || 12;
+      if (hour >= 6 && hour < 12) buckets[0].count += 1;
+      else if (hour >= 12 && hour < 15) buckets[1].count += 1;
+      else if (hour >= 15 && hour < 18) buckets[2].count += 1;
+      else buckets[3].count += 1;
+    }
+    const peakBucket = [...buckets].sort((a, b) => b.count - a.count)[0];
+    const peakSharePct =
+      expenseTx.length > 0
+        ? Math.round((peakBucket.count / expenseTx.length) * 100)
+        : 50;
+
+    const partnerAgg = new Map<
+      string,
+      { name: string; bankName: string; interactionCount: number; totalAmount: number }
+    >();
+    for (const tx of expenseTx.filter((t) => t.methodLabel === 'Transfer')) {
+      const parts = tx.subtitle.split(' · ');
+      const bankName = parts[0] ?? 'BNI';
+      const name = parts[1] ?? tx.subtitle;
+      const prev = partnerAgg.get(name) ?? {
+        name,
+        bankName,
+        interactionCount: 0,
+        totalAmount: 0,
+      };
+      prev.interactionCount += 1;
+      prev.totalAmount += tx.amount;
+      partnerAgg.set(name, prev);
+    }
+    const topPartner =
+      Array.from(partnerAgg.values()).sort(
+        (a, b) => b.interactionCount - a.interactionCount || b.totalAmount - a.totalAmount
+      )[0] ?? {
+        name: 'SITI RAHMAWATI',
+        bankName: 'BNI',
+        interactionCount: 1,
+        totalAmount: 2000000,
+      };
+
+    const totalVoucherSaved = this.db.vouchers
+      .filter((v) => v.status === 'USED')
+      .reduce((sum, v) => sum + v.discountAmount, 0);
+
+    return {
+      period,
+      periodLabel: 'November 2026',
+      activeDaysCount,
+      totalTransactionsCount: periodTx.length,
+      topCategory: {
+        code: topCat.code,
+        name: topCat.name,
+        sharePct:
+          totalExpense > 0
+            ? Number(((topCat.totalAmount / totalExpense) * 100).toFixed(1))
+            : 0,
+        totalAmount: topCat.totalAmount,
+        transactionCount: topCat.transactionCount,
+      },
+      topMerchant,
+      peakHourPattern: {
+        windowLabel: peakBucket.label,
+        sharePct: peakSharePct,
+        headline: peakBucket.headline,
+        insightCopy: peakBucket.insightCopy,
+      },
+      topPartner,
+      rpgSummary: {
+        level: this.db.rpgProfile.level,
+        xp: this.db.rpgProfile.xp,
+        financialClassTitle: this.db.rpgProfile.financialClass.title,
+        financialClassDescription: this.db.rpgProfile.financialClass.description,
+        unlockedBadgesCount: this.db.badges.filter((b) => b.unlocked).length,
+        totalBadgesCount: this.db.badges.length,
+        pinnedBadgesCount: this.db.rpgProfile.pinnedBadgeIds.length,
+        totalVoucherSaved,
+      },
+      personalityTagline: `${this.db.rpgProfile.financialClass.title} · Kebiasaan sehatmu makin konsisten bulan ini!`,
+    };
   }
 
   async executeQrisPayment(

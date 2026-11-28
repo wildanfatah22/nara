@@ -470,6 +470,49 @@ export interface RewardsWalletData {
   vouchers: VoucherItem[];
 }
 
+export interface WondrWrappedData {
+  period: string;
+  periodLabel: string;
+  activeDaysCount: number;
+  totalTransactionsCount: number;
+  topCategory: {
+    code: string;
+    name: string;
+    sharePct: number;
+    totalAmount: number;
+    transactionCount: number;
+  };
+  topMerchant: {
+    name: string;
+    visitCount: number;
+    totalAmount: number;
+    favoriteCategory: string;
+  };
+  peakHourPattern: {
+    windowLabel: string;
+    sharePct: number;
+    headline: string;
+    insightCopy: string;
+  };
+  topPartner: {
+    name: string;
+    bankName: string;
+    interactionCount: number;
+    totalAmount: number;
+  };
+  rpgSummary: {
+    level: number;
+    xp: number;
+    financialClassTitle: string;
+    financialClassDescription: string;
+    unlockedBadgesCount: number;
+    totalBadgesCount: number;
+    pinnedBadgesCount: number;
+    totalVoucherSaved: number;
+  };
+  personalityTagline: string;
+}
+
 export interface AssistantSpendingAnomalyPayload {
   kind: 'SPENDING_ANOMALY';
   periodLabel: string;
@@ -765,6 +808,7 @@ export interface WondrApiService {
   claimQuestReward(questId: string): Promise<RewardsWalletData>;
   redeemVoucher(voucherId: string): Promise<VoucherItem>;
   updatePinnedBadges(pinnedBadgeIds: string[]): Promise<RewardsWalletData>;
+  getWondrWrapped(period?: string): Promise<WondrWrappedData>;
   executeQrisPayment(
     payload: QrisPaymentExecuteRequest,
     idempotencyKey: string

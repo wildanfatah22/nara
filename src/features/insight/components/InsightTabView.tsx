@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { ChevronRight, Sparkles } from 'lucide-react-native';
 import { SkeletonShimmer } from '@/components';
 import { useTransaksiData } from '@/features/transaksi/hooks/useTransaksiData';
 import type { FinancialRecapCategory, RecapType } from '@/services/api/types';
@@ -13,6 +14,7 @@ import { HighlightCard } from './HighlightCard';
 interface InsightTabViewProps {
   onOpenHighlightDetail: (insightId: string) => void;
   onOpenRekapDetail: () => void;
+  onOpenWrapped?: () => void;
   onOpenCategoryTransactions: (
     category: FinancialRecapCategory,
     type: RecapType
@@ -22,6 +24,7 @@ interface InsightTabViewProps {
 export function InsightTabView({
   onOpenHighlightDetail,
   onOpenRekapDetail,
+  onOpenWrapped,
   onOpenCategoryTransactions,
 }: InsightTabViewProps) {
   const [recapType, setRecapType] = useState<RecapType>('EXPENSE');
@@ -37,6 +40,24 @@ export function InsightTabView({
 
   return (
     <View style={styles.container}>
+      {onOpenWrapped ? (
+        <Pressable
+          onPress={onOpenWrapped}
+          style={({ pressed }) => [styles.wrappedBanner, pressed && styles.pressed]}
+        >
+          <View style={styles.wrappedIcon}>
+            <Sparkles size={18} color={colors.textPrimary} />
+          </View>
+          <View style={styles.wrappedTextWrap}>
+            <Text style={styles.wrappedTitle}>wondr Wrapped · November 2026</Text>
+            <Text style={styles.wrappedSub}>
+              Lihat kilas finansial & kartu RPG kamu bulan ini
+            </Text>
+          </View>
+          <ChevronRight size={18} color={colors.textPrimary} />
+        </Pressable>
+      ) : null}
+
       {/* Highlight */}
       <View style={styles.section}>
         <Text style={styles.sectionTitle}>Highlight</Text>
@@ -85,5 +106,36 @@ const styles = StyleSheet.create({
   sectionTitle: {
     ...typography.h2,
     color: colors.textPrimary,
+  },
+  wrappedBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
+    padding: spacing.md,
+    borderRadius: radius.lg,
+    backgroundColor: colors.brandLime,
+  },
+  wrappedIcon: {
+    width: 38,
+    height: 38,
+    borderRadius: 19,
+    backgroundColor: colors.bgPrimary,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  wrappedTextWrap: {
+    flex: 1,
+    gap: 2,
+  },
+  wrappedTitle: {
+    ...typography.bodyBold,
+    color: colors.textPrimary,
+  },
+  wrappedSub: {
+    ...typography.caption,
+    color: colors.textPrimary,
+  },
+  pressed: {
+    opacity: 0.78,
   },
 });

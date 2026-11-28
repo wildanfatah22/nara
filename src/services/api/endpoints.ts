@@ -42,6 +42,7 @@ import type {
   TransferReceiptData,
   VoucherItem,
   WondrApiService,
+  WondrWrappedData,
 } from './types';
 
 async function unwrap<T>(promise: Promise<{ data: ApiResponse<T> }>): Promise<T> {
@@ -203,6 +204,13 @@ export const realApiService: WondrApiService = {
     unwrap(
       httpClient.put<ApiResponse<RewardsWalletData>>('/assistant/profile/badges', {
         pinnedBadgeIds,
+      })
+    ),
+
+  getWondrWrapped: (period?: string) =>
+    unwrap(
+      httpClient.get<ApiResponse<WondrWrappedData>>('/assistant/wrapped', {
+        params: period ? { period } : undefined,
       })
     ),
 

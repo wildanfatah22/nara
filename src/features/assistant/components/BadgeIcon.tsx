@@ -46,9 +46,10 @@ const DIMENSIONS = {
 } as const;
 
 export function BadgeIcon({ iconKey, tier, unlocked, size = 'md' }: BadgeIconProps) {
-  const dim = DIMENSIONS[size];
+  const dim = DIMENSIONS[size] ?? DIMENSIONS.md;
+  const tierPalette = TIER_VISUAL[tier] ?? TIER_VISUAL.BRONZE;
   const palette = unlocked
-    ? TIER_VISUAL[tier]
+    ? tierPalette
     : {
         bg: colors.surfaceMuted,
         border: colors.borderLight,

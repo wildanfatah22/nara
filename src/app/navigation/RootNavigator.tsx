@@ -7,6 +7,7 @@ import { SplashScreen } from '@/features/auth/screens/SplashScreen';
 import { RewardsWalletScreen } from '@/features/assistant/screens/RewardsWalletScreen';
 import { SahabatProfileScreen } from '@/features/assistant/screens/SahabatProfileScreen';
 import { SahabatWondrScreen } from '@/features/assistant/screens/SahabatWondrScreen';
+import { WondrWrappedScreen } from '@/features/assistant/screens/WondrWrappedScreen';
 import { DashboardScreen } from '@/features/dashboard/screens/DashboardScreen';
 import { AllAccountsScreen } from '@/features/portfolio/screens/AllAccountsScreen';
 import { PensionDetailScreen } from '@/features/portfolio/screens/PensionDetailScreen';
@@ -60,6 +61,7 @@ export function RootNavigator() {
             <Stack.Screen name="SahabatWondr" component={SahabatWondrScreen} />
             <Stack.Screen name="SahabatProfile" component={SahabatProfileScreen} />
             <Stack.Screen name="RewardsWallet" component={RewardsWalletScreen} />
+            <Stack.Screen name="WondrWrapped" component={WondrWrappedScreen} />
             <Stack.Screen name="QrisScanner" component={QrisScannerScreen} />
             <Stack.Screen name="QrisPayment" component={QrisPaymentScreen} />
             <Stack.Screen name="InsightDetail" component={InsightDetailScreen} />

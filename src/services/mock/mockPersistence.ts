@@ -1,6 +1,6 @@
 import type { MockDbState } from './mockDb';
 
-const MOCK_DB_STORAGE_KEY = 'wondr.mockDb.v1';
+const MOCK_DB_STORAGE_KEY = 'wondr.mockDb.v2';
 
 interface PersistedMockSlice {
   accounts: MockDbState['accounts'];

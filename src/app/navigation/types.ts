@@ -46,6 +46,7 @@ export type RootStackParamList = {
   SahabatWondr: { initialPrompt?: string } | undefined;
   SahabatProfile: undefined;
   RewardsWallet: undefined;
+  WondrWrapped: undefined;
   QrisScanner: undefined;
   QrisPayment:
     | {

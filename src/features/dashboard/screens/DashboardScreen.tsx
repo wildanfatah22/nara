@@ -72,6 +72,7 @@ export function DashboardScreen({ navigation }: Props) {
               navigation.navigate('InsightDetail', { insightId })
             }
             onOpenRekapDetail={() => navigation.navigate('RekapDetail')}
+            onOpenWrapped={() => navigation.navigate('WondrWrapped')}
             onOpenCategoryTransactions={(category, type) =>
               navigation.navigate('CategoryTransactions', {
                 categoryCode: category.code,

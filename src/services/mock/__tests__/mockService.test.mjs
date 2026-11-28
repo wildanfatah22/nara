@@ -246,4 +246,34 @@ describe('MockApiService & assistantEngine integration', () => {
       (err) => err instanceof ApiClientError && err.code === 'VALIDATION_ERROR'
     );
   });
+
+  it('builds deterministic wondr Wrapped summary including voucher savings', async () => {
+    const wrappedBefore = await service.getWondrWrapped('2026-11');
+    assert.equal(wrappedBefore.period, '2026-11');
+    assert.ok(wrappedBefore.totalTransactionsCount > 0);
+    assert.ok(wrappedBefore.activeDaysCount > 0);
+    assert.equal(wrappedBefore.rpgSummary.totalVoucherSaved, 0);
+
+    // Redeem starter voucher via QRIS -> wrapped reflects Rp10.000 saved
+    const accounts = await service.getAccounts();
+    await service.executeQrisPayment(
+      {
+        merchantName: 'KOPI KENANGAN KEMANG',
+        categoryCode: 'FOOD_BEVERAGE',
+        categoryName: 'Makanan & Minuman',
+        sourceAccountId: accounts[0].id,
+        amount: 40000,
+        voucherId: 'vch_starter',
+        pin: '123456',
+      },
+      'idem-wrapped-voucher-check'
+    );
+
+    const wrappedAfter = await service.getWondrWrapped('2026-11');
+    assert.equal(wrappedAfter.rpgSummary.totalVoucherSaved, 10000);
+    assert.equal(
+      wrappedAfter.totalTransactionsCount,
+      wrappedBefore.totalTransactionsCount + 1
+    );
+  });
 });

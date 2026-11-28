@@ -197,3 +197,10 @@ export function useSahabatWondr() {
     updatePinnedBadges: updatePinnedBadgesMutation.mutate,
   };
 }
+
+export function useWondrWrapped(period = '2026-11') {
+  return useQuery({
+    queryKey: ['assistant', 'wrapped', period],
+    queryFn: () => apiService.getWondrWrapped(period),
+  });
+}
