@@ -1,6 +1,5 @@
 import React, { useMemo, useState } from 'react';
 import {
-  Modal,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -18,7 +17,7 @@ import {
 } from 'lucide-react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { RootStackParamList, TransferDraft } from '@/app/navigation/types';
-import { CustomNumpad, SourceAccountPickerModal } from '@/components';
+import { BottomSheetModal, CustomNumpad, SourceAccountPickerModal } from '@/components';
 import { useSahabatWondr } from '@/features/assistant/hooks/useSahabatWondr';
 import { useTransaksiData } from '@/features/transaksi/hooks/useTransaksiData';
 import { useUiStore } from '@/store/uiStore';
@@ -281,65 +280,52 @@ export function QrisPaymentScreen({ navigation, route }: Props) {
         onClose={() => setSourcePickerVisible(false)}
       />
 
-      <Modal
+      <BottomSheetModal
         visible={voucherPickerVisible}
-        transparent
-        animationType="slide"
-        onRequestClose={() => setVoucherPickerVisible(false)}
+        onClose={() => setVoucherPickerVisible(false)}
+        sheetStyle={styles.sheet}
+        extraBottomPadding={0}
       >
-        <View style={styles.sheetOverlay}>
-          <Pressable
-            style={styles.sheetBackdrop}
-            onPress={() => setVoucherPickerVisible(false)}
-          />
-          <View
-            style={[
-              styles.sheet,
-              { paddingBottom: Math.max(insets.bottom, spacing.lg) },
-            ]}
-          >
-            <View style={styles.handle} />
-            <Text style={styles.sheetTitle}>Pilih Voucher QRIS</Text>
+        <View style={styles.handle} />
+        <Text style={styles.sheetTitle}>Pilih Voucher QRIS</Text>
 
+        <Pressable
+          onPress={() => {
+            setSelectedVoucherId(null);
+            setVoucherPickerVisible(false);
+          }}
+          style={styles.optionRow}
+        >
+          <Text style={styles.optionTitle}>Tanpa Voucher</Text>
+          {activeVoucher === null ? (
+            <Check size={18} color={colors.brandTealPressed} />
+          ) : null}
+        </Pressable>
+
+        {availableVouchers.map((v) => {
+          const selected = activeVoucher?.id === v.id;
+          return (
             <Pressable
+              key={v.id}
               onPress={() => {
-                setSelectedVoucherId(null);
+                setSelectedVoucherId(v.id);
                 setVoucherPickerVisible(false);
               }}
               style={styles.optionRow}
             >
-              <Text style={styles.optionTitle}>Tanpa Voucher</Text>
-              {activeVoucher === null ? (
+              <View>
+                <Text style={styles.optionTitle}>{v.title}</Text>
+                <Text style={styles.optionSub}>
+                  Potongan {formatIDR(v.discountAmount)} · {v.expiryLabel}
+                </Text>
+              </View>
+              {selected ? (
                 <Check size={18} color={colors.brandTealPressed} />
               ) : null}
             </Pressable>
-
-            {availableVouchers.map((v) => {
-              const selected = activeVoucher?.id === v.id;
-              return (
-                <Pressable
-                  key={v.id}
-                  onPress={() => {
-                    setSelectedVoucherId(v.id);
-                    setVoucherPickerVisible(false);
-                  }}
-                  style={styles.optionRow}
-                >
-                  <View>
-                    <Text style={styles.optionTitle}>{v.title}</Text>
-                    <Text style={styles.optionSub}>
-                      Potongan {formatIDR(v.discountAmount)} · {v.expiryLabel}
-                    </Text>
-                  </View>
-                  {selected ? (
-                    <Check size={18} color={colors.brandTealPressed} />
-                  ) : null}
-                </Pressable>
-              );
-            })}
-          </View>
-        </View>
-      </Modal>
+          );
+        })}
+      </BottomSheetModal>
     </SafeAreaView>
   );
 }
@@ -493,22 +479,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.lg,
     paddingTop: spacing.md,
   },
-  sheetOverlay: {
-    flex: 1,
-    justifyContent: 'flex-end',
-    backgroundColor: 'rgba(17, 24, 39, 0.45)',
-  },
-  sheetBackdrop: {
-    position: 'absolute',
-    top: 0,
-    right: 0,
-    bottom: 0,
-    left: 0,
-  },
   sheet: {
-    backgroundColor: colors.bgPrimary,
-    borderTopLeftRadius: radius.sheet,
-    borderTopRightRadius: radius.sheet,
     paddingHorizontal: spacing.lg,
     paddingTop: spacing.sm,
     gap: spacing.md,

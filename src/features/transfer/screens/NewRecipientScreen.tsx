@@ -1,7 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import {
   KeyboardAvoidingView,
-  Modal,
   Platform,
   Pressable,
   ScrollView,
@@ -14,7 +13,7 @@ import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 import { ArrowLeft, Check, ChevronDown, Contact, Info } from 'lucide-react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { RootStackParamList } from '@/app/navigation/types';
-import { BrandedLoader, PrimaryButton, SegmentedPillTabs } from '@/components';
+import { BottomSheetModal, BrandedLoader, PrimaryButton, SegmentedPillTabs } from '@/components';
 import { ApiClientError, type BankItem } from '@/services/api/types';
 import { useUiStore } from '@/store/uiStore';
 import { colors, radius, spacing, typography } from '@/theme';
@@ -215,44 +214,31 @@ export function NewRecipientScreen({ navigation }: Props) {
       </KeyboardAvoidingView>
 
       {/* Bank Picker Sheet */}
-      <Modal
+      <BottomSheetModal
         visible={showBankPicker}
-        transparent
-        animationType="slide"
-        onRequestClose={() => setShowBankPicker(false)}
+        onClose={() => setShowBankPicker(false)}
+        sheetStyle={styles.sheet}
+        extraBottomPadding={0}
       >
-        <View style={styles.sheetOverlay}>
-          <Pressable
-            style={StyleSheet.absoluteFill}
-            onPress={() => setShowBankPicker(false)}
-          />
-          <View
-            style={[
-              styles.sheet,
-              { paddingBottom: Math.max(insets.bottom, spacing.lg) },
-            ]}
-          >
-            <View style={styles.handle} />
-            <Text style={styles.sheetTitle}>Pilih Nama Bank</Text>
-            {banks.map((bank) => {
-              const selected = selectedBank?.bankCode === bank.bankCode;
-              return (
-                <Pressable
-                  key={bank.bankCode}
-                  onPress={() => {
-                    setSelectedBank(bank);
-                    setShowBankPicker(false);
-                  }}
-                  style={({ pressed }) => [styles.bankRow, pressed && styles.pressed]}
-                >
-                  <Text style={styles.bankName}>{bank.bankName}</Text>
-                  {selected ? <Check size={18} color={colors.brandTealPressed} /> : null}
-                </Pressable>
-              );
-            })}
-          </View>
-        </View>
-      </Modal>
+        <View style={styles.handle} />
+        <Text style={styles.sheetTitle}>Pilih Nama Bank</Text>
+        {banks.map((bank) => {
+          const selected = selectedBank?.bankCode === bank.bankCode;
+          return (
+            <Pressable
+              key={bank.bankCode}
+              onPress={() => {
+                setSelectedBank(bank);
+                setShowBankPicker(false);
+              }}
+              style={({ pressed }) => [styles.bankRow, pressed && styles.pressed]}
+            >
+              <Text style={styles.bankName}>{bank.bankName}</Text>
+              {selected ? <Check size={18} color={colors.brandTealPressed} /> : null}
+            </Pressable>
+          );
+        })}
+      </BottomSheetModal>
 
       <BrandedLoader visible={inquiryMutation.isPending} variant="overlay" />
     </SafeAreaView>
@@ -370,17 +356,7 @@ const styles = StyleSheet.create({
     borderTopColor: colors.borderLight,
     backgroundColor: colors.bgPrimary,
   },
-  sheetOverlay: {
-    flex: 1,
-    justifyContent: 'flex-end',
-    backgroundColor: colors.overlayBackdrop,
-  },
   sheet: {
-    backgroundColor: colors.bgPrimary,
-    borderTopLeftRadius: radius.sheet,
-    borderTopRightRadius: radius.sheet,
-    paddingHorizontal: spacing.xl,
-    paddingTop: spacing.md,
     gap: spacing.sm,
   },
   handle: {

@@ -1,7 +1,7 @@
 import React from 'react';
-import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { colors, radius, spacing, typography } from '@/theme';
+import { StyleSheet, Text, View } from 'react-native';
+import { colors, spacing, typography } from '@/theme';
+import { BottomSheetModal } from './BottomSheetModal';
 import { PrimaryButton } from './PrimaryButton';
 
 interface MaintenanceBottomSheetProps {
@@ -22,46 +22,22 @@ export function MaintenanceBottomSheet({
   buttonLabel = 'Oke',
   onClose,
 }: MaintenanceBottomSheetProps) {
-  const insets = useSafeAreaInsets();
-
   return (
-    <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
-      <View style={styles.overlay}>
-        <Pressable style={StyleSheet.absoluteFill} onPress={onClose} />
-        <View
-          style={[
-            styles.sheet,
-            { paddingBottom: Math.max(insets.bottom, spacing.lg) + spacing.sm },
-          ]}
-        >
-          <View style={styles.handle} />
-          <View style={styles.titleRow}>
-            <View style={styles.alertBadge}>
-              <Text style={styles.alertMark}>!</Text>
-            </View>
-            <Text style={styles.title}>{title}</Text>
-          </View>
-          <Text style={styles.message}>{message}</Text>
-          <PrimaryButton label={buttonLabel} variant="dark" onPress={onClose} />
+    <BottomSheetModal visible={visible} onClose={onClose}>
+      <View style={styles.handle} />
+      <View style={styles.titleRow}>
+        <View style={styles.alertBadge}>
+          <Text style={styles.alertMark}>!</Text>
         </View>
+        <Text style={styles.title}>{title}</Text>
       </View>
-    </Modal>
+      <Text style={styles.message}>{message}</Text>
+      <PrimaryButton label={buttonLabel} variant="dark" onPress={onClose} />
+    </BottomSheetModal>
   );
 }
 
 const styles = StyleSheet.create({
-  overlay: {
-    flex: 1,
-    justifyContent: 'flex-end',
-    backgroundColor: colors.overlayBackdrop,
-  },
-  sheet: {
-    backgroundColor: colors.bgPrimary,
-    borderTopLeftRadius: radius.sheet,
-    borderTopRightRadius: radius.sheet,
-    paddingHorizontal: spacing.xl,
-    paddingTop: spacing.md,
-  },
   handle: {
     width: 40,
     height: 4,

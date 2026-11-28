@@ -1,5 +1,5 @@
 import React, { useEffect } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { Modal, StyleSheet, View } from 'react-native';
 import Animated, {
   Easing,
   useAnimatedStyle,
@@ -37,33 +37,46 @@ export function BrandedLoader({ visible = true, variant = 'light' }: BrandedLoad
     transform: [{ rotate: `${rotation.value}deg` }],
   }));
 
+  const loaderSpinner = (
+    <View style={styles.centerBox}>
+      <Animated.View style={animatedStyle}>
+        <Svg width={44} height={44} viewBox="0 0 44 44">
+          <Circle
+            cx={22}
+            cy={22}
+            r={16}
+            stroke={RING_COLORS[0]}
+            strokeWidth={6}
+            strokeDasharray="68 40"
+            strokeLinecap="round"
+            fill="none"
+          />
+        </Svg>
+      </Animated.View>
+      <View style={styles.tealBar} />
+    </View>
+  );
+
+  if (variant === 'overlay') {
+    return (
+      <Modal
+        visible={visible}
+        transparent
+        animationType="fade"
+        statusBarTranslucent
+        navigationBarTranslucent
+        hardwareAccelerated
+      >
+        <View style={styles.overlayModal}>{loaderSpinner}</View>
+      </Modal>
+    );
+  }
+
   if (!visible) return null;
 
   return (
-    <View
-      style={[
-        styles.backdrop,
-        variant === 'overlay' ? styles.overlayBg : styles.lightBg,
-      ]}
-      pointerEvents="auto"
-    >
-      <View style={styles.centerBox}>
-        <Animated.View style={animatedStyle}>
-          <Svg width={44} height={44} viewBox="0 0 44 44">
-            <Circle
-              cx={22}
-              cy={22}
-              r={16}
-              stroke={RING_COLORS[0]}
-              strokeWidth={6}
-              strokeDasharray="68 40"
-              strokeLinecap="round"
-              fill="none"
-            />
-          </Svg>
-        </Animated.View>
-        <View style={styles.tealBar} />
-      </View>
+    <View style={[styles.backdrop, styles.lightBg]} pointerEvents="auto">
+      {loaderSpinner}
     </View>
   );
 }
@@ -82,7 +95,10 @@ const styles = StyleSheet.create({
   lightBg: {
     backgroundColor: colors.bgPrimary,
   },
-  overlayBg: {
+  overlayModal: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
     backgroundColor: colors.overlayBackdrop,
   },
   centerBox: {

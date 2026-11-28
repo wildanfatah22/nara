@@ -1,16 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import {
-  KeyboardAvoidingView,
-  Modal,
-  Platform,
-  Pressable,
-  StyleSheet,
-  Text,
-  TextInput,
-  View,
-} from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { PrimaryButton } from '@/components';
+import { StyleSheet, Text, TextInput, View } from 'react-native';
+import { BottomSheetModal, PrimaryButton } from '@/components';
 import { ApiClientError } from '@/services/api/types';
 import { colors, radius, spacing, typography } from '@/theme';
 import {
@@ -33,7 +23,6 @@ interface SaveRecipientSheetProps {
 }
 
 export function SaveRecipientSheet({ target, onClose, onSaved }: SaveRecipientSheetProps) {
-  const insets = useSafeAreaInsets();
   const [alias, setAlias] = useState('');
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const saveMutation = useSaveRecipientMutation();
@@ -76,78 +65,60 @@ export function SaveRecipientSheet({ target, onClose, onSaved }: SaveRecipientSh
   };
 
   return (
-    <Modal visible={target !== null} transparent animationType="slide" onRequestClose={onClose}>
-      <KeyboardAvoidingView
-        style={styles.overlay}
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-      >
-        <Pressable style={StyleSheet.absoluteFill} onPress={onClose} />
-        <View
-          style={[
-            styles.sheet,
-            { paddingBottom: Math.max(insets.bottom, spacing.lg) + spacing.sm },
-          ]}
-        >
-          <View style={styles.handle} />
-          <Text style={styles.title}>Simpan penerima</Text>
+    <BottomSheetModal
+      visible={target !== null}
+      onClose={onClose}
+      avoidKeyboard
+      sheetStyle={styles.sheet}
+    >
+      <View style={styles.handle} />
+      <Text style={styles.title}>Simpan penerima</Text>
 
-          <View style={styles.fieldGroup}>
-            <View style={styles.labelRow}>
-              <Text style={styles.label}>Nama penerima</Text>
-              <Text style={styles.counter}>
-                {alias.length}/{MAX_RECIPIENT_ALIAS_LENGTH}
-              </Text>
-            </View>
-            <TextInput
-              value={alias}
-              onChangeText={(txt) => {
-                setErrorMsg(null);
-                setAlias(txt.slice(0, MAX_RECIPIENT_ALIAS_LENGTH));
-              }}
-              maxLength={MAX_RECIPIENT_ALIAS_LENGTH}
-              placeholder="Masukkan nama penerima"
-              placeholderTextColor={colors.textMuted}
-              style={styles.input}
-            />
-          </View>
-
-          <View style={styles.fieldGroup}>
-            <Text style={styles.label}>Nomor rekening</Text>
-            <View style={styles.readonlyBox}>
-              <Text style={styles.readonlyText}>
-                {target ? `${target.bankName} · ${target.accountNumber}` : ''}
-              </Text>
-            </View>
-          </View>
-
-          {errorMsg ? <Text style={styles.errorText}>{errorMsg}</Text> : null}
-
-          <View style={styles.actions}>
-            <PrimaryButton
-              label={saveMutation.isPending ? 'Menyimpan...' : 'Simpan'}
-              onPress={handleSave}
-              disabled={saveMutation.isPending}
-            />
-            <PrimaryButton label="Batal" variant="secondary" onPress={onClose} />
-          </View>
+      <View style={styles.fieldGroup}>
+        <View style={styles.labelRow}>
+          <Text style={styles.label}>Nama penerima</Text>
+          <Text style={styles.counter}>
+            {alias.length}/{MAX_RECIPIENT_ALIAS_LENGTH}
+          </Text>
         </View>
-      </KeyboardAvoidingView>
-    </Modal>
+        <TextInput
+          value={alias}
+          onChangeText={(txt) => {
+            setErrorMsg(null);
+            setAlias(txt.slice(0, MAX_RECIPIENT_ALIAS_LENGTH));
+          }}
+          maxLength={MAX_RECIPIENT_ALIAS_LENGTH}
+          placeholder="Masukkan nama penerima"
+          placeholderTextColor={colors.textMuted}
+          style={styles.input}
+        />
+      </View>
+
+      <View style={styles.fieldGroup}>
+        <Text style={styles.label}>Nomor rekening</Text>
+        <View style={styles.readonlyBox}>
+          <Text style={styles.readonlyText}>
+            {target ? `${target.bankName} · ${target.accountNumber}` : ''}
+          </Text>
+        </View>
+      </View>
+
+      {errorMsg ? <Text style={styles.errorText}>{errorMsg}</Text> : null}
+
+      <View style={styles.actions}>
+        <PrimaryButton
+          label={saveMutation.isPending ? 'Menyimpan...' : 'Simpan'}
+          onPress={handleSave}
+          disabled={saveMutation.isPending}
+        />
+        <PrimaryButton label="Batal" variant="secondary" onPress={onClose} />
+      </View>
+    </BottomSheetModal>
   );
 }
 
 const styles = StyleSheet.create({
-  overlay: {
-    flex: 1,
-    justifyContent: 'flex-end',
-    backgroundColor: colors.overlayBackdrop,
-  },
   sheet: {
-    backgroundColor: colors.bgPrimary,
-    borderTopLeftRadius: radius.sheet,
-    borderTopRightRadius: radius.sheet,
-    paddingHorizontal: spacing.xl,
-    paddingTop: spacing.md,
     gap: spacing.lg,
   },
   handle: {

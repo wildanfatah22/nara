@@ -1,9 +1,10 @@
 import React, { useState } from 'react';
-import { Modal, Pressable, StyleSheet, Switch, Text, View } from 'react-native';
-import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Pressable, StyleSheet, Switch, Text, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { ArrowLeft, Bell, Calendar, Check, ChevronRight } from 'lucide-react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { RootStackParamList } from '@/app/navigation/types';
+import { BottomSheetModal } from '@/components';
 import { useUiStore } from '@/store/uiStore';
 import { colors, radius, spacing, typography } from '@/theme';
 import {
@@ -16,7 +17,6 @@ type Props = NativeStackScreenProps<RootStackParamList, 'RecapSettings'>;
 const START_DAY_OPTIONS = [1, 15, 25] as const;
 
 export function RecapSettingsScreen({ navigation }: Props) {
-  const insets = useSafeAreaInsets();
   const showToast = useUiStore((s) => s.showToast);
   const { data: settings } = useRecapSettings();
   const updateMutation = useUpdateRecapSettingsMutation();
@@ -114,44 +114,31 @@ export function RecapSettingsScreen({ navigation }: Props) {
       </View>
 
       {/* Start Day Picker Sheet */}
-      <Modal
+      <BottomSheetModal
         visible={dayPickerVisible}
-        transparent
-        animationType="slide"
-        onRequestClose={() => setDayPickerVisible(false)}
+        onClose={() => setDayPickerVisible(false)}
+        sheetStyle={styles.sheet}
+        extraBottomPadding={0}
       >
-        <View style={styles.overlay}>
-          <Pressable
-            style={StyleSheet.absoluteFill}
-            onPress={() => setDayPickerVisible(false)}
-          />
-          <View
-            style={[
-              styles.sheet,
-              { paddingBottom: Math.max(insets.bottom, spacing.lg) },
-            ]}
-          >
-            <View style={styles.handle} />
-            <Text style={styles.sheetTitle}>Pilih Tanggal Mulai Periode</Text>
-            {START_DAY_OPTIONS.map((day) => {
-              const selected = currentSettings.startDayOfMonth === day;
-              return (
-                <Pressable
-                  key={day}
-                  onPress={() => {
-                    setDayPickerVisible(false);
-                    handleUpdate({ startDayOfMonth: day });
-                  }}
-                  style={styles.optionRow}
-                >
-                  <Text style={styles.optionLabel}>Mulai tanggal {day}</Text>
-                  {selected ? <Check size={18} color={colors.brandTealPressed} /> : null}
-                </Pressable>
-              );
-            })}
-          </View>
-        </View>
-      </Modal>
+        <View style={styles.handle} />
+        <Text style={styles.sheetTitle}>Pilih Tanggal Mulai Periode</Text>
+        {START_DAY_OPTIONS.map((day) => {
+          const selected = currentSettings.startDayOfMonth === day;
+          return (
+            <Pressable
+              key={day}
+              onPress={() => {
+                setDayPickerVisible(false);
+                handleUpdate({ startDayOfMonth: day });
+              }}
+              style={styles.optionRow}
+            >
+              <Text style={styles.optionLabel}>Mulai tanggal {day}</Text>
+              {selected ? <Check size={18} color={colors.brandTealPressed} /> : null}
+            </Pressable>
+          );
+        })}
+      </BottomSheetModal>
     </SafeAreaView>
   );
 }
@@ -221,17 +208,7 @@ const styles = StyleSheet.create({
     ...typography.caption,
     color: colors.textSecondary,
   },
-  overlay: {
-    flex: 1,
-    justifyContent: 'flex-end',
-    backgroundColor: colors.overlayBackdrop,
-  },
   sheet: {
-    backgroundColor: colors.bgPrimary,
-    borderTopLeftRadius: radius.sheet,
-    borderTopRightRadius: radius.sheet,
-    paddingHorizontal: spacing.xl,
-    paddingTop: spacing.md,
     gap: spacing.sm,
   },
   handle: {

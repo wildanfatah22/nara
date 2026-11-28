@@ -1,13 +1,12 @@
 import React, { useMemo, useState } from 'react';
 import {
-  Modal,
   Pressable,
   ScrollView,
   StyleSheet,
   Text,
   View,
 } from 'react-native';
-import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import {
   ArrowLeft,
   Check,
@@ -19,7 +18,7 @@ import {
 } from 'lucide-react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { RootStackParamList } from '@/app/navigation/types';
-import { PrimaryButton, SkeletonShimmer } from '@/components';
+import { BottomSheetModal, PrimaryButton, SkeletonShimmer } from '@/components';
 import type { BadgeCategory, BadgeItem, BadgeTier } from '@/services/api/types';
 import { useAuthStore } from '@/store/authStore';
 import { colors, radius, spacing, typography } from '@/theme';
@@ -44,7 +43,6 @@ const TIER_LABEL: Record<BadgeTier, string> = {
 };
 
 export function SahabatProfileScreen({ navigation }: Props) {
-  const insets = useSafeAreaInsets();
   const user = useAuthStore((s) => s.user);
   const {
     rewardsWallet,
@@ -359,71 +357,58 @@ export function SahabatProfileScreen({ navigation }: Props) {
       </ScrollView>
 
       {/* Slot Badge Picker Modal */}
-      <Modal
+      <BottomSheetModal
         visible={activeSlotIdx !== null}
-        transparent
-        animationType="slide"
-        onRequestClose={() => setActiveSlotIdx(null)}
+        onClose={() => setActiveSlotIdx(null)}
+        sheetStyle={styles.modalSheet}
+        extraBottomPadding={0}
       >
-        <View style={styles.modalOverlay}>
-          <Pressable
-            style={styles.modalBackdrop}
-            onPress={() => setActiveSlotIdx(null)}
-          />
-          <View
-            style={[
-              styles.modalSheet,
-              { paddingBottom: Math.max(insets.bottom, spacing.lg) },
-            ]}
-          >
-            <View style={styles.modalHandle} />
-            <Text style={styles.modalTitle}>
-              Pilih Badge untuk Slot {(activeSlotIdx ?? 0) + 1}
-            </Text>
+        <View style={styles.modalHandle} />
+        <Text style={styles.modalTitle}>
+          Pilih Badge untuk Slot {(activeSlotIdx ?? 0) + 1}
+        </Text>
 
-            <ScrollView contentContainerStyle={styles.modalList}>
-              {activeSlotIdx !== null && pinnedSlots[activeSlotIdx] ? (
-                <Pressable
-                  onPress={() => handleAssignSlot(activeSlotIdx, null)}
-                  style={styles.pickerRow}
-                >
-                  <Text style={styles.clearSlotText}>Kosongkan Slot Ini</Text>
-                </Pressable>
-              ) : null}
+        <ScrollView contentContainerStyle={styles.modalList}>
+          {activeSlotIdx !== null && pinnedSlots[activeSlotIdx] ? (
+            <Pressable
+              onPress={() => handleAssignSlot(activeSlotIdx, null)}
+              style={styles.pickerRow}
+            >
+              <Text style={styles.clearSlotText}>Kosongkan Slot Ini</Text>
+            </Pressable>
+          ) : null}
 
-              {unlockedBadges.map((bdg) => {
-                const isSelectedInSlot =
-                  activeSlotIdx !== null && pinnedSlots[activeSlotIdx]?.id === bdg.id;
-                return (
-                  <Pressable
-                    key={bdg.id}
-                    onPress={() =>
-                      activeSlotIdx !== null && handleAssignSlot(activeSlotIdx, bdg.id)
-                    }
-                    style={styles.pickerRow}
-                  >
-                    <BadgeIcon
-                      iconKey={bdg.iconKey}
-                      tier={bdg.tier}
-                      unlocked
-                      size="md"
-                    />
-                    <View style={styles.pickerInfo}>
-                      <Text style={styles.badgeTitle}>{bdg.title}</Text>
-                      <Text style={styles.badgeDesc} numberOfLines={1}>
-                        {TIER_LABEL[bdg.tier]} · {bdg.description}
-                      </Text>
-                    </View>
-                    {isSelectedInSlot ? (
-                      <Check size={18} color={colors.brandTealPressed} />
-                    ) : null}
-                  </Pressable>
-                );
-              })}
-            </ScrollView>
-          </View>
-        </View>
-      </Modal>
+          {unlockedBadges.map((bdg) => {
+            const isSelectedInSlot =
+              activeSlotIdx !== null && pinnedSlots[activeSlotIdx]?.id === bdg.id;
+            return (
+              <Pressable
+                key={bdg.id}
+                onPress={() =>
+                  activeSlotIdx !== null && handleAssignSlot(activeSlotIdx, bdg.id)
+                }
+                style={styles.pickerRow}
+              >
+                <BadgeIcon
+                  iconKey={bdg.iconKey}
+                  tier={bdg.tier}
+                  unlocked
+                  size="md"
+                />
+                <View style={styles.pickerInfo}>
+                  <Text style={styles.badgeTitle}>{bdg.title}</Text>
+                  <Text style={styles.badgeDesc} numberOfLines={1}>
+                    {TIER_LABEL[bdg.tier]} · {bdg.description}
+                  </Text>
+                </View>
+                {isSelectedInSlot ? (
+                  <Check size={18} color={colors.brandTealPressed} />
+                ) : null}
+              </Pressable>
+            );
+          })}
+        </ScrollView>
+      </BottomSheetModal>
     </SafeAreaView>
   );
 }
@@ -791,23 +776,8 @@ const styles = StyleSheet.create({
     color: colors.textSecondary,
     fontWeight: '700',
   },
-  modalOverlay: {
-    flex: 1,
-    justifyContent: 'flex-end',
-    backgroundColor: 'rgba(17, 24, 39, 0.45)',
-  },
-  modalBackdrop: {
-    position: 'absolute',
-    top: 0,
-    right: 0,
-    bottom: 0,
-    left: 0,
-  },
   modalSheet: {
     maxHeight: '68%',
-    backgroundColor: colors.bgPrimary,
-    borderTopLeftRadius: radius.sheet,
-    borderTopRightRadius: radius.sheet,
     paddingHorizontal: spacing.lg,
     paddingTop: spacing.sm,
     gap: spacing.md,

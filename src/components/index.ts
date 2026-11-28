@@ -1,3 +1,4 @@
+export { BottomSheetModal } from './BottomSheetModal';
 export { BrandedLoader } from './BrandedLoader';
 export { ComingSoonModal } from './ComingSoonModal';
 export { CustomNumpad } from './CustomNumpad';

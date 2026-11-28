@@ -3,7 +3,6 @@ import {
   ActivityIndicator,
   FlatList,
   KeyboardAvoidingView,
-  Modal,
   Platform,
   Pressable,
   ScrollView,
@@ -28,7 +27,7 @@ import {
 } from 'lucide-react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { RootStackParamList, TransferDraft } from '@/app/navigation/types';
-import { BrandedLoader } from '@/components';
+import { BottomSheetModal, BrandedLoader } from '@/components';
 import { colors, radius, spacing, typography } from '@/theme';
 import { formatIDR } from '@/utils/formatters';
 import { AssistantIntentCards } from '../components/AssistantIntentCards';
@@ -436,52 +435,38 @@ export function SahabatWondrScreen({ navigation, route }: Props) {
       </KeyboardAvoidingView>
 
       {/* Voice Simulation / Placeholder Modal (Option 1 for Expo Go) */}
-      <Modal
+      <BottomSheetModal
         visible={voiceModalVisible}
-        transparent
-        animationType="slide"
-        onRequestClose={() => setVoiceModalVisible(false)}
+        onClose={() => setVoiceModalVisible(false)}
+        sheetStyle={styles.sheet}
       >
-        <View style={styles.sheetOverlay}>
-          <Pressable
-            style={StyleSheet.absoluteFill}
-            onPress={() => setVoiceModalVisible(false)}
-          />
-          <View
-            style={[
-              styles.sheet,
-              { paddingBottom: Math.max(insets.bottom, spacing.lg) + spacing.sm },
-            ]}
-          >
-            <View style={styles.sheetHeader}>
-              <Text style={styles.sheetTitle}>Input Suara (Simulasi Expo Go)</Text>
-              <Pressable onPress={() => setVoiceModalVisible(false)} hitSlop={8}>
-                <X size={22} color={colors.textPrimary} />
-              </Pressable>
-            </View>
-            <Text style={styles.sheetDesc}>
-              Speech-to-Text langsung di perangkat memerlukan Development Build. Pilih contoh
-              perintah suara di bawah untuk langsung menguji respons asisten:
-            </Text>
-
-            <View style={styles.voiceList}>
-              {VOICE_SIMULATION_SAMPLES.map((sample) => (
-                <Pressable
-                  key={sample}
-                  onPress={() => {
-                    setVoiceModalVisible(false);
-                    sendMessage(sample);
-                  }}
-                  style={({ pressed }) => [styles.voiceOption, pressed && styles.pressed]}
-                >
-                  <Mic size={16} color={colors.brandOrangeDark} />
-                  <Text style={styles.voiceOptionText}>&ldquo;{sample}&rdquo;</Text>
-                </Pressable>
-              ))}
-            </View>
-          </View>
+        <View style={styles.sheetHeader}>
+          <Text style={styles.sheetTitle}>Input Suara (Simulasi Expo Go)</Text>
+          <Pressable onPress={() => setVoiceModalVisible(false)} hitSlop={8}>
+            <X size={22} color={colors.textPrimary} />
+          </Pressable>
         </View>
-      </Modal>
+        <Text style={styles.sheetDesc}>
+          Speech-to-Text langsung di perangkat memerlukan Development Build. Pilih contoh
+          perintah suara di bawah untuk langsung menguji respons asisten:
+        </Text>
+
+        <View style={styles.voiceList}>
+          {VOICE_SIMULATION_SAMPLES.map((sample) => (
+            <Pressable
+              key={sample}
+              onPress={() => {
+                setVoiceModalVisible(false);
+                sendMessage(sample);
+              }}
+              style={({ pressed }) => [styles.voiceOption, pressed && styles.pressed]}
+            >
+              <Mic size={16} color={colors.brandOrangeDark} />
+              <Text style={styles.voiceOptionText}>&ldquo;{sample}&rdquo;</Text>
+            </Pressable>
+          ))}
+        </View>
+      </BottomSheetModal>
 
       <BrandedLoader visible={isMutatingAction} variant="overlay" />
     </SafeAreaView>
@@ -665,16 +650,7 @@ const styles = StyleSheet.create({
   sendBtnDisabled: {
     backgroundColor: colors.surfaceMuted,
   },
-  sheetOverlay: {
-    flex: 1,
-    justifyContent: 'flex-end',
-    backgroundColor: colors.overlayBackdrop,
-  },
   sheet: {
-    backgroundColor: colors.bgPrimary,
-    borderTopLeftRadius: radius.sheet,
-    borderTopRightRadius: radius.sheet,
-    paddingHorizontal: spacing.xl,
     paddingTop: spacing.xl,
     gap: spacing.md,
   },

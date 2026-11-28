@@ -1,7 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import {
   Animated,
-  Modal,
   Pressable,
   StyleSheet,
   Text,
@@ -19,6 +18,7 @@ import {
 } from 'lucide-react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { RootStackParamList } from '@/app/navigation/types';
+import { BottomSheetModal } from '@/components';
 import { useUiStore } from '@/store/uiStore';
 import { colors, radius, spacing, typography } from '@/theme';
 
@@ -220,49 +220,36 @@ export function QrisScannerScreen({ navigation }: Props) {
       </View>
 
       {/* Synthetic Merchant Gallery Modal */}
-      <Modal
+      <BottomSheetModal
         visible={galleryOpen}
-        transparent
-        animationType="slide"
-        onRequestClose={() => setGalleryOpen(false)}
+        onClose={() => setGalleryOpen(false)}
+        sheetStyle={styles.modalSheet}
+        extraBottomPadding={0}
       >
-        <View style={styles.modalOverlay}>
-          <Pressable
-            style={styles.modalBackdrop}
-            onPress={() => setGalleryOpen(false)}
-          />
-          <View
-            style={[
-              styles.modalSheet,
-              { paddingBottom: Math.max(insets.bottom, spacing.lg) },
-            ]}
-          >
-            <View style={styles.modalHandle} />
-            <Text style={styles.modalTitle}>Pilih QR Merchant Simulasi</Text>
+        <View style={styles.modalHandle} />
+        <Text style={styles.modalTitle}>Pilih QR Merchant Simulasi</Text>
 
-            {SYNTHETIC_QRIS_MERCHANTS.map((m) => (
-              <Pressable
-                key={m.id}
-                onPress={() => handleOpenMerchantPayment(m)}
-                style={({ pressed }) => [styles.merchantRow, pressed && styles.pressed]}
-              >
-                <View style={styles.merchantMono}>
-                  <Text style={styles.merchantMonoText}>
-                    {m.merchantName.slice(0, 2)}
-                  </Text>
-                </View>
-                <View style={styles.merchantInfo}>
-                  <Text style={styles.merchantName}>{m.merchantName}</Text>
-                  <Text style={styles.merchantSub}>
-                    PAN {m.merchantPan} · {m.categoryName}
-                  </Text>
-                </View>
-                <ChevronRight size={18} color={colors.textSecondary} />
-              </Pressable>
-            ))}
-          </View>
-        </View>
-      </Modal>
+        {SYNTHETIC_QRIS_MERCHANTS.map((m) => (
+          <Pressable
+            key={m.id}
+            onPress={() => handleOpenMerchantPayment(m)}
+            style={({ pressed }) => [styles.merchantRow, pressed && styles.pressed]}
+          >
+            <View style={styles.merchantMono}>
+              <Text style={styles.merchantMonoText}>
+                {m.merchantName.slice(0, 2)}
+              </Text>
+            </View>
+            <View style={styles.merchantInfo}>
+              <Text style={styles.merchantName}>{m.merchantName}</Text>
+              <Text style={styles.merchantSub}>
+                PAN {m.merchantPan} · {m.categoryName}
+              </Text>
+            </View>
+            <ChevronRight size={18} color={colors.textSecondary} />
+          </Pressable>
+        ))}
+      </BottomSheetModal>
     </View>
   );
 }
@@ -436,22 +423,7 @@ const styles = StyleSheet.create({
     ...typography.captionMedium,
     color: colors.textPrimary,
   },
-  modalOverlay: {
-    flex: 1,
-    justifyContent: 'flex-end',
-    backgroundColor: 'rgba(17, 24, 39, 0.5)',
-  },
-  modalBackdrop: {
-    position: 'absolute',
-    top: 0,
-    right: 0,
-    bottom: 0,
-    left: 0,
-  },
   modalSheet: {
-    backgroundColor: colors.bgPrimary,
-    borderTopLeftRadius: radius.sheet,
-    borderTopRightRadius: radius.sheet,
     paddingHorizontal: spacing.lg,
     paddingTop: spacing.sm,
     gap: spacing.md,

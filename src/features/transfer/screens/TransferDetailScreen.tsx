@@ -24,7 +24,7 @@ import {
 } from 'lucide-react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { RootStackParamList, TransferDraft } from '@/app/navigation/types';
-import { CustomNumpad, PrimaryButton, SourceAccountPickerModal } from '@/components';
+import { BottomSheetModal, CustomNumpad, PrimaryButton, SourceAccountPickerModal } from '@/components';
 import { useTransaksiData } from '@/features/transaksi/hooks/useTransaksiData';
 import type { TransferMethodOption, TransferPurposeOption } from '@/services/api/types';
 import { useUiStore } from '@/store/uiStore';
@@ -283,64 +283,51 @@ export function TransferDetailScreen({ navigation, route }: Props) {
       </KeyboardAvoidingView>
 
       {/* Picker Modal for Transfer Method / Purpose */}
-      <Modal
+      <BottomSheetModal
         visible={activePicker !== null}
-        transparent
-        animationType="slide"
-        onRequestClose={() => setActivePicker(null)}
+        onClose={() => setActivePicker(null)}
+        sheetStyle={styles.sheet}
+        extraBottomPadding={0}
       >
-        <View style={styles.sheetOverlay}>
-          <Pressable
-            style={StyleSheet.absoluteFill}
-            onPress={() => setActivePicker(null)}
-          />
-          <View
-            style={[
-              styles.sheet,
-              { paddingBottom: Math.max(insets.bottom, spacing.lg) },
-            ]}
-          >
-            <View style={styles.handle} />
-            <Text style={styles.sheetTitle}>
-              {activePicker === 'METHOD'
-                ? 'Pilih Metode Transfer'
-                : 'Pilih Tujuan Transaksi'}
-            </Text>
+        <View style={styles.handle} />
+        <Text style={styles.sheetTitle}>
+          {activePicker === 'METHOD'
+            ? 'Pilih Metode Transfer'
+            : 'Pilih Tujuan Transaksi'}
+        </Text>
 
-            {activePicker === 'METHOD'
-              ? inquiry.availableMethods.map((m) => (
-                  <Pressable
-                    key={m.code}
-                    onPress={() => {
-                      setSelectedMethod(m);
-                      setActivePicker(null);
-                    }}
-                    style={styles.optionRow}
-                  >
-                    <Text style={styles.optionLabel}>{m.label}</Text>
-                    {selectedMethod.code === m.code ? (
-                      <Check size={18} color={colors.brandTealPressed} />
-                    ) : null}
-                  </Pressable>
-                ))
-              : inquiry.purposes.map((p) => (
-                  <Pressable
-                    key={p.code}
-                    onPress={() => {
-                      setSelectedPurpose(p);
-                      setActivePicker(null);
-                    }}
-                    style={styles.optionRow}
-                  >
-                    <Text style={styles.optionLabel}>{p.label}</Text>
-                    {selectedPurpose.code === p.code ? (
-                      <Check size={18} color={colors.brandTealPressed} />
-                    ) : null}
-                  </Pressable>
-                ))}
-          </View>
-        </View>
-      </Modal>
+        {activePicker === 'METHOD'
+          ? inquiry.availableMethods.map((m) => (
+              <Pressable
+                key={m.code}
+                onPress={() => {
+                  setSelectedMethod(m);
+                  setActivePicker(null);
+                }}
+                style={styles.optionRow}
+              >
+                <Text style={styles.optionLabel}>{m.label}</Text>
+                {selectedMethod.code === m.code ? (
+                  <Check size={18} color={colors.brandTealPressed} />
+                ) : null}
+              </Pressable>
+            ))
+          : inquiry.purposes.map((p) => (
+              <Pressable
+                key={p.code}
+                onPress={() => {
+                  setSelectedPurpose(p);
+                  setActivePicker(null);
+                }}
+                style={styles.optionRow}
+              >
+                <Text style={styles.optionLabel}>{p.label}</Text>
+                {selectedPurpose.code === p.code ? (
+                  <Check size={18} color={colors.brandTealPressed} />
+                ) : null}
+              </Pressable>
+            ))}
+      </BottomSheetModal>
 
       <SourceAccountPickerModal
         visible={sourcePickerVisible}
@@ -516,17 +503,7 @@ const styles = StyleSheet.create({
   continueBtn: {
     flex: 1,
   },
-  sheetOverlay: {
-    flex: 1,
-    justifyContent: 'flex-end',
-    backgroundColor: colors.overlayBackdrop,
-  },
   sheet: {
-    backgroundColor: colors.bgPrimary,
-    borderTopLeftRadius: radius.sheet,
-    borderTopRightRadius: radius.sheet,
-    paddingHorizontal: spacing.xl,
-    paddingTop: spacing.md,
     gap: spacing.sm,
   },
   handle: {

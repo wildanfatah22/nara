@@ -1,8 +1,7 @@
 import React, { useEffect, useState } from 'react';
-import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Check, X } from 'lucide-react-native';
-import { PrimaryButton } from '@/components';
+import { BottomSheetModal, PrimaryButton } from '@/components';
 import type { AccountItem } from '@/services/api/types';
 import { colors, radius, spacing, typography } from '@/theme';
 
@@ -24,7 +23,6 @@ export function AccountFilterSheet({
   onClose,
   onApply,
 }: AccountFilterSheetProps) {
-  const insets = useSafeAreaInsets();
   const [draftIds, setDraftIds] = useState<string[]>(selectedAccountIds);
 
   useEffect(() => {
@@ -49,74 +47,55 @@ export function AccountFilterSheet({
   };
 
   return (
-    <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
-      <View style={styles.overlay}>
-        <Pressable style={StyleSheet.absoluteFill} onPress={onClose} />
-        <View
-          style={[
-            styles.sheet,
-            { paddingBottom: Math.max(insets.bottom, spacing.lg) + spacing.sm },
-          ]}
-        >
-          <View style={styles.headerRow}>
-            <Text style={styles.title}>Pilih rekening</Text>
-            <View style={styles.headerActions}>
-              <Pressable onPress={handleReset} hitSlop={8}>
-                <Text style={styles.resetText}>Reset</Text>
-              </Pressable>
-              <Pressable onPress={onClose} hitSlop={8}>
-                <X size={22} color={colors.textPrimary} />
-              </Pressable>
-            </View>
-          </View>
-
-          <View style={styles.list}>
-            {accounts.map((acc) => {
-              const checked = draftIds.includes(acc.id);
-              return (
-                <Pressable
-                  key={acc.id}
-                  onPress={() => toggleAccount(acc.id)}
-                  style={({ pressed }) => [styles.accountCard, pressed && styles.pressed]}
-                >
-                  <View style={[styles.checkbox, checked && styles.checkboxChecked]}>
-                    {checked ? <Check size={14} color={colors.bgPrimary} strokeWidth={3} /> : null}
-                  </View>
-
-                  <View style={styles.accountInfo}>
-                    <View style={styles.nameRow}>
-                      <Text style={styles.productName}>{acc.productName}</Text>
-                      {acc.isPrimary ? (
-                        <View style={styles.utamaBadge}>
-                          <Text style={styles.utamaText}>Utama</Text>
-                        </View>
-                      ) : null}
-                    </View>
-                    <Text style={styles.accountNumber}>{acc.accountNumber}</Text>
-                  </View>
-                </Pressable>
-              );
-            })}
-          </View>
-
-          <PrimaryButton label="Tampilkan" onPress={handleApply} />
+    <BottomSheetModal visible={visible} onClose={onClose} sheetStyle={styles.sheet}>
+      <View style={styles.headerRow}>
+        <Text style={styles.title}>Pilih rekening</Text>
+        <View style={styles.headerActions}>
+          <Pressable onPress={handleReset} hitSlop={8}>
+            <Text style={styles.resetText}>Reset</Text>
+          </Pressable>
+          <Pressable onPress={onClose} hitSlop={8}>
+            <X size={22} color={colors.textPrimary} />
+          </Pressable>
         </View>
       </View>
-    </Modal>
+
+      <View style={styles.list}>
+        {accounts.map((acc) => {
+          const checked = draftIds.includes(acc.id);
+          return (
+            <Pressable
+              key={acc.id}
+              onPress={() => toggleAccount(acc.id)}
+              style={({ pressed }) => [styles.accountCard, pressed && styles.pressed]}
+            >
+              <View style={[styles.checkbox, checked && styles.checkboxChecked]}>
+                {checked ? <Check size={14} color={colors.bgPrimary} strokeWidth={3} /> : null}
+              </View>
+
+              <View style={styles.accountInfo}>
+                <View style={styles.nameRow}>
+                  <Text style={styles.productName}>{acc.productName}</Text>
+                  {acc.isPrimary ? (
+                    <View style={styles.utamaBadge}>
+                      <Text style={styles.utamaText}>Utama</Text>
+                    </View>
+                  ) : null}
+                </View>
+                <Text style={styles.accountNumber}>{acc.accountNumber}</Text>
+              </View>
+            </Pressable>
+          );
+        })}
+      </View>
+
+      <PrimaryButton label="Tampilkan" onPress={handleApply} />
+    </BottomSheetModal>
   );
 }
 
 const styles = StyleSheet.create({
-  overlay: {
-    flex: 1,
-    justifyContent: 'flex-end',
-    backgroundColor: colors.overlayBackdrop,
-  },
   sheet: {
-    backgroundColor: colors.bgPrimary,
-    borderTopLeftRadius: radius.sheet,
-    borderTopRightRadius: radius.sheet,
-    paddingHorizontal: spacing.xl,
     paddingTop: spacing.xl,
     gap: spacing.lg,
   },
