@@ -26,6 +26,7 @@ interface UiState {
   isPortfolioHidden: boolean;
   shouldShowDashboardSkeleton: boolean;
   isAppBackgrounded: boolean;
+  isBiometricPromptActive: boolean;
   toast: ToastState;
   comingSoonTitle: string | null;
   selectedInsightAccountIds: string[];
@@ -42,6 +43,7 @@ interface UiState {
   togglePortfolioHidden: () => void;
   setShouldShowDashboardSkeleton: (value: boolean) => void;
   setIsAppBackgrounded: (value: boolean) => void;
+  setIsBiometricPromptActive: (value: boolean) => void;
   showToast: (message: string, tone?: 'success' | 'error') => void;
   hideToast: () => void;
   openComingSoon: (featureName: string) => void;
@@ -64,6 +66,7 @@ export const useUiStore = create<UiState>((set) => ({
   isPortfolioHidden: true,
   shouldShowDashboardSkeleton: false,
   isAppBackgrounded: false,
+  isBiometricPromptActive: false,
   toast: {
     visible: false,
     message: '',
@@ -84,6 +87,7 @@ export const useUiStore = create<UiState>((set) => ({
   togglePortfolioHidden: () => set((state) => ({ isPortfolioHidden: !state.isPortfolioHidden })),
   setShouldShowDashboardSkeleton: (value) => set({ shouldShowDashboardSkeleton: value }),
   setIsAppBackgrounded: (value) => set({ isAppBackgrounded: value }),
+  setIsBiometricPromptActive: (value) => set({ isBiometricPromptActive: value }),
   showToast: (message, tone = 'success') =>
     set({ toast: { visible: true, message, tone } }),
   hideToast: () => set((state) => ({ toast: { ...state.toast, visible: false } })),

@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useRef } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { usePreventScreenCapture } from 'expo-screen-capture';
@@ -30,14 +30,20 @@ export function AuthLoginModal({ navigation }: Props) {
     clearPin,
   } = useAuthActions();
 
+  const hasAutoTriggeredRef = useRef(false);
+
   useEffect(() => {
-    if (biometricAvailable) {
+    if (biometricAvailable && !hasAutoTriggeredRef.current) {
+      hasAutoTriggeredRef.current = true;
       void triggerBiometric();
     }
+  }, [biometricAvailable, triggerBiometric]);
+
+  useEffect(() => {
     return () => {
       clearPin();
     };
-  }, [biometricAvailable]);
+  }, [clearPin]);
 
   return (
     <SafeAreaView style={styles.safeArea}>
@@ -86,6 +92,7 @@ export function AuthLoginModal({ navigation }: Props) {
         <View style={styles.actionsRow}>
           <Pressable
             onPress={() => void triggerBiometric()}
+            disabled={isLoading}
             style={({ pressed }) => [styles.bioBtn, pressed && styles.pressed]}
           >
             <Fingerprint size={18} color={colors.textPrimary} />

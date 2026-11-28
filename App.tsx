@@ -17,6 +17,11 @@ export default function App() {
 
   useEffect(() => {
     const subscription = AppState.addEventListener('change', (nextState: AppStateStatus) => {
+      const { isBiometricPromptActive } = useUiStore.getState();
+      if (isBiometricPromptActive && nextState === 'inactive') {
+        return;
+      }
+
       const isInactiveOrBg = nextState === 'background' || nextState === 'inactive';
       setIsAppBackgrounded(isInactiveOrBg);
 

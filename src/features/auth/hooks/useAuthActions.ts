@@ -9,6 +9,10 @@ import { secureStorage } from '@/utils/secureStorage';
 import { PIN_LENGTH, validatePin } from '@/utils/validators';
 
 const DEVICE_ID = 'wondr-rn-device-001';
+const BIOMETRIC_COOLDOWN_MS = 2500;
+
+let activeBiometricPromise: Promise<void> | null = null;
+let lastBiometricSuccessAt = 0;
 
 export function useAuthActions(onSuccess?: () => void) {
   const setSession = useAuthStore((s) => s.setSession);
@@ -86,50 +90,75 @@ export function useAuthActions(onSuccess?: () => void) {
   }, [isLoading]);
 
   const triggerBiometric = useCallback(async () => {
-    if (isLoading) return;
-    setErrorMsg(null);
+    if (activeBiometricPromise) {
+      return activeBiometricPromise;
+    }
+    if (
+      isLoading ||
+      useAuthStore.getState().isAuthenticated ||
+      Date.now() - lastBiometricSuccessAt < BIOMETRIC_COOLDOWN_MS
+    ) {
+      return;
+    }
 
-    try {
-      if (!biometricAvailable && !ENV.USE_MOCK_API) {
-        setErrorMsg('Biometrik tidak tersedia di perangkat ini. Gunakan PIN.');
-        return;
-      }
+    const run = async () => {
+      setErrorMsg(null);
+      const setBiometricActive = useUiStore.getState().setIsBiometricPromptActive;
 
-      if (biometricAvailable) {
-        const result = await LocalAuthentication.authenticateAsync({
-          promptMessage: 'Login ke wondr by BNI',
-          cancelLabel: 'Gunakan PIN',
-          disableDeviceFallback: true,
-        });
-        if (!result.success) {
+      try {
+        if (!biometricAvailable && !ENV.USE_MOCK_API) {
+          setErrorMsg('Biometrik tidak tersedia di perangkat ini. Gunakan PIN.');
           return;
         }
-      }
 
-      setIsLoading(true);
-      // Retrieve or provision device-bound biometric token in hardware-backed SecureStore
-      let bioToken = await secureStorage.getBiometricToken();
-      if (!bioToken) {
-        bioToken = `bio-bound-${DEVICE_ID}-${Date.now()}`;
-        await secureStorage.setBiometricToken(bioToken);
-      }
+        if (biometricAvailable) {
+          setBiometricActive(true);
+          const result = await LocalAuthentication.authenticateAsync({
+            promptMessage: 'Login ke wondr by BNI',
+            cancelLabel: 'Gunakan PIN',
+            disableDeviceFallback: true,
+          });
+          setBiometricActive(false);
 
-      const session = await apiService.biometricLogin({
-        deviceId: DEVICE_ID,
-        biometricToken: bioToken,
-      });
-      await setSession(session);
-      onSuccess?.();
-    } catch (err) {
-      const msg =
-        err instanceof ApiClientError
-          ? err.message
-          : 'Autentikasi biometrik gagal. Silakan masukkan PIN.';
-      showToast(msg, 'error');
-    } finally {
-      setIsLoading(false);
-    }
+          if (!result.success) {
+            return;
+          }
+          lastBiometricSuccessAt = Date.now();
+        }
+
+        setIsLoading(true);
+        // Retrieve or provision device-bound biometric token in hardware-backed SecureStore
+        let bioToken = await secureStorage.getBiometricToken();
+        if (!bioToken) {
+          bioToken = `bio-bound-${DEVICE_ID}-${Date.now()}`;
+          await secureStorage.setBiometricToken(bioToken);
+        }
+
+        const session = await apiService.biometricLogin({
+          deviceId: DEVICE_ID,
+          biometricToken: bioToken,
+        });
+        await setSession(session);
+        onSuccess?.();
+      } catch (err) {
+        lastBiometricSuccessAt = 0;
+        const msg =
+          err instanceof ApiClientError
+            ? err.message
+            : 'Autentikasi biometrik gagal. Silakan masukkan PIN.';
+        showToast(msg, 'error');
+      } finally {
+        setBiometricActive(false);
+        setIsLoading(false);
+        activeBiometricPromise = null;
+      }
+    };
+
+    activeBiometricPromise = run();
+    return activeBiometricPromise;
   }, [biometricAvailable, isLoading, onSuccess, setSession, showToast]);
+
+  const clearPin = useCallback(() => setPin(''), []);
 
   return {
     pin,
@@ -139,6 +168,6 @@ export function useAuthActions(onSuccess?: () => void) {
     handleDigit,
     handleBackspace,
     triggerBiometric,
-    clearPin: () => setPin(''),
+    clearPin,
   };
 }
