@@ -1,0 +1,188 @@
+import { useCallback, useState } from 'react';
+import { Share } from 'react-native';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { apiService } from '@/services';
+import type {
+  AssistantChatRequest,
+  AssistantChatResponse,
+  AssistantTransferPayload,
+  RecurringScheduleCreateRequest,
+  SplitBillCreateRequest,
+} from '@/services/api/types';
+import { useUiStore } from '@/store/uiStore';
+import { formatIDR } from '@/utils/formatters';
+
+export interface ChatMessageItem {
+  id: string;
+  sender: 'USER' | 'ASSISTANT';
+  text: string;
+  response?: AssistantChatResponse;
+}
+
+const WELCOME_MESSAGE: ChatMessageItem = {
+  id: 'msg_welcome',
+  sender: 'ASSISTANT',
+  text: 'Halo! Saya Sahabat Wondr. Ketik perintah transaksi, split bill, jadwal rutin, atau cek pengeluaran borosmu—saya siapkan semuanya secara aman.',
+};
+
+export function useSahabatWondr() {
+  const qc = useQueryClient();
+  const showToast = useUiStore((s) => s.showToast);
+  const [sessionId] = useState(() => `ses_${Date.now()}`);
+  const [messages, setMessages] = useState<ChatMessageItem[]>([WELCOME_MESSAGE]);
+
+  const schedulesQuery = useQuery({
+    queryKey: ['assistant', 'recurring'],
+    queryFn: () => apiService.getRecurringSchedules(),
+  });
+
+  const rewardsQuery = useQuery({
+    queryKey: ['assistant', 'rewards'],
+    queryFn: () => apiService.getRewardsWallet(),
+  });
+
+  const acceptQuestMutation = useMutation({
+    mutationFn: (questId: string) => apiService.acceptQuest(questId),
+    onSuccess: async (quest) => {
+      await qc.invalidateQueries({ queryKey: ['assistant', 'rewards'] });
+      showToast(`Quest "${quest.title}" diaktifkan!`);
+    },
+  });
+
+  const claimQuestMutation = useMutation({
+    mutationFn: (questId: string) => apiService.claimQuestReward(questId),
+    onSuccess: async () => {
+      await qc.invalidateQueries({ queryKey: ['assistant', 'rewards'] });
+      showToast('Selamat! Badge & Voucher berhasil diklaim.');
+    },
+  });
+
+  const redeemVoucherMutation = useMutation({
+    mutationFn: (voucherId: string) => apiService.redeemVoucher(voucherId),
+    onSuccess: async (voucher) => {
+      await qc.invalidateQueries({ queryKey: ['assistant', 'rewards'] });
+      showToast(`${voucher.title} aktif untuk transaksi QRIS!`);
+    },
+  });
+
+  const chatMutation = useMutation({
+    mutationFn: (payload: AssistantChatRequest) => apiService.sendAssistantMessage(payload),
+  });
+
+  const splitBillMutation = useMutation({
+    mutationFn: (payload: SplitBillCreateRequest) => apiService.createSplitBill(payload),
+    onSuccess: async (record) => {
+      showToast('Permintaan Split Bill berhasil dibuat');
+      const lines = [
+        `Patungan ${record.merchantName} (Total ${formatIDR(record.totalAmount)})`,
+        ...record.participants
+          .filter((p) => !p.isSelf)
+          .map((p) => `- ${p.name}: ${formatIDR(p.shareAmount)}`),
+        `Link bayar: ${record.shareLink}`,
+      ];
+      await Share.share({ message: lines.join('\n') });
+    },
+  });
+
+  const createRecurringMutation = useMutation({
+    mutationFn: (payload: RecurringScheduleCreateRequest) =>
+      apiService.createRecurringSchedule(payload),
+    onSuccess: async () => {
+      await qc.invalidateQueries({ queryKey: ['assistant', 'recurring'] });
+      showToast('Jadwal rutin tersimpan (Pending Approval)');
+    },
+  });
+
+  const deleteRecurringMutation = useMutation({
+    mutationFn: (id: string) => apiService.deleteRecurringSchedule(id),
+    onSuccess: async () => {
+      await qc.invalidateQueries({ queryKey: ['assistant', 'recurring'] });
+      showToast('Jadwal rutin dihapus');
+    },
+  });
+
+  const prepareRecurringMutation = useMutation({
+    mutationFn: (scheduleId: string): Promise<AssistantTransferPayload> =>
+      apiService.prepareRecurringExecution(scheduleId),
+  });
+
+  const sendMessage = useCallback(
+    (
+      text: string,
+      options?: {
+        preferredSourceAccountId?: string;
+        selectedOptionId?: string;
+        displayUserText?: string;
+      }
+    ) => {
+      const trimmed = text.trim();
+      if (!trimmed || chatMutation.isPending) return;
+
+      const userMsg: ChatMessageItem = {
+        id: `usr_${Date.now()}`,
+        sender: 'USER',
+        text: options?.displayUserText ?? trimmed,
+      };
+      setMessages((prev) => [...prev, userMsg]);
+
+      chatMutation.mutate(
+        {
+          sessionId,
+          message: trimmed,
+          preferredSourceAccountId: options?.preferredSourceAccountId,
+          selectedOptionId: options?.selectedOptionId,
+        },
+        {
+          onSuccess: (response) => {
+            const assistantMsg: ChatMessageItem = {
+              id: response.intentId,
+              sender: 'ASSISTANT',
+              text: response.replyText,
+              response,
+            };
+            setMessages((prev) => [...prev, assistantMsg]);
+          },
+          onError: () => {
+            setMessages((prev) => [
+              ...prev,
+              {
+                id: `err_${Date.now()}`,
+                sender: 'ASSISTANT',
+                text: 'Maaf, asisten sedang sibuk. Silakan coba beberapa saat lagi.',
+              },
+            ]);
+          },
+        }
+      );
+    },
+    [chatMutation, sessionId]
+  );
+
+  const resetChat = useCallback(() => {
+    setMessages([WELCOME_MESSAGE]);
+  }, []);
+
+  return {
+    messages,
+    schedules: schedulesQuery.data ?? [],
+    rewardsWallet: rewardsQuery.data,
+    isRewardsLoading: rewardsQuery.isLoading,
+    isThinking: chatMutation.isPending,
+    isMutatingAction:
+      splitBillMutation.isPending ||
+      createRecurringMutation.isPending ||
+      prepareRecurringMutation.isPending ||
+      acceptQuestMutation.isPending ||
+      claimQuestMutation.isPending ||
+      redeemVoucherMutation.isPending,
+    sendMessage,
+    resetChat,
+    createSplitBill: splitBillMutation.mutate,
+    createRecurring: createRecurringMutation.mutate,
+    deleteRecurring: deleteRecurringMutation.mutate,
+    prepareRecurringExecution: prepareRecurringMutation.mutate,
+    acceptQuest: acceptQuestMutation.mutate,
+    claimQuestReward: claimQuestMutation.mutate,
+    redeemVoucher: redeemVoucherMutation.mutate,
+  };
+}

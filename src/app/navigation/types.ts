@@ -18,6 +18,13 @@ export interface TransferDraft {
   purposeCode: string;
   purposeLabel: string;
   note: string;
+  extremeWarningText?: string;
+  assistantContext?: {
+    intentId: string;
+    kind: 'TRANSFER' | 'EWALLET' | 'BILL';
+    optionId?: string;
+    providerName?: string;
+  };
 }
 
 export type RootStackParamList = {
@@ -25,6 +32,8 @@ export type RootStackParamList = {
   PreLogin: undefined;
   AuthLogin: undefined;
   Dashboard: undefined;
+  SahabatWondr: undefined;
+  RewardsWallet: undefined;
   InsightDetail: { insightId: string };
   RekapDetail: undefined;
   CategoryTransactions: {

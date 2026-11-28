@@ -7,10 +7,13 @@ import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { RootStackParamList } from '@/app/navigation/types';
 import { BrandedLoader, CustomNumpad, MaintenanceBottomSheet } from '@/components';
 import { ENV } from '@/config/env';
-import { ApiClientError } from '@/services/api/types';
+import { ApiClientError, type TransferReceiptData } from '@/services/api/types';
 import { colors, radius, spacing, typography } from '@/theme';
 import { PIN_LENGTH, validatePin } from '@/utils/validators';
-import { useExecuteTransferMutation } from '../hooks/useTransferData';
+import {
+  useExecuteAssistantTopupBillMutation,
+  useExecuteTransferMutation,
+} from '../hooks/useTransferData';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'PinVerification'>;
 
@@ -19,7 +22,10 @@ export function PinVerificationScreen({ navigation, route }: Props) {
   usePreventScreenCapture();
 
   const { draft, idempotencyKey } = route.params;
-  const executeMutation = useExecuteTransferMutation();
+  const executeTransferMutation = useExecuteTransferMutation();
+  const executeBillMutation = useExecuteAssistantTopupBillMutation();
+  const isSubmitting =
+    executeTransferMutation.isPending || executeBillMutation.isPending;
 
   const [pin, setPin] = useState('');
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -34,11 +40,52 @@ export function PinVerificationScreen({ navigation, route }: Props) {
 
   const submitPin = useCallback(
     (enteredPin: string) => {
-      if (!validatePin(enteredPin) || executeMutation.isPending) return;
+      if (!validatePin(enteredPin) || isSubmitting) return;
       setErrorMsg(null);
       setPin('');
 
-      executeMutation.mutate(
+      const onSuccess = (receipt: TransferReceiptData) => {
+        navigation.replace('TransferSuccess', {
+          receipt,
+          bankCode: draft.inquiry.recipient.bankCode,
+        });
+      };
+
+      const onError = (err: unknown) => {
+        if (err instanceof ApiClientError && err.code === 'PIN_LOCKED') {
+          setLockedMessage(err.message);
+          return;
+        }
+        setErrorMsg(
+          err instanceof ApiClientError
+            ? err.message
+            : 'Transaksi gagal diproses. Silakan coba kembali.'
+        );
+      };
+
+      if (
+        draft.assistantContext &&
+        draft.assistantContext.kind !== 'TRANSFER' &&
+        draft.assistantContext.optionId
+      ) {
+        executeBillMutation.mutate(
+          {
+            idempotencyKey,
+            payload: {
+              intentId: draft.assistantContext.intentId,
+              inquiryToken: draft.inquiry.inquiryToken,
+              optionId: draft.assistantContext.optionId,
+              sourceAccountId: draft.sourceAccountId,
+              amount: draft.amount,
+              pin: enteredPin,
+            },
+          },
+          { onSuccess, onError }
+        );
+        return;
+      }
+
+      executeTransferMutation.mutate(
         {
           idempotencyKey,
           payload: {
@@ -51,32 +98,14 @@ export function PinVerificationScreen({ navigation, route }: Props) {
             pin: enteredPin,
           },
         },
-        {
-          onSuccess: (receipt) => {
-            navigation.replace('TransferSuccess', {
-              receipt,
-              bankCode: draft.inquiry.recipient.bankCode,
-            });
-          },
-          onError: (err) => {
-            if (err instanceof ApiClientError && err.code === 'PIN_LOCKED') {
-              setLockedMessage(err.message);
-              return;
-            }
-            setErrorMsg(
-              err instanceof ApiClientError
-                ? err.message
-                : 'Transaksi gagal diproses. Silakan coba kembali.'
-            );
-          },
-        }
+        { onSuccess, onError }
       );
     },
-    [draft, executeMutation, idempotencyKey, navigation]
+    [draft, executeBillMutation, executeTransferMutation, idempotencyKey, isSubmitting, navigation]
   );
 
   const handleDigit = (digit: string) => {
-    if (executeMutation.isPending || lockedMessage) return;
+    if (isSubmitting || lockedMessage) return;
     setErrorMsg(null);
     setPin((prev) => {
       if (prev.length >= PIN_LENGTH) return prev;
@@ -89,7 +118,7 @@ export function PinVerificationScreen({ navigation, route }: Props) {
   };
 
   const handleBackspace = () => {
-    if (executeMutation.isPending) return;
+    if (isSubmitting) return;
     setErrorMsg(null);
     setPin((prev) => prev.slice(0, -1));
   };
@@ -155,7 +184,7 @@ export function PinVerificationScreen({ navigation, route }: Props) {
         }}
       />
 
-      <BrandedLoader visible={executeMutation.isPending} variant="overlay" />
+      <BrandedLoader visible={isSubmitting} variant="overlay" />
     </SafeAreaView>
   );
 }

@@ -4,6 +4,8 @@ import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { AuthLoginModal } from '@/features/auth/screens/AuthLoginModal';
 import { PreLoginScreen } from '@/features/auth/screens/PreLoginScreen';
 import { SplashScreen } from '@/features/auth/screens/SplashScreen';
+import { SahabatWondrScreen } from '@/features/assistant/screens/SahabatWondrScreen';
+import { RewardsWalletScreen } from '@/features/assistant/screens/RewardsWalletScreen';
 import { DashboardScreen } from '@/features/dashboard/screens/DashboardScreen';
 import { TransactionFilterScreen } from '@/features/history/screens/TransactionFilterScreen';
 import { TransactionHistoryScreen } from '@/features/history/screens/TransactionHistoryScreen';
@@ -46,6 +48,8 @@ export function RootNavigator() {
         ) : (
           <>
             <Stack.Screen name="Dashboard" component={DashboardScreen} />
+            <Stack.Screen name="SahabatWondr" component={SahabatWondrScreen} />
+            <Stack.Screen name="RewardsWallet" component={RewardsWalletScreen} />
             <Stack.Screen name="InsightDetail" component={InsightDetailScreen} />
             <Stack.Screen name="RekapDetail" component={RekapDetailScreen} />
             <Stack.Screen

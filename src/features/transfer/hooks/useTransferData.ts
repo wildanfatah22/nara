@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiService } from '@/services';
 import type {
+  AssistantTopupBillExecuteRequest,
   RecipientTab,
   SaveRecipientRequest,
   TransferExecuteRequest,
@@ -56,6 +57,29 @@ export function useExecuteTransferMutation() {
       await Promise.all([
         qc.invalidateQueries({ queryKey: ['accounts'] }),
         qc.invalidateQueries({ queryKey: ['transfers', 'recipients'] }),
+        qc.invalidateQueries({ queryKey: ['insights', 'recap'] }),
+        qc.invalidateQueries({ queryKey: ['insights', 'category-tx'] }),
+        qc.invalidateQueries({ queryKey: ['transactions', 'history'] }),
+      ]);
+    },
+  });
+}
+
+export function useExecuteAssistantTopupBillMutation() {
+  const qc = useQueryClient();
+
+  return useMutation({
+    mutationFn: ({
+      payload,
+      idempotencyKey,
+    }: {
+      payload: AssistantTopupBillExecuteRequest;
+      idempotencyKey: string;
+    }) => apiService.executeAssistantTopupBill(payload, idempotencyKey),
+    onSuccess: async () => {
+      await Promise.all([
+        qc.invalidateQueries({ queryKey: ['accounts'] }),
+        qc.invalidateQueries({ queryKey: ['ewallets', 'summary'] }),
         qc.invalidateQueries({ queryKey: ['insights', 'recap'] }),
         qc.invalidateQueries({ queryKey: ['insights', 'category-tx'] }),
         qc.invalidateQueries({ queryKey: ['transactions', 'history'] }),

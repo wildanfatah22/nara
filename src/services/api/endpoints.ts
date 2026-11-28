@@ -2,6 +2,9 @@ import { httpClient } from './client';
 import type {
   AccountItem,
   ApiResponse,
+  AssistantChatRequest,
+  AssistantChatResponse,
+  AssistantTopupBillExecuteRequest,
   AuthSessionData,
   BankItem,
   BiometricLoginRequest,
@@ -18,18 +21,25 @@ import type {
   LoginRequest,
   PromoItem,
   PromoPlacement,
+  QuestItem,
   RecapSettingsData,
   RecipientsListData,
+  RecurringScheduleCreateRequest,
+  RecurringScheduleItem,
   RefreshTokenData,
   RefreshTokenRequest,
+  RewardsWalletData,
   SaveRecipientData,
   SaveRecipientRequest,
+  SplitBillCreateRequest,
+  SplitBillRecord,
   TransactionHistoryData,
   TransactionHistoryFilter,
   TransferExecuteRequest,
   TransferInquiryData,
   TransferInquiryRequest,
   TransferReceiptData,
+  VoucherItem,
   WondrApiService,
 } from './types';
 
@@ -119,6 +129,73 @@ export const realApiService: WondrApiService = {
           statuses: filter.statuses.length > 0 ? filter.statuses.join(',') : undefined,
         },
       })
+    ),
+
+  sendAssistantMessage: (payload: AssistantChatRequest) =>
+    unwrap(httpClient.post<ApiResponse<AssistantChatResponse>>('/assistant/chat', payload)),
+
+  executeAssistantTopupBill: (
+    payload: AssistantTopupBillExecuteRequest,
+    idempotencyKey: string
+  ) =>
+    unwrap(
+      httpClient.post<ApiResponse<TransferReceiptData>>(
+        '/assistant/topup-bill/execute',
+        payload,
+        {
+          headers: {
+            'Idempotency-Key': idempotencyKey,
+          },
+        }
+      )
+    ),
+
+  createSplitBill: (payload: SplitBillCreateRequest) =>
+    unwrap(httpClient.post<ApiResponse<SplitBillRecord>>('/assistant/split-bill', payload)),
+
+  getRecurringSchedules: () =>
+    unwrap(httpClient.get<ApiResponse<RecurringScheduleItem[]>>('/assistant/recurring')),
+
+  createRecurringSchedule: (payload: RecurringScheduleCreateRequest) =>
+    unwrap(
+      httpClient.post<ApiResponse<RecurringScheduleItem>>('/assistant/recurring', payload)
+    ),
+
+  deleteRecurringSchedule: async (id: string) => {
+    await httpClient.delete<ApiResponse<null>>(
+      `/assistant/recurring/${encodeURIComponent(id)}`
+    );
+  },
+
+  prepareRecurringExecution: (scheduleId: string) =>
+    unwrap(
+      httpClient.post<ApiResponse<import('./types').AssistantTransferPayload>>(
+        `/assistant/recurring/${encodeURIComponent(scheduleId)}/prepare`
+      )
+    ),
+
+  getRewardsWallet: () =>
+    unwrap(httpClient.get<ApiResponse<RewardsWalletData>>('/assistant/rewards')),
+
+  acceptQuest: (questId: string) =>
+    unwrap(
+      httpClient.post<ApiResponse<QuestItem>>(
+        `/assistant/quests/${encodeURIComponent(questId)}/accept`
+      )
+    ),
+
+  claimQuestReward: (questId: string) =>
+    unwrap(
+      httpClient.post<ApiResponse<RewardsWalletData>>(
+        `/assistant/quests/${encodeURIComponent(questId)}/claim`
+      )
+    ),
+
+  redeemVoucher: (voucherId: string) =>
+    unwrap(
+      httpClient.post<ApiResponse<VoucherItem>>(
+        `/assistant/vouchers/${encodeURIComponent(voucherId)}/redeem`
+      )
     ),
 
   getGrowthOverview: () =>

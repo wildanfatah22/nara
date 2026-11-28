@@ -254,6 +254,283 @@ export interface TransactionHistoryData {
   availableSources: FundingSourceItem[];
 }
 
+// --- Sahabat Wondr (AI Financial Assistant MVP) ---
+
+export type AssistantIntentType =
+  | 'TRANSFER_INTENT'
+  | 'DISAMBIGUATION'
+  | 'NOT_FOUND'
+  | 'INSUFFICIENT_BALANCE'
+  | 'TOPUP_BILL_INTENT'
+  | 'TOPUP_BILL_MULTI'
+  | 'MUTATION_QUERY'
+  | 'SPLIT_BILL_INTENT'
+  | 'RECURRING_INTENT'
+  | 'SPENDING_ANOMALY'
+  | 'QUEST_PROGRESS'
+  | 'CLARIFICATION'
+  | 'GENERAL_HELP';
+
+export interface AssistantRecipientCandidate {
+  id: string;
+  aliasName: string;
+  accountHolderName: string;
+  bankCode: string;
+  bankName: string;
+  accountNumber: string;
+  last4Digits: string;
+  initials: string;
+}
+
+export interface AssistantTopupBillOption {
+  id: string;
+  category: 'EWALLET' | 'PLN' | 'PDAM';
+  providerCode: string;
+  providerName: string;
+  customerId: string;
+  customerLabel: string;
+  billAmount: number | null;
+  adminFee: number;
+}
+
+export interface AssistantTransferPayload {
+  kind: 'TRANSFER_INTENT';
+  inquiry: TransferInquiryData;
+  sourceAccount: AccountItem;
+  amount: number;
+  adminFee: number;
+  isExtremeAmount: boolean;
+  extremeWarningText?: string;
+}
+
+export interface AssistantDisambiguationPayload {
+  kind: 'DISAMBIGUATION';
+  queryName: string;
+  amount: number | null;
+  candidates: AssistantRecipientCandidate[];
+}
+
+export interface AssistantNotFoundPayload {
+  kind: 'NOT_FOUND';
+  queryName: string;
+}
+
+export interface AssistantInsufficientBalancePayload {
+  kind: 'INSUFFICIENT_BALANCE';
+  requiredAmount: number;
+  availableBalance: number;
+  currentSource: AccountItem;
+  alternativeSources: AccountItem[];
+  pendingTarget?: {
+    type: 'TRANSFER';
+    bankCode: string;
+    accountNumber: string;
+    amount: number;
+  };
+}
+
+export interface AssistantTopupBillPayload {
+  kind: 'TOPUP_BILL_INTENT';
+  option: AssistantTopupBillOption;
+  amount: number;
+  sourceAccount: AccountItem;
+  inquiryToken: string;
+}
+
+export interface AssistantTopupBillMultiPayload {
+  kind: 'TOPUP_BILL_MULTI';
+  categoryLabel: string;
+  requestedAmount: number | null;
+  options: AssistantTopupBillOption[];
+}
+
+export interface AssistantMutationQueryPayload {
+  kind: 'MUTATION_QUERY';
+  period: string;
+  periodLabel: string;
+  categoryCode: string | null;
+  categoryLabel: string;
+  totalAmount: number;
+  transactionCount: number;
+  topTransactions: CategoryTransactionItem[];
+}
+
+export interface SplitBillParticipantShare {
+  id: string;
+  name: string;
+  initials: string;
+  isSelf: boolean;
+  bankName?: string;
+  accountNumber?: string;
+  shareAmount: number;
+}
+
+export interface AssistantSplitBillPayload {
+  kind: 'SPLIT_BILL_INTENT';
+  merchantName: string;
+  transactionDateLabel: string;
+  totalAmount: number;
+  participants: SplitBillParticipantShare[];
+  splitMode: 'EQUAL' | 'CUSTOM';
+}
+
+export interface RecurringScheduleItem {
+  id: string;
+  recipientId: string;
+  recipientName: string;
+  bankCode: string;
+  bankName: string;
+  accountNumber: string;
+  amount: number;
+  title: string;
+  schedulePattern: string;
+  scheduleLabel: string;
+  nextDueDateLabel: string;
+  status: 'PENDING_APPROVAL' | 'ACTIVE';
+}
+
+export interface AssistantRecurringPayload {
+  kind: 'RECURRING_INTENT';
+  draftSchedule: Omit<RecurringScheduleItem, 'id' | 'status'>;
+  existingSchedules: RecurringScheduleItem[];
+}
+
+export interface SpendingAnomalyItem {
+  categoryCode: string;
+  categoryName: string;
+  iconKey: string;
+  color: string;
+  currentAmount: number;
+  baselineAverage: number;
+  deltaAmount: number;
+  increasePercentage: number;
+  period: string;
+}
+
+export type QuestStatus = 'OFFERED' | 'ACTIVE' | 'COMPLETED' | 'CLAIMED';
+
+export interface QuestItem {
+  id: string;
+  categoryCode: string;
+  title: string;
+  description: string;
+  targetLimit: number;
+  currentSpend: number;
+  remainingDays: number;
+  rewardBadgeTitle: string;
+  rewardVoucherTitle: string;
+  rewardDiscountAmount: number;
+  status: QuestStatus;
+}
+
+export interface BadgeItem {
+  id: string;
+  title: string;
+  description: string;
+  unlocked: boolean;
+  unlockedAtLabel: string | null;
+}
+
+export interface VoucherItem {
+  id: string;
+  title: string;
+  merchantScope: string;
+  discountAmount: number;
+  expiryLabel: string;
+  status: 'AVAILABLE' | 'USED';
+}
+
+export interface RewardsWalletData {
+  quests: QuestItem[];
+  badges: BadgeItem[];
+  vouchers: VoucherItem[];
+}
+
+export interface AssistantSpendingAnomalyPayload {
+  kind: 'SPENDING_ANOMALY';
+  periodLabel: string;
+  baselineLabel: string;
+  totalCurrentExpense: number;
+  totalBaselineExpense: number;
+  overallIncreasePct: number;
+  anomalies: SpendingAnomalyItem[];
+  suggestedQuests: QuestItem[];
+}
+
+export interface AssistantQuestProgressPayload {
+  kind: 'QUEST_PROGRESS';
+  quests: QuestItem[];
+  unlockedBadgeCount: number;
+  availableVoucherCount: number;
+}
+
+export type AssistantPayload =
+  | AssistantTransferPayload
+  | AssistantDisambiguationPayload
+  | AssistantNotFoundPayload
+  | AssistantInsufficientBalancePayload
+  | AssistantTopupBillPayload
+  | AssistantTopupBillMultiPayload
+  | AssistantMutationQueryPayload
+  | AssistantSplitBillPayload
+  | AssistantRecurringPayload
+  | AssistantSpendingAnomalyPayload
+  | AssistantQuestProgressPayload
+  | null;
+
+export interface SplitBillCreateRequest {
+  intentId: string;
+  merchantName: string;
+  totalAmount: number;
+  participants: SplitBillParticipantShare[];
+}
+
+export interface SplitBillRecord {
+  id: string;
+  shareLink: string;
+  merchantName: string;
+  totalAmount: number;
+  participants: SplitBillParticipantShare[];
+  createdAt: string;
+}
+
+export interface RecurringScheduleCreateRequest {
+  intentId: string;
+  recipientId: string;
+  recipientName: string;
+  bankCode: string;
+  bankName: string;
+  accountNumber: string;
+  amount: number;
+  title: string;
+  schedulePattern: string;
+  scheduleLabel: string;
+  nextDueDateLabel: string;
+}
+
+export interface AssistantChatRequest {
+  sessionId: string;
+  message: string;
+  preferredSourceAccountId?: string;
+  selectedOptionId?: string;
+}
+
+export interface AssistantChatResponse {
+  intentId: string;
+  intentType: AssistantIntentType;
+  replyText: string;
+  payload: AssistantPayload;
+}
+
+export interface AssistantTopupBillExecuteRequest {
+  intentId: string;
+  inquiryToken: string;
+  optionId: string;
+  sourceAccountId: string;
+  amount: number;
+  pin: string;
+}
+
 // --- Growth ---
 
 export interface GrowthPortfolio {
@@ -435,4 +712,22 @@ export interface WondrApiService {
     payload: TransferExecuteRequest,
     idempotencyKey: string
   ): Promise<TransferReceiptData>;
+
+  sendAssistantMessage(payload: AssistantChatRequest): Promise<AssistantChatResponse>;
+  executeAssistantTopupBill(
+    payload: AssistantTopupBillExecuteRequest,
+    idempotencyKey: string
+  ): Promise<TransferReceiptData>;
+  createSplitBill(payload: SplitBillCreateRequest): Promise<SplitBillRecord>;
+  getRecurringSchedules(): Promise<RecurringScheduleItem[]>;
+  createRecurringSchedule(
+    payload: RecurringScheduleCreateRequest
+  ): Promise<RecurringScheduleItem>;
+  deleteRecurringSchedule(id: string): Promise<void>;
+  prepareRecurringExecution(scheduleId: string): Promise<AssistantTransferPayload>;
+
+  getRewardsWallet(): Promise<RewardsWalletData>;
+  acceptQuest(questId: string): Promise<QuestItem>;
+  claimQuestReward(questId: string): Promise<RewardsWalletData>;
+  redeemVoucher(voucherId: string): Promise<VoucherItem>;
 }

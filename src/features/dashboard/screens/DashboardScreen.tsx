@@ -1,6 +1,7 @@
 import React, { useEffect } from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Sparkles } from 'lucide-react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { RootStackParamList } from '@/app/navigation/types';
 import {
@@ -13,7 +14,7 @@ import { InsightTabView } from '@/features/insight/components/InsightTabView';
 import { TransaksiTabView } from '@/features/transaksi/components/TransaksiTabView';
 import { useAuthStore } from '@/store/authStore';
 import { useUiStore, type DashboardTab } from '@/store/uiStore';
-import { colors, radius, spacing } from '@/theme';
+import { colors, radius, spacing, typography } from '@/theme';
 import { DashboardHeader } from '../components/DashboardHeader';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Dashboard'>;
@@ -116,12 +117,26 @@ export function DashboardScreen({ navigation }: Props) {
       </ScrollView>
 
       <View
+        pointerEvents="box-none"
         style={[
           styles.qrisAnchor,
           { bottom: Math.max(insets.bottom, spacing.md) + spacing.sm },
         ]}
       >
         <FloatingQRISButton onPress={() => openComingSoon('QRIS Scanner')} />
+
+        <Pressable
+          onPress={() => {
+            touchActivity();
+            navigation.navigate('SahabatWondr');
+          }}
+          style={({ pressed }) => [styles.sahabatBtn, pressed && styles.sahabatPressed]}
+          accessibilityRole="button"
+          accessibilityLabel="Buka Sahabat Wondr"
+        >
+          <Sparkles size={18} color={colors.textPrimary} />
+          <Text style={styles.sahabatLabel}>Sahabat</Text>
+        </Pressable>
       </View>
     </SafeAreaView>
   );
@@ -149,6 +164,34 @@ const styles = StyleSheet.create({
   },
   qrisAnchor: {
     position: 'absolute',
-    alignSelf: 'center',
+    left: 0,
+    right: 0,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: spacing.md,
+    zIndex: 20,
+  },
+  sahabatBtn: {
+    height: 50,
+    paddingHorizontal: spacing.lg,
+    borderRadius: radius.pill,
+    backgroundColor: colors.brandTeal,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.xs + 2,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.18,
+    shadowRadius: 8,
+    elevation: 7,
+  },
+  sahabatPressed: {
+    transform: [{ scale: 0.96 }],
+    backgroundColor: colors.brandTealPressed,
+  },
+  sahabatLabel: {
+    ...typography.bodyBold,
+    color: colors.textPrimary,
   },
 });

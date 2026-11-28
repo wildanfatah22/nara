@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
-import { ArrowLeft, ChevronDown, ChevronUp } from 'lucide-react-native';
+import { ArrowLeft, AlertTriangle, ChevronDown, ChevronUp } from 'lucide-react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { RootStackParamList } from '@/app/navigation/types';
 import { PrimaryButton } from '@/components';
@@ -22,6 +22,8 @@ export function TransferConfirmScreen({ navigation, route }: Props) {
   // Unique per confirmation session to prevent double transfer on retries/double-tap
   const idempotencyKey = useMemo(() => createIdempotencyKey(), []);
   const totalAmount = draft.amount + draft.adminFee;
+  const isBillOrTopup =
+    draft.assistantContext && draft.assistantContext.kind !== 'TRANSFER';
 
   return (
     <SafeAreaView style={styles.safeArea}>
@@ -33,7 +35,9 @@ export function TransferConfirmScreen({ navigation, route }: Props) {
         >
           <ArrowLeft size={22} color={colors.textPrimary} />
         </Pressable>
-        <Text style={styles.headerTitle}>Konfirmasi transfer</Text>
+        <Text style={styles.headerTitle}>
+          {isBillOrTopup ? 'Konfirmasi pembayaran' : 'Konfirmasi transfer'}
+        </Text>
         <View style={styles.headerSpacer} />
       </View>
 
@@ -42,8 +46,20 @@ export function TransferConfirmScreen({ navigation, route }: Props) {
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
       >
+        {draft.extremeWarningText ? (
+          <View style={styles.extremeWarningCard}>
+            <AlertTriangle size={20} color={colors.expenseCoral} />
+            <View style={styles.extremeWarningContent}>
+              <Text style={styles.extremeWarningTitle}>Peringatan Nominal Besar</Text>
+              <Text style={styles.extremeWarningBody}>{draft.extremeWarningText}</Text>
+            </View>
+          </View>
+        ) : null}
+
         <View style={styles.section}>
-          <Text style={styles.sectionLabel}>Penerima</Text>
+          <Text style={styles.sectionLabel}>
+            {isBillOrTopup ? 'Tujuan pembayaran' : 'Penerima'}
+          </Text>
           <View style={styles.card}>
             <Text style={styles.cardTitle}>
               {draft.inquiry.recipient.accountHolderName}
@@ -123,7 +139,7 @@ export function TransferConfirmScreen({ navigation, route }: Props) {
         </View>
 
         <PrimaryButton
-          label="Transfer Sekarang"
+          label={isBillOrTopup ? 'Bayar Sekarang' : 'Transfer Sekarang'}
           onPress={() =>
             navigation.navigate('PinVerification', { draft, idempotencyKey })
           }
@@ -247,5 +263,28 @@ const styles = StyleSheet.create({
   },
   pressed: {
     opacity: 0.72,
+  },
+  extremeWarningCard: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: spacing.sm + 2,
+    backgroundColor: '#FFF1F0',
+    borderWidth: 1,
+    borderColor: colors.expenseCoral,
+    borderRadius: radius.lg,
+    padding: spacing.md,
+  },
+  extremeWarningContent: {
+    flex: 1,
+    gap: 2,
+  },
+  extremeWarningTitle: {
+    ...typography.bodyBold,
+    color: colors.expenseCoral,
+  },
+  extremeWarningBody: {
+    ...typography.caption,
+    color: colors.textPrimary,
+    lineHeight: 18,
   },
 });

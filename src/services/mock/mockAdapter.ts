@@ -1,5 +1,8 @@
 import {
   ApiClientError,
+  type AssistantChatRequest,
+  type AssistantChatResponse,
+  type AssistantTopupBillExecuteRequest,
   type AuthSessionData,
   type BankItem,
   type BiometricLoginRequest,
@@ -17,12 +20,18 @@ import {
   type LoginRequest,
   type PromoItem,
   type PromoPlacement,
+  type QuestItem,
   type RecapSettingsData,
   type RecipientsListData,
+  type RecurringScheduleCreateRequest,
+  type RecurringScheduleItem,
   type RefreshTokenData,
   type RefreshTokenRequest,
+  type RewardsWalletData,
   type SaveRecipientData,
   type SaveRecipientRequest,
+  type SplitBillCreateRequest,
+  type SplitBillRecord,
   type TransactionHistoryData,
   type TransactionHistoryFilter,
   type TransactionStatusType,
@@ -30,6 +39,7 @@ import {
   type TransferInquiryData,
   type TransferInquiryRequest,
   type TransferReceiptData,
+  type VoucherItem,
   type WondrApiService,
 } from '@/services/api/types';
 import { formatWIBTimestamp, getInitials, maskAccountNumber } from '@/utils/formatters';
@@ -46,6 +56,10 @@ import {
   MAX_SAVED_RECIPIENTS,
   type MockDbState,
 } from './mockDb';
+import {
+  createTransferInquiryForDb,
+  processAssistantChat,
+} from './assistantEngine';
 
 const SIMULATED_LATENCY_MS = 350;
 const MAX_PIN_ATTEMPTS = 3;
@@ -537,17 +551,7 @@ export class MockApiService implements WondrApiService {
     };
   }
 
-  async executeTransfer(
-    payload: TransferExecuteRequest,
-    idempotencyKey: string
-  ): Promise<TransferReceiptData> {
-    await delay(450);
-
-    const cached = this.db.idempotencyCache.get(idempotencyKey);
-    if (cached) {
-      return clone(cached);
-    }
-
+  private verifyPinOrThrow(pin: string): void {
     if (this.db.pinLockedUntil && Date.now() < this.db.pinLockedUntil) {
       throw new ApiClientError(
         'PIN kamu diblokir sementara karena 3 kali salah input. Coba lagi nanti.',
@@ -557,7 +561,7 @@ export class MockApiService implements WondrApiService {
       );
     }
 
-    if (payload.pin !== DEMO_PIN) {
+    if (pin !== DEMO_PIN) {
       this.db.failedPinAttempts += 1;
       const remaining = MAX_PIN_ATTEMPTS - this.db.failedPinAttempts;
       if (remaining <= 0) {
@@ -580,6 +584,20 @@ export class MockApiService implements WondrApiService {
 
     this.db.failedPinAttempts = 0;
     this.db.pinLockedUntil = null;
+  }
+
+  async executeTransfer(
+    payload: TransferExecuteRequest,
+    idempotencyKey: string
+  ): Promise<TransferReceiptData> {
+    await delay(450);
+
+    const cached = this.db.idempotencyCache.get(idempotencyKey);
+    if (cached) {
+      return clone(cached);
+    }
+
+    this.verifyPinOrThrow(payload.pin);
 
     const inquiry = this.db.inquiries.get(payload.inquiryToken);
     if (!inquiry || inquiry.used || Date.now() > inquiry.expiresAt) {
@@ -677,6 +695,243 @@ export class MockApiService implements WondrApiService {
 
     this.db.idempotencyCache.set(idempotencyKey, receipt);
     return clone(receipt);
+  }
+
+  async sendAssistantMessage(
+    payload: AssistantChatRequest
+  ): Promise<AssistantChatResponse> {
+    await delay(380);
+    return clone(processAssistantChat(this.db, payload));
+  }
+
+  async executeAssistantTopupBill(
+    payload: AssistantTopupBillExecuteRequest,
+    idempotencyKey: string
+  ): Promise<TransferReceiptData> {
+    await delay(450);
+
+    const cached = this.db.idempotencyCache.get(idempotencyKey);
+    if (cached) {
+      return clone(cached);
+    }
+
+    this.verifyPinOrThrow(payload.pin);
+
+    const option = this.db.topupBillOptions.find((o) => o.id === payload.optionId);
+    if (!option) {
+      throw new ApiClientError('Produk atau tagihan tidak ditemukan.', 404, 'RECIPIENT_NOT_FOUND');
+    }
+
+    const source = this.db.accounts.find((a) => a.id === payload.sourceAccountId);
+    if (!source) {
+      throw new ApiClientError('Rekening sumber tidak ditemukan.', 403, 'FORBIDDEN');
+    }
+
+    if (!Number.isInteger(payload.amount) || payload.amount <= 0) {
+      throw new ApiClientError('Nominal pembayaran tidak valid.', 400, 'VALIDATION_ERROR');
+    }
+
+    const totalAmount = payload.amount + option.adminFee;
+    if (source.effectiveBalance < totalAmount) {
+      throw new ApiClientError(
+        'Saldo efektif kamu tidak mencukupi untuk transaksi ini.',
+        422,
+        'INSUFFICIENT_BALANCE'
+      );
+    }
+
+    source.effectiveBalance -= totalAmount;
+
+    if (option.providerCode === 'GOPAY') {
+      const gopay = this.db.ewallets.find((w) => w.providerCode === 'GOPAY');
+      if (gopay && gopay.balance !== null) {
+        gopay.balance += payload.amount;
+      }
+    }
+
+    const nowIso = new Date().toISOString();
+    const isEwallet = option.category === 'EWALLET';
+
+    this.db.transactions.unshift({
+      id: `tx_${Date.now()}`,
+      accountId: source.id,
+      period: '2026-11',
+      date: nowIso,
+      dateLabel: formatShortDateLabel(nowIso),
+      type: 'EXPENSE',
+      categoryCode: isEwallet ? 'TOPUP' : 'LOAN',
+      categoryName: isEwallet ? 'Top-up' : 'Bayar & Beli',
+      title: isEwallet ? 'E-Wallet' : 'Bayar & Beli',
+      subtitle: `${option.providerName} · ${option.customerId}`,
+      methodLabel: isEwallet ? 'E-Wallet' : 'Bayar & Beli',
+      status: 'SUCCESS',
+      amount: totalAmount,
+    });
+
+    const refId = `${Date.now()}${Math.floor(1000000 + Math.random() * 8999999)}`;
+    const receipt: TransferReceiptData = {
+      refId,
+      status: 'SUCCESS',
+      timestamp: nowIso,
+      formattedTimestamp: formatWIBTimestamp(nowIso),
+      amount: payload.amount,
+      adminFee: option.adminFee,
+      totalAmount,
+      recipient: {
+        accountHolderName: option.customerLabel,
+        bankName: option.providerName,
+        accountNumber: option.customerId,
+        isSaved: true,
+      },
+      sourceAccount: {
+        productName: source.productName,
+        maskedAccountNumber: maskAccountNumber(source.accountNumber),
+        remainingBalance: source.effectiveBalance,
+      },
+    };
+
+    this.db.idempotencyCache.set(idempotencyKey, receipt);
+    return clone(receipt);
+  }
+
+  async createSplitBill(payload: SplitBillCreateRequest): Promise<SplitBillRecord> {
+    await delay(260);
+    const id = `sb_${Date.now()}`;
+    const record: SplitBillRecord = {
+      id,
+      shareLink: `https://wondr.example.com/split/${id}`,
+      merchantName: payload.merchantName,
+      totalAmount: payload.totalAmount,
+      participants: clone(payload.participants),
+      createdAt: new Date().toISOString(),
+    };
+    this.db.splitBills.unshift(record);
+    return clone(record);
+  }
+
+  async getRecurringSchedules(): Promise<RecurringScheduleItem[]> {
+    await delay(150);
+    return clone(this.db.recurringSchedules);
+  }
+
+  async createRecurringSchedule(
+    payload: RecurringScheduleCreateRequest
+  ): Promise<RecurringScheduleItem> {
+    await delay(250);
+    const created: RecurringScheduleItem = {
+      id: `rec_${Date.now()}`,
+      recipientId: payload.recipientId,
+      recipientName: payload.recipientName,
+      bankCode: payload.bankCode,
+      bankName: payload.bankName,
+      accountNumber: payload.accountNumber,
+      amount: payload.amount,
+      title: payload.title,
+      schedulePattern: payload.schedulePattern,
+      scheduleLabel: payload.scheduleLabel,
+      nextDueDateLabel: payload.nextDueDateLabel,
+      status: 'PENDING_APPROVAL',
+    };
+    this.db.recurringSchedules.unshift(created);
+    return clone(created);
+  }
+
+  async deleteRecurringSchedule(id: string): Promise<void> {
+    await delay(150);
+    this.db.recurringSchedules = this.db.recurringSchedules.filter((s) => s.id !== id);
+  }
+
+  async prepareRecurringExecution(scheduleId: string) {
+    await delay(250);
+    const sched = this.db.recurringSchedules.find((s) => s.id === scheduleId);
+    if (!sched) {
+      throw new ApiClientError('Jadwal rutin tidak ditemukan.', 404, 'RECIPIENT_NOT_FOUND');
+    }
+    const sourceAccount = this.db.accounts[0];
+    const inquiry = createTransferInquiryForDb(this.db, {
+      accountHolderName: sched.recipientName,
+      bankCode: sched.bankCode,
+      bankName: sched.bankName,
+      accountNumber: sched.accountNumber,
+      initials: getInitials(sched.recipientName),
+    });
+
+    return {
+      kind: 'TRANSFER_INTENT' as const,
+      inquiry,
+      sourceAccount,
+      amount: sched.amount,
+      adminFee: 2500,
+      isExtremeAmount: false,
+    };
+  }
+
+  async getRewardsWallet(): Promise<RewardsWalletData> {
+    await delay(180);
+    return {
+      quests: clone(this.db.quests),
+      badges: clone(this.db.badges),
+      vouchers: clone(this.db.vouchers),
+    };
+  }
+
+  async acceptQuest(questId: string): Promise<QuestItem> {
+    await delay(220);
+    const quest = this.db.quests.find((q) => q.id === questId);
+    if (!quest) {
+      throw new ApiClientError('Quest tidak ditemukan.', 404, 'RECIPIENT_NOT_FOUND');
+    }
+    quest.status = 'ACTIVE';
+    return clone(quest);
+  }
+
+  async claimQuestReward(questId: string): Promise<RewardsWalletData> {
+    await delay(260);
+    const quest = this.db.quests.find((q) => q.id === questId);
+    if (!quest) {
+      throw new ApiClientError('Quest tidak ditemukan.', 404, 'RECIPIENT_NOT_FOUND');
+    }
+    if (quest.currentSpend > quest.targetLimit) {
+      throw new ApiClientError(
+        'Pengeluaran masih melebihi batas target quest.',
+        422,
+        'VALIDATION_ERROR'
+      );
+    }
+
+    quest.status = 'CLAIMED';
+
+    const badge = this.db.badges.find((b) => b.title === quest.rewardBadgeTitle);
+    if (badge) {
+      badge.unlocked = true;
+      badge.unlockedAtLabel = '27 Nov 2026';
+    }
+
+    const voucherExists = this.db.vouchers.some(
+      (v) => v.title === quest.rewardVoucherTitle
+    );
+    if (!voucherExists) {
+      this.db.vouchers.unshift({
+        id: `vch_${Date.now()}`,
+        title: quest.rewardVoucherTitle,
+        merchantScope: 'Pembayaran QRIS & Merchant Rekanan',
+        discountAmount: quest.rewardDiscountAmount,
+        expiryLabel: 'Berlaku s.d. 31 Des 2026',
+        status: 'AVAILABLE',
+      });
+    }
+
+    return this.getRewardsWallet();
+  }
+
+  async redeemVoucher(voucherId: string): Promise<VoucherItem> {
+    await delay(180);
+    const voucher = this.db.vouchers.find((v) => v.id === voucherId);
+    if (!voucher) {
+      throw new ApiClientError('Voucher tidak ditemukan.', 404, 'RECIPIENT_NOT_FOUND');
+    }
+    voucher.status = 'USED';
+    return clone(voucher);
   }
 }
 

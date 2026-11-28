@@ -1,5 +1,7 @@
 import type {
   AccountItem,
+  AssistantTopupBillOption,
+  BadgeItem,
   BankItem,
   CategoryTransactionItem,
   EwalletSummaryItem,
@@ -7,10 +9,14 @@ import type {
   GrowthOverviewData,
   InsightHighlightData,
   PromoItem,
+  QuestItem,
   RecapSettingsData,
   RecipientItem,
+  RecurringScheduleItem,
+  SplitBillRecord,
   TransferReceiptData,
   UserProfile,
+  VoucherItem,
 } from '@/services/api/types';
 import { colors } from '@/theme';
 
@@ -66,6 +72,13 @@ export interface MockDbState {
   growth: GrowthOverviewData;
   banks: BankItem[];
   recipients: RecipientItem[];
+  topupBillOptions: AssistantTopupBillOption[];
+  categoryBaselines: Record<string, number>;
+  recurringSchedules: RecurringScheduleItem[];
+  splitBills: SplitBillRecord[];
+  quests: QuestItem[];
+  badges: BadgeItem[];
+  vouchers: VoucherItem[];
   inquiries: Map<string, MockInquiryRecord>;
   idempotencyCache: Map<string, TransferReceiptData>;
   failedPinAttempts: number;
@@ -702,6 +715,145 @@ export function createInitialMockDb(): MockDbState {
         isSaved: false,
         isFavorite: false,
         lastTransferredAt: '2026-11-20T19:40:00+07:00',
+      },
+      {
+        id: 'rcp_06',
+        aliasName: 'ANDI PRATAMA',
+        accountHolderName: 'ANDI PRATAMA',
+        initials: 'AP',
+        bankCode: '009',
+        bankName: 'BNI',
+        accountNumber: '2000000005',
+        isSaved: true,
+        isFavorite: false,
+        lastTransferredAt: '2026-11-18T14:00:00+07:00',
+      },
+    ],
+    topupBillOptions: [
+      {
+        id: 'tb_gopay_01',
+        category: 'EWALLET',
+        providerCode: 'GOPAY',
+        providerName: 'GoPay',
+        customerId: '081200001111',
+        customerLabel: 'GoPay Nomor Biasa (081200001111)',
+        billAmount: null,
+        adminFee: 1500,
+      },
+      {
+        id: 'tb_ovo_01',
+        category: 'EWALLET',
+        providerCode: 'OVO',
+        providerName: 'OVO',
+        customerId: '081200001111',
+        customerLabel: 'OVO Nomor Biasa (081200001111)',
+        billAmount: null,
+        adminFee: 1500,
+      },
+      {
+        id: 'tb_pln_home',
+        category: 'PLN',
+        providerCode: 'PLN_POSTPAID',
+        providerName: 'Listrik PLN',
+        customerId: '512345678901',
+        customerLabel: 'Listrik Rumah',
+        billAmount: 285000,
+        adminFee: 2500,
+      },
+      {
+        id: 'tb_pln_office',
+        category: 'PLN',
+        providerCode: 'PLN_POSTPAID',
+        providerName: 'Listrik PLN',
+        customerId: '512345678902',
+        customerLabel: 'Listrik Kantor',
+        billAmount: 640000,
+        adminFee: 2500,
+      },
+      {
+        id: 'tb_pdam_home',
+        category: 'PDAM',
+        providerCode: 'PDAM',
+        providerName: 'Air PDAM',
+        customerId: '800123456',
+        customerLabel: 'Air Rumah',
+        billAmount: 115000,
+        adminFee: 2500,
+      },
+    ],
+    categoryBaselines: {
+      OUTGOING_TRANSFER: 4200000,
+      FOOD_BEVERAGE: 750000,
+      TRANSPORT: 380000,
+      TOPUP: 200000,
+      SHOPPING: 90000,
+      HEALTH: 50000,
+      LOAN: 30000,
+      FEE: 5000,
+    },
+    recurringSchedules: [],
+    splitBills: [],
+    quests: [
+      {
+        id: 'q_food_01',
+        categoryCode: 'FOOD_BEVERAGE',
+        title: 'Jaga pengeluaran makanan & kopi minggu ini di bawah Rp300rb',
+        description:
+          'Kendalikan jajan makanan & kopi minggu ini agar tetap hemat dan raih voucher QRIS.',
+        targetLimit: 300000,
+        currentSpend: 185000,
+        remainingDays: 3,
+        rewardBadgeTitle: 'Hemat Kuliner',
+        rewardVoucherTitle: 'Voucher Diskon QRIS Rp25.000',
+        rewardDiscountAmount: 25000,
+        status: 'OFFERED',
+      },
+      {
+        id: 'q_shop_01',
+        categoryCode: 'SHOPPING',
+        title: 'Batasi belanja bulan ini maksimal Rp250rb',
+        description:
+          'Pertahankan pengeluaran belanja di bawah batas bulanan untuk membuka badge Smart Shopper.',
+        targetLimit: 250000,
+        currentSpend: 120000,
+        remainingDays: 4,
+        rewardBadgeTitle: 'Smart Shopper',
+        rewardVoucherTitle: 'Voucher Cashback Belanja Rp15.000',
+        rewardDiscountAmount: 15000,
+        status: 'OFFERED',
+      },
+    ],
+    badges: [
+      {
+        id: 'bdg_starter',
+        title: 'Sahabat Awal',
+        description: 'Mulai menggunakan Sahabat Wondr untuk mengelola keuangan.',
+        unlocked: true,
+        unlockedAtLabel: '27 Nov 2026',
+      },
+      {
+        id: 'bdg_food',
+        title: 'Hemat Kuliner',
+        description: 'Selesaikan quest batas pengeluaran makanan & minuman mingguan.',
+        unlocked: false,
+        unlockedAtLabel: null,
+      },
+      {
+        id: 'bdg_shop',
+        title: 'Smart Shopper',
+        description: 'Selesaikan quest kontrol belanja bulanan.',
+        unlocked: false,
+        unlockedAtLabel: null,
+      },
+    ],
+    vouchers: [
+      {
+        id: 'vch_starter',
+        title: 'Voucher Cashback Kopi Rp10.000',
+        merchantScope: 'Merchant QRIS Kopi Pilihan',
+        discountAmount: 10000,
+        expiryLabel: 'Berlaku s.d. 31 Des 2026',
+        status: 'AVAILABLE',
       },
     ],
     inquiries: new Map(),
