@@ -33,6 +33,8 @@ interface UiState {
   transactionHistoryFilter: TransactionHistoryFilter;
   shouldShowHistorySkeleton: boolean;
   selectedVoucherId: string | null;
+  hasSeenProfileHint: boolean;
+  hasViewedWrapped: boolean;
 
   setHasSeenSplash: () => void;
   setActiveDashboardTab: (tab: DashboardTab) => void;
@@ -50,6 +52,8 @@ interface UiState {
   resetTransactionHistoryFilter: () => void;
   setShouldShowHistorySkeleton: (value: boolean) => void;
   setSelectedVoucherId: (id: string | null) => void;
+  dismissProfileHint: () => void;
+  markWrappedViewed: () => void;
   resetPrivacyMasks: () => void;
 }
 
@@ -71,6 +75,8 @@ export const useUiStore = create<UiState>((set) => ({
   transactionHistoryFilter: DEFAULT_HISTORY_FILTER,
   shouldShowHistorySkeleton: false,
   selectedVoucherId: null,
+  hasSeenProfileHint: false,
+  hasViewedWrapped: false,
 
   setHasSeenSplash: () => set({ hasSeenSplash: true }),
   setActiveDashboardTab: (tab) => set({ activeDashboardTab: tab }),
@@ -90,6 +96,8 @@ export const useUiStore = create<UiState>((set) => ({
     set({ transactionHistoryFilter: DEFAULT_HISTORY_FILTER }),
   setShouldShowHistorySkeleton: (value) => set({ shouldShowHistorySkeleton: value }),
   setSelectedVoucherId: (id) => set({ selectedVoucherId: id }),
+  dismissProfileHint: () => set({ hasSeenProfileHint: true }),
+  markWrappedViewed: () => set({ hasViewedWrapped: true }),
   resetPrivacyMasks: () =>
     set({
       isBalanceHidden: true,

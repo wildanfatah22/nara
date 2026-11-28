@@ -15,6 +15,7 @@ interface TransaksiTabViewProps {
   onPressTopUpGopay: () => void;
   onPressPortfolio: () => void;
   onPressAllAccounts: () => void;
+  onPressWrapped: () => void;
 }
 
 export function TransaksiTabView({
@@ -22,6 +23,7 @@ export function TransaksiTabView({
   onPressTopUpGopay,
   onPressPortfolio,
   onPressAllAccounts,
+  onPressWrapped,
 }: TransaksiTabViewProps) {
   const openComingSoon = useUiStore((s) => s.openComingSoon);
   const { accounts, promos, ewallets, isLoading } = useTransaksiData();
@@ -103,8 +105,25 @@ export function TransaksiTabView({
           </Pressable>
         </View>
         <PromoCarousel
-          promos={promos}
-          onPressPromo={(promo) => openComingSoon(promo.title)}
+          promos={[
+            {
+              id: 'prm_wrapped',
+              periodLabel: 'Baru · Nov 2026',
+              title: 'wondr Wrapped & Badge RPG Kamu Sudah Siap!',
+              subtitle: 'Kilas Finansial',
+              tag: 'Wrapped',
+              imageUrl: null,
+              bgColor: colors.tileLime,
+            },
+            ...promos,
+          ]}
+          onPressPromo={(promo) => {
+            if (promo.id === 'prm_wrapped') {
+              onPressWrapped();
+              return;
+            }
+            openComingSoon(promo.title);
+          }}
         />
       </View>
 

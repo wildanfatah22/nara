@@ -1,6 +1,6 @@
 import React from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { Award, Bell, LogOut, Receipt } from 'lucide-react-native';
+import { Award, Bell, ChevronRight, LogOut, Receipt, Sparkles } from 'lucide-react-native';
 import { WondrLogo } from '@/components';
 import { BadgeIcon } from '@/features/assistant/components/BadgeIcon';
 import { useSahabatWondr } from '@/features/assistant/hooks/useSahabatWondr';
@@ -24,6 +24,9 @@ export function DashboardHeader({
   const user = useAuthStore((s) => s.user);
   const logout = useAuthStore((s) => s.logout);
   const openComingSoon = useUiStore((s) => s.openComingSoon);
+  const hasSeenProfileHint = useUiStore((s) => s.hasSeenProfileHint);
+  const hasViewedWrapped = useUiStore((s) => s.hasViewedWrapped);
+  const dismissProfileHint = useUiStore((s) => s.dismissProfileHint);
   const { rewardsWallet } = useSahabatWondr();
 
   const profile = rewardsWallet?.profile;
@@ -57,15 +60,24 @@ export function DashboardHeader({
         </View>
       </View>
 
-      {/* Greeting Row: Avatar + Hi, Nara! + 3 Mini Badge Icons + Actions */}
+      {/* Greeting Row: Avatar (Story Ring) + Hi, Nara! + Interactive 3-Badge Pill + Actions */}
       <View style={styles.greetingRow}>
         <Pressable
-          onPress={onPressProfile}
+          onPress={() => {
+            dismissProfileHint();
+            onPressProfile();
+          }}
           style={({ pressed }) => [styles.userLeft, pressed && styles.pressed]}
-          accessibilityLabel="Buka Profil Sahabat & Pajangan Badge"
+          accessibilityLabel="Buka Profil Sahabat, Pajangan 3 Badge, dan wondr Wrapped"
         >
-          <View style={styles.avatar}>
+          <View
+            style={[
+              styles.avatar,
+              !hasViewedWrapped && styles.avatarStoryRing,
+            ]}
+          >
             <Text style={styles.avatarText}>{user?.initials ?? 'NP'}</Text>
+            {!hasViewedWrapped ? <View style={styles.storyNewDot} /> : null}
             {profile ? (
               <View style={styles.miniLvPill}>
                 <Text style={styles.miniLvText}>{profile.level}</Text>
@@ -74,19 +86,23 @@ export function DashboardHeader({
           </View>
           <View style={styles.greetingStack}>
             <Text style={styles.greetingText}>Hi, {user?.displayName ?? 'Nara'}!</Text>
-            {pinnedBadges.length > 0 ? (
-              <View style={styles.pinnedBadgesRow}>
-                {pinnedBadges.map((bdg) => (
-                  <BadgeIcon
-                    key={bdg.id}
-                    iconKey={bdg.iconKey}
-                    tier={bdg.tier}
-                    unlocked={bdg.unlocked}
-                    size="xs"
-                  />
-                ))}
-              </View>
-            ) : null}
+            <View style={styles.profilePill}>
+              {pinnedBadges.length > 0 ? (
+                <View style={styles.pinnedBadgesRow}>
+                  {pinnedBadges.map((bdg) => (
+                    <BadgeIcon
+                      key={bdg.id}
+                      iconKey={bdg.iconKey}
+                      tier={bdg.tier}
+                      unlocked={bdg.unlocked}
+                      size="xs"
+                    />
+                  ))}
+                </View>
+              ) : null}
+              <Text style={styles.profilePillLabel}>Profil & Wrapped</Text>
+              <ChevronRight size={13} color={colors.textSecondary} />
+            </View>
           </View>
         </Pressable>
 
@@ -111,6 +127,24 @@ export function DashboardHeader({
           </Pressable>
         </View>
       </View>
+
+      {/* First-visit Coachmark Hint */}
+      {!hasSeenProfileHint ? (
+        <View style={styles.coachmarkCard}>
+          <View style={styles.coachmarkLeft}>
+            <Sparkles size={15} color={colors.brandLime} />
+            <Text style={styles.coachmarkText}>
+              Ketuk profil & 3 badge di atas untuk pajang badge RPG atau buka wondr Wrapped!
+            </Text>
+          </View>
+          <Pressable
+            onPress={dismissProfileHint}
+            style={({ pressed }) => [styles.coachmarkBtn, pressed && styles.pressed]}
+          >
+            <Text style={styles.coachmarkBtnText}>Mengerti</Text>
+          </Pressable>
+        </View>
+      ) : null}
     </View>
   );
 }
@@ -160,15 +194,30 @@ const styles = StyleSheet.create({
     gap: spacing.sm + 2,
   },
   avatar: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
+    width: 40,
+    height: 40,
+    borderRadius: 20,
     backgroundColor: colors.surfaceMuted,
-    borderWidth: 1.8,
+    borderWidth: 2,
     borderColor: colors.brandTeal,
     alignItems: 'center',
     justifyContent: 'center',
     position: 'relative',
+  },
+  avatarStoryRing: {
+    borderColor: colors.brandOrange,
+    borderWidth: 2.5,
+  },
+  storyNewDot: {
+    position: 'absolute',
+    top: -2,
+    left: -2,
+    width: 10,
+    height: 10,
+    borderRadius: 5,
+    backgroundColor: colors.brandOrange,
+    borderWidth: 1.5,
+    borderColor: colors.bgPrimary,
   },
   miniLvPill: {
     position: 'absolute',
@@ -194,16 +243,65 @@ const styles = StyleSheet.create({
     color: colors.textPrimary,
   },
   greetingStack: {
-    gap: 3,
+    gap: 4,
+  },
+  profilePill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    paddingHorizontal: spacing.sm,
+    paddingVertical: 3,
+    borderRadius: radius.pill,
+    backgroundColor: colors.bgSecondary,
+    borderWidth: 1,
+    borderColor: colors.borderLight,
+  },
+  profilePillLabel: {
+    ...typography.micro,
+    color: colors.textSecondary,
+    fontWeight: '700',
   },
   pinnedBadgesRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 4,
+    gap: 3,
   },
   greetingText: {
     ...typography.h2,
     color: colors.textPrimary,
+  },
+  coachmarkCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: spacing.sm,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm + 2,
+    borderRadius: radius.md,
+    backgroundColor: colors.surfaceDark,
+  },
+  coachmarkLeft: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.xs + 2,
+  },
+  coachmarkText: {
+    ...typography.caption,
+    color: colors.bgPrimary,
+    flex: 1,
+    lineHeight: 16,
+  },
+  coachmarkBtn: {
+    paddingHorizontal: spacing.sm + 2,
+    paddingVertical: 5,
+    borderRadius: radius.pill,
+    backgroundColor: colors.brandLime,
+  },
+  coachmarkBtnText: {
+    ...typography.micro,
+    color: colors.textPrimary,
+    fontWeight: '800',
   },
   iconActions: {
     flexDirection: 'row',

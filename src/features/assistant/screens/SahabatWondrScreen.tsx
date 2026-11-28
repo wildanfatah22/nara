@@ -15,6 +15,7 @@ import {
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
   ArrowLeft,
+  Award,
   CalendarClock,
   Mic,
   Play,
@@ -262,6 +263,14 @@ export function SahabatWondrScreen({ navigation, route }: Props) {
         </View>
 
         <View style={styles.headerRight}>
+          <Pressable
+            onPress={() => navigation.navigate('SahabatProfile')}
+            style={({ pressed }) => [styles.iconBtn, pressed && styles.pressed]}
+            accessibilityLabel="Profil Sahabat dan Badge"
+          >
+            <Award size={18} color={colors.brandTealPressed} />
+          </Pressable>
+
           <Pressable
             onPress={() => navigation.navigate('RewardsWallet')}
             style={({ pressed }) => [styles.iconBtn, pressed && styles.pressed]}

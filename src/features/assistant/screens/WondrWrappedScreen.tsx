@@ -34,6 +34,7 @@ import type { RootStackParamList } from '@/app/navigation/types';
 import { PrimaryButton, SkeletonShimmer } from '@/components';
 import type { WondrWrappedData } from '@/services/api/types';
 import { useAuthStore } from '@/store/authStore';
+import { useUiStore } from '@/store/uiStore';
 import { colors, radius, spacing, typography } from '@/theme';
 import { formatIDR, formatPercentage } from '@/utils/formatters';
 import { useWondrWrapped } from '../hooks/useSahabatWondr';
@@ -130,7 +131,14 @@ const SLIDE_IDS = [0, 1, 2, 3, 4, 5] as const;
 export function WondrWrappedScreen({ navigation }: Props) {
   const insets = useSafeAreaInsets();
   const user = useAuthStore((s) => s.user);
+  const markWrappedViewed = useUiStore((s) => s.markWrappedViewed);
+  const dismissProfileHint = useUiStore((s) => s.dismissProfileHint);
   const { data: wrapped, isLoading } = useWondrWrapped('2026-11');
+
+  useEffect(() => {
+    markWrappedViewed();
+    dismissProfileHint();
+  }, [dismissProfileHint, markWrappedViewed]);
 
   const [slideIdx, setSlideIdx] = useState(0);
   const [isManualPaused, setIsManualPaused] = useState(false);

@@ -101,6 +101,7 @@ export function DashboardScreen({ navigation }: Props) {
             }
             onPressPortfolio={() => navigation.navigate('Portfolio')}
             onPressAllAccounts={() => navigation.navigate('AllAccounts')}
+            onPressWrapped={() => navigation.navigate('WondrWrapped')}
           />
         );
     }
@@ -176,6 +177,7 @@ export function DashboardScreen({ navigation }: Props) {
           navigation.navigate('SahabatWondr', { initialPrompt: prompt })
         }
         onOpenRewards={() => navigation.navigate('RewardsWallet')}
+        onOpenWrapped={() => navigation.navigate('WondrWrapped')}
       />
     </SafeAreaView>
   );

@@ -13,6 +13,7 @@ import {
   Bell,
   CalendarClock,
   ChevronRight,
+  Sparkles,
   Trophy,
   X,
 } from 'lucide-react-native';
@@ -25,6 +26,7 @@ interface NotificationsSheetProps {
   onClose: () => void;
   onAskSahabat: (prompt: string) => void;
   onOpenRewards: () => void;
+  onOpenWrapped: () => void;
 }
 
 export function NotificationsSheet({
@@ -32,6 +34,7 @@ export function NotificationsSheet({
   onClose,
   onAskSahabat,
   onOpenRewards,
+  onOpenWrapped,
 }: NotificationsSheetProps) {
   const insets = useSafeAreaInsets();
   const { schedules, rewardsWallet } = useSahabatWondr();
@@ -76,6 +79,28 @@ export function NotificationsSheet({
             contentContainerStyle={styles.listContent}
             showsVerticalScrollIndicator={false}
           >
+            {/* wondr Wrapped Notification */}
+            <Pressable
+              onPress={() => {
+                onClose();
+                onOpenWrapped();
+              }}
+              style={({ pressed }) => [styles.itemCard, pressed && styles.pressed]}
+            >
+              <View style={[styles.iconBadge, styles.iconLime]}>
+                <Sparkles size={18} color={colors.textPrimary} />
+              </View>
+              <View style={styles.itemBody}>
+                <Text style={styles.itemTitle}>
+                  wondr Wrapped · November 2026 Siap!
+                </Text>
+                <Text style={styles.itemSub}>
+                  Intip kategori terfavorit, jam aktif & kartu RPG pribadimu. Ketuk untuk lihat.
+                </Text>
+              </View>
+              <ChevronRight size={18} color={colors.textSecondary} />
+            </Pressable>
+
             {/* Proactive Spending Anomaly Notification */}
             <Pressable
               onPress={() => {
