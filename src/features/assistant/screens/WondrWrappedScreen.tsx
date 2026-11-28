@@ -24,6 +24,7 @@ import {
   Pause,
   Play,
   Share2,
+  ShieldCheck,
   Sparkles,
   Store,
   Users,
@@ -37,7 +38,7 @@ import { useAuthStore } from '@/store/authStore';
 import { useUiStore } from '@/store/uiStore';
 import { colors, radius, spacing, typography } from '@/theme';
 import { formatIDR, formatPercentage } from '@/utils/formatters';
-import { useWondrWrapped } from '../hooks/useSahabatWondr';
+import { usePrivacyVault, useWondrWrapped } from '../hooks/useSahabatWondr';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'WondrWrapped'>;
 
@@ -133,7 +134,10 @@ export function WondrWrappedScreen({ navigation }: Props) {
   const user = useAuthStore((s) => s.user);
   const markWrappedViewed = useUiStore((s) => s.markWrappedViewed);
   const dismissProfileHint = useUiStore((s) => s.dismissProfileHint);
-  const { data: wrapped, isLoading } = useWondrWrapped('2026-11');
+  const { privacySettings } = usePrivacyVault();
+  const { data: wrapped, isLoading, isError } = useWondrWrapped('2026-11');
+  const isPrivacyLocked =
+    privacySettings?.allowWrappedAnalytics === false || isError;
 
   useEffect(() => {
     markWrappedViewed();
@@ -625,7 +629,28 @@ export function WondrWrappedScreen({ navigation }: Props) {
 
   return (
     <View style={[styles.root, { backgroundColor: theme.bg }]}>
-      {isLoading || !wrapped ? (
+      {isPrivacyLocked ? (
+        <SafeAreaView style={styles.privacyLockWrap}>
+          <View style={styles.iconCircle}>
+            <ShieldCheck size={36} color={colors.brandTeal} />
+          </View>
+          <Text style={styles.slideTitle}>wondr Wrapped Dinonaktifkan</Text>
+          <Text style={[styles.slideDesc, { color: theme.sub }]}>
+            Sesuai pengaturan AI Privacy Vault (UU PDP), agregasi kebiasaan & kilas finansial sedang dimatikan. Aktifkan kembali kapan saja untuk melihat ringkasanmu.
+          </Text>
+          <PrimaryButton
+            label="Buka AI Privacy Vault"
+            onPress={() => navigation.navigate('PrivacyVault')}
+            style={styles.shareCta}
+          />
+          <PrimaryButton
+            label="Kembali"
+            variant="secondary"
+            onPress={() => navigation.goBack()}
+            style={styles.shareCta}
+          />
+        </SafeAreaView>
+      ) : isLoading || !wrapped ? (
         <SafeAreaView style={styles.loadingWrap}>
           <SkeletonShimmer height={280} borderRadius={radius.lg} />
           <SkeletonShimmer height={120} borderRadius={radius.lg} />
@@ -656,6 +681,7 @@ export function WondrWrappedScreen({ navigation }: Props) {
       )}
 
       {/* Floating Story Progress Overlay & Controls */}
+      {!isPrivacyLocked ? (
       <SafeAreaView
         pointerEvents="box-none"
         edges={['top']}
@@ -743,8 +769,10 @@ export function WondrWrappedScreen({ navigation }: Props) {
           </View>
         </View>
       </SafeAreaView>
+      ) : null}
 
       {/* Bottom Hint Bar */}
+      {!isPrivacyLocked ? (
       <View
         pointerEvents="none"
         style={[
@@ -756,6 +784,7 @@ export function WondrWrappedScreen({ navigation }: Props) {
           Geser atau tap tepi layar · Tahan untuk jeda
         </Text>
       </View>
+      ) : null}
     </View>
   );
 }
@@ -769,6 +798,13 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     paddingHorizontal: spacing.xl,
     gap: spacing.lg,
+  },
+  privacyLockWrap: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: spacing.xl,
+    gap: spacing.md,
   },
   slidePage: {
     width: SCREEN_WIDTH,

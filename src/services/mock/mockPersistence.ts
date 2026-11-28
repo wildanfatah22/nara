@@ -10,6 +10,7 @@ interface PersistedMockSlice {
   recurringSchedules: MockDbState['recurringSchedules'];
   splitBills: MockDbState['splitBills'];
   rpgProfile: MockDbState['rpgProfile'];
+  privacySettings: MockDbState['privacySettings'];
   quests: MockDbState['quests'];
   badges: MockDbState['badges'];
   vouchers: MockDbState['vouchers'];
@@ -62,6 +63,7 @@ export async function savePersistedMockDb(db: MockDbState): Promise<void> {
       recurringSchedules: db.recurringSchedules,
       splitBills: db.splitBills,
       rpgProfile: db.rpgProfile,
+      privacySettings: db.privacySettings,
       quests: db.quests,
       badges: db.badges,
       vouchers: db.vouchers,

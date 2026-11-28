@@ -1,5 +1,6 @@
 import type {
   AccountItem,
+  AssistantPrivacySettings,
   AssistantRpgProfile,
   AssistantTopupBillOption,
   BadgeItem,
@@ -12,6 +13,7 @@ import type {
   PromoItem,
   QuestItem,
   RecapSettingsData,
+  ReceiptScanResponse,
   RecipientItem,
   RecurringScheduleItem,
   SplitBillRecord,
@@ -78,6 +80,8 @@ export interface MockDbState {
   recurringSchedules: RecurringScheduleItem[];
   splitBills: SplitBillRecord[];
   rpgProfile: AssistantRpgProfile;
+  privacySettings: AssistantPrivacySettings;
+  receiptSamples: ReceiptScanResponse[];
   quests: QuestItem[];
   badges: BadgeItem[];
   vouchers: VoucherItem[];
@@ -818,6 +822,49 @@ export function createInitialMockDb(): MockDbState {
           'Aktif menjaga keseimbangan transaksi harian dan menyisihkan aset Dana Pensiun.',
       },
     },
+    privacySettings: {
+      allowAnomalyAnalysis: true,
+      allowWrappedAnalytics: true,
+      allowQuestPersonalization: true,
+      lastConsentUpdatedAt: '28 Nov 2026 · 09:00 WIB',
+      consentVersion: 'UU-PDP-v1.0',
+      auditTrail: [
+        {
+          id: 'aud_init',
+          timestampLabel: '28 Nov 2026 · 09:00 WIB',
+          actionLabel: 'Persetujuan awal Sahabat Wondr (UU-PDP-v1.0) aktif',
+        },
+      ],
+    },
+    receiptSamples: [
+      {
+        scanId: 'rcpt_menteng_01',
+        merchantName: 'RESTO MENTENG RAYA',
+        dateLabel: '28 Nov 2026 · 12:35 WIB',
+        subtotal: 310000,
+        taxAndServiceFee: 31000,
+        grandTotal: 341000,
+        items: [
+          { id: 'itm_1', name: 'Sate Ayam Nusantara', quantity: 1, unitPrice: 85000, totalPrice: 85000 },
+          { id: 'itm_2', name: 'Nasi Goreng Kampoeng', quantity: 1, unitPrice: 75000, totalPrice: 75000 },
+          { id: 'itm_3', name: 'Iga Bakar Sambal Hijau', quantity: 1, unitPrice: 110000, totalPrice: 110000 },
+          { id: 'itm_4', name: 'Es Teh Tarik & Kopi Tubruk', quantity: 2, unitPrice: 20000, totalPrice: 40000 },
+        ],
+      },
+      {
+        scanId: 'rcpt_kopi_02',
+        merchantName: 'KOPI KENANGAN KEMANG',
+        dateLabel: '28 Nov 2026 · 15:10 WIB',
+        subtotal: 120000,
+        taxAndServiceFee: 12000,
+        grandTotal: 132000,
+        items: [
+          { id: 'itm_k1', name: 'Kopi Kenangan Mantan (L)', quantity: 2, unitPrice: 32000, totalPrice: 64000 },
+          { id: 'itm_k2', name: 'Matcha Latte Oat', quantity: 1, unitPrice: 34000, totalPrice: 34000 },
+          { id: 'itm_k3', name: 'Croissant Keju Panggang', quantity: 1, unitPrice: 22000, totalPrice: 22000 },
+        ],
+      },
+    ],
     quests: [
       {
         id: 'q_food_01',

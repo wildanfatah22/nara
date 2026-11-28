@@ -5,6 +5,7 @@ import { apiService } from '@/services';
 import type {
   AssistantChatRequest,
   AssistantChatResponse,
+  AssistantPrivacyUpdateRequest,
   AssistantTransferPayload,
   RecurringScheduleCreateRequest,
   SplitBillCreateRequest,
@@ -202,5 +203,53 @@ export function useWondrWrapped(period = '2026-11') {
   return useQuery({
     queryKey: ['assistant', 'wrapped', period],
     queryFn: () => apiService.getWondrWrapped(period),
+    retry: false,
   });
+}
+
+export function useScanReceiptMutation() {
+  return useMutation({
+    mutationFn: (sampleId?: string) => apiService.scanReceiptForSplitBill(sampleId),
+  });
+}
+
+export function usePrivacyVault() {
+  const qc = useQueryClient();
+  const showToast = useUiStore((s) => s.showToast);
+
+  const privacyQuery = useQuery({
+    queryKey: ['assistant', 'privacy'],
+    queryFn: () => apiService.getAssistantPrivacySettings(),
+  });
+
+  const updateMutation = useMutation({
+    mutationFn: (payload: AssistantPrivacyUpdateRequest) =>
+      apiService.updateAssistantPrivacySettings(payload),
+    onSuccess: async () => {
+      await Promise.all([
+        qc.invalidateQueries({ queryKey: ['assistant', 'privacy'] }),
+        qc.invalidateQueries({ queryKey: ['assistant', 'wrapped'] }),
+      ]);
+      showToast('Pengaturan privasi UU PDP diperbarui');
+    },
+  });
+
+  const clearMemoryMutation = useMutation({
+    mutationFn: () => apiService.clearAssistantMemory(),
+    onSuccess: async () => {
+      await Promise.all([
+        qc.invalidateQueries({ queryKey: ['assistant', 'privacy'] }),
+        qc.invalidateQueries({ queryKey: ['insights', 'highlight'] }),
+      ]);
+      showToast('Memori & konteks asisten berhasil dibersihkan');
+    },
+  });
+
+  return {
+    privacySettings: privacyQuery.data,
+    isLoading: privacyQuery.isLoading,
+    isMutating: updateMutation.isPending || clearMemoryMutation.isPending,
+    updateConsent: updateMutation.mutate,
+    clearMemory: clearMemoryMutation.mutate,
+  };
 }

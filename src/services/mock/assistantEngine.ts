@@ -348,6 +348,16 @@ export function processAssistantChat(
 
   // --- F-2.2: Deteksi Kebocoran Pengeluaran (Spending Anomaly) ---
   if (highLevel === 'SPENDING_ANOMALY') {
+    if (!db.privacySettings.allowAnomalyAnalysis) {
+      return {
+        intentId,
+        intentType: 'GENERAL_HELP',
+        replyText:
+          'Analisis Anomali sedang dinonaktifkan di AI Privacy Vault (UU PDP). Aktifkan kembali izin "Analisis Anomali Pengeluaran" di Profil Sahabat jika kamu ingin memeriksa lonjakan kategori.',
+        payload: null,
+      };
+    }
+
     const currentExpenseTxs = db.transactions.filter(
       (tx) => tx.period === '2026-11' && tx.type === 'EXPENSE'
     );
@@ -393,9 +403,11 @@ export function processAssistantChat(
         : 0;
 
     const anomalyCodes = new Set(anomalies.map((a) => a.categoryCode));
-    const suggestedQuests = db.quests.filter(
-      (q) => anomalyCodes.has(q.categoryCode) || q.status === 'OFFERED'
-    );
+    const suggestedQuests = db.privacySettings.allowQuestPersonalization
+      ? db.quests.filter(
+          (q) => anomalyCodes.has(q.categoryCode) || q.status === 'OFFERED'
+        )
+      : [];
 
     return {
       intentId,

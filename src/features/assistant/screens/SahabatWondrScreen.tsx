@@ -18,8 +18,10 @@ import {
   CalendarClock,
   Mic,
   Play,
+  Receipt,
   RotateCcw,
   Send,
+  ShieldCheck,
   Sparkles,
   Trash2,
   Trophy,
@@ -31,6 +33,7 @@ import { BottomSheetModal, BrandedLoader } from '@/components';
 import { colors, radius, spacing, typography } from '@/theme';
 import { formatIDR } from '@/utils/formatters';
 import { AssistantIntentCards } from '../components/AssistantIntentCards';
+import { ReceiptSplitModal } from '../components/ReceiptSplitModal';
 import { useSahabatWondr, type ChatMessageItem } from '../hooks/useSahabatWondr';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'SahabatWondr'>;
@@ -77,6 +80,7 @@ export function SahabatWondrScreen({ navigation, route }: Props) {
 
   const [inputText, setInputText] = useState('');
   const [voiceModalVisible, setVoiceModalVisible] = useState(false);
+  const [receiptModalVisible, setReceiptModalVisible] = useState(false);
 
   const initialPrompt = route.params?.initialPrompt;
   useEffect(() => {
@@ -253,13 +257,19 @@ export function SahabatWondrScreen({ navigation, route }: Props) {
           <ArrowLeft size={22} color={colors.textPrimary} />
         </Pressable>
 
-        <View style={styles.headerCenter}>
+        <Pressable
+          onPress={() => navigation.navigate('PrivacyVault')}
+          style={styles.headerCenter}
+        >
           <View style={styles.titleRow}>
             <Sparkles size={16} color={colors.brandOrangeDark} />
             <Text style={styles.headerTitle}>Sahabat Wondr</Text>
           </View>
-          <Text style={styles.headerSub}>Asisten Finansial AI · HITL Aman</Text>
-        </View>
+          <View style={styles.titleRow}>
+            <ShieldCheck size={12} color={colors.brandTealPressed} />
+            <Text style={styles.headerSub}>HITL Aman · Kontrol UU PDP</Text>
+          </View>
+        </Pressable>
 
         <View style={styles.headerRight}>
           <Pressable
@@ -409,6 +419,14 @@ export function SahabatWondrScreen({ navigation, route }: Props) {
             <Mic size={20} color={colors.textPrimary} />
           </Pressable>
 
+          <Pressable
+            onPress={() => setReceiptModalVisible(true)}
+            style={({ pressed }) => [styles.micBtn, pressed && styles.pressed]}
+            accessibilityLabel="Scan struk split bill"
+          >
+            <Receipt size={19} color={colors.brandOrangeDark} />
+          </Pressable>
+
           <TextInput
             value={inputText}
             onChangeText={setInputText}
@@ -467,6 +485,13 @@ export function SahabatWondrScreen({ navigation, route }: Props) {
           ))}
         </View>
       </BottomSheetModal>
+
+      <ReceiptSplitModal
+        visible={receiptModalVisible}
+        onClose={() => setReceiptModalVisible(false)}
+        onCreateSplitBill={(payload) => createSplitBill(payload)}
+        isBusy={isMutatingAction}
+      />
 
       <BrandedLoader visible={isMutatingAction} variant="overlay" />
     </SafeAreaView>

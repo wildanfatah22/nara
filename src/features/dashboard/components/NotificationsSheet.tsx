@@ -10,7 +10,7 @@ import {
   X,
 } from 'lucide-react-native';
 import { BottomSheetModal } from '@/components';
-import { useSahabatWondr } from '@/features/assistant/hooks/useSahabatWondr';
+import { usePrivacyVault, useSahabatWondr } from '@/features/assistant/hooks/useSahabatWondr';
 import { colors, radius, spacing, typography } from '@/theme';
 import { formatIDR } from '@/utils/formatters';
 
@@ -30,6 +30,9 @@ export function NotificationsSheet({
   onOpenWrapped,
 }: NotificationsSheetProps) {
   const { schedules, rewardsWallet } = useSahabatWondr();
+  const { privacySettings } = usePrivacyVault();
+  const allowWrapped = privacySettings?.allowWrappedAnalytics !== false;
+  const allowAnomaly = privacySettings?.allowAnomalyAnalysis !== false;
 
   const activeOrOfferedQuests =
     rewardsWallet?.quests.filter(
@@ -59,48 +62,52 @@ export function NotificationsSheet({
         showsVerticalScrollIndicator={false}
       >
         {/* wondr Wrapped Notification */}
-        <Pressable
-          onPress={() => {
-            onClose();
-            onOpenWrapped();
-          }}
-          style={({ pressed }) => [styles.itemCard, pressed && styles.pressed]}
-        >
-          <View style={[styles.iconBadge, styles.iconLime]}>
-            <Sparkles size={18} color={colors.textPrimary} />
-          </View>
-          <View style={styles.itemBody}>
-            <Text style={styles.itemTitle}>
-              wondr Wrapped · November 2026 Siap!
-            </Text>
-            <Text style={styles.itemSub}>
-              Intip kategori terfavorit, jam aktif & kartu RPG pribadimu. Ketuk untuk lihat.
-            </Text>
-          </View>
-          <ChevronRight size={18} color={colors.textSecondary} />
-        </Pressable>
+        {allowWrapped ? (
+          <Pressable
+            onPress={() => {
+              onClose();
+              onOpenWrapped();
+            }}
+            style={({ pressed }) => [styles.itemCard, pressed && styles.pressed]}
+          >
+            <View style={[styles.iconBadge, styles.iconLime]}>
+              <Sparkles size={18} color={colors.textPrimary} />
+            </View>
+            <View style={styles.itemBody}>
+              <Text style={styles.itemTitle}>
+                wondr Wrapped · November 2026 Siap!
+              </Text>
+              <Text style={styles.itemSub}>
+                Intip kategori terfavorit, jam aktif & kartu RPG pribadimu. Ketuk untuk lihat.
+              </Text>
+            </View>
+            <ChevronRight size={18} color={colors.textSecondary} />
+          </Pressable>
+        ) : null}
 
         {/* Proactive Spending Anomaly Notification */}
-        <Pressable
-          onPress={() => {
-            onClose();
-            onAskSahabat('Kenapa pengeluaran bulan ini bengkak?');
-          }}
-          style={({ pressed }) => [styles.itemCard, pressed && styles.pressed]}
-        >
-          <View style={[styles.iconBadge, styles.iconDanger]}>
-            <AlertTriangle size={18} color={colors.expenseCoral} />
-          </View>
-          <View style={styles.itemBody}>
-            <Text style={styles.itemTitle}>
-              Peringatan Pengeluaran Makanan & Minuman
-            </Text>
-            <Text style={styles.itemSub}>
-              Bulan ini naik signifikan dibanding baseline. Tap untuk analisis Sahabat Wondr.
-            </Text>
-          </View>
-          <ChevronRight size={18} color={colors.textSecondary} />
-        </Pressable>
+        {allowAnomaly ? (
+          <Pressable
+            onPress={() => {
+              onClose();
+              onAskSahabat('Kenapa pengeluaran bulan ini bengkak?');
+            }}
+            style={({ pressed }) => [styles.itemCard, pressed && styles.pressed]}
+          >
+            <View style={[styles.iconBadge, styles.iconDanger]}>
+              <AlertTriangle size={18} color={colors.expenseCoral} />
+            </View>
+            <View style={styles.itemBody}>
+              <Text style={styles.itemTitle}>
+                Peringatan Pengeluaran Makanan & Minuman
+              </Text>
+              <Text style={styles.itemSub}>
+                Bulan ini naik signifikan dibanding baseline. Tap untuk analisis Sahabat Wondr.
+              </Text>
+            </View>
+            <ChevronRight size={18} color={colors.textSecondary} />
+          </Pressable>
+        ) : null}
 
         {/* Pending Recurring Schedules */}
         {schedules.map((sched) => (

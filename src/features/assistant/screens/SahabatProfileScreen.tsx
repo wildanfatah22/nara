@@ -344,6 +344,12 @@ export function SahabatProfileScreen({ navigation }: Props) {
             />
 
             <PrimaryButton
+              label="AI Privacy Vault (Kontrol UU PDP)"
+              variant="secondary"
+              onPress={() => navigation.navigate('PrivacyVault')}
+            />
+
+            <PrimaryButton
               label="Cari Quest Baru di Sahabat Wondr"
               variant="secondary"
               onPress={() =>

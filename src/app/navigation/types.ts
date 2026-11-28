@@ -45,6 +45,7 @@ export type RootStackParamList = {
   PensionDetail: undefined;
   SahabatWondr: { initialPrompt?: string } | undefined;
   SahabatProfile: undefined;
+  PrivacyVault: undefined;
   RewardsWallet: undefined;
   WondrWrapped: undefined;
   QrisScanner: undefined;

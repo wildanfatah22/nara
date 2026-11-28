@@ -2,6 +2,8 @@ import {
   ApiClientError,
   type AssistantChatRequest,
   type AssistantChatResponse,
+  type AssistantPrivacySettings,
+  type AssistantPrivacyUpdateRequest,
   type AssistantTopupBillExecuteRequest,
   type AuthSessionData,
   type BankItem,
@@ -23,6 +25,7 @@ import {
   type QrisPaymentExecuteRequest,
   type QuestItem,
   type RecapSettingsData,
+  type ReceiptScanResponse,
   type RecipientsListData,
   type RecurringScheduleCreateRequest,
   type RecurringScheduleItem,
@@ -145,6 +148,9 @@ export class MockApiService implements WondrApiService {
           if (persisted.splitBills) this.db.splitBills = persisted.splitBills;
           if (persisted.rpgProfile?.pinnedBadgeIds && persisted.rpgProfile.financialClass) {
             this.db.rpgProfile = persisted.rpgProfile;
+          }
+          if (persisted.privacySettings?.consentVersion) {
+            this.db.privacySettings = persisted.privacySettings;
           }
           if (persisted.quests) this.db.quests = persisted.quests;
           if (
@@ -1078,6 +1084,14 @@ export class MockApiService implements WondrApiService {
     await this.ensureHydrated();
     await delay(260);
 
+    if (!this.db.privacySettings.allowWrappedAnalytics) {
+      throw new ApiClientError(
+        'Akses wondr Wrapped dinonaktifkan di AI Privacy Vault.',
+        403,
+        'FORBIDDEN'
+      );
+    }
+
     const periodTx = this.db.transactions.filter(
       (tx) => tx.period === period && tx.status === 'SUCCESS'
     );
@@ -1255,6 +1269,92 @@ export class MockApiService implements WondrApiService {
       },
       personalityTagline: `${this.db.rpgProfile.financialClass.title} · Kebiasaan sehatmu makin konsisten bulan ini!`,
     };
+  }
+
+  async scanReceiptForSplitBill(sampleId?: string): Promise<ReceiptScanResponse> {
+    await this.ensureHydrated();
+    await delay(320);
+    const matched = sampleId
+      ? this.db.receiptSamples.find((r) => r.scanId === sampleId)
+      : undefined;
+    return clone(matched ?? this.db.receiptSamples[0]);
+  }
+
+  async getAssistantPrivacySettings(): Promise<AssistantPrivacySettings> {
+    await this.ensureHydrated();
+    await delay(140);
+    return clone(this.db.privacySettings);
+  }
+
+  async updateAssistantPrivacySettings(
+    payload: AssistantPrivacyUpdateRequest
+  ): Promise<AssistantPrivacySettings> {
+    await this.ensureHydrated();
+    await delay(180);
+
+    const changes: string[] = [];
+    if (
+      typeof payload.allowAnomalyAnalysis === 'boolean' &&
+      payload.allowAnomalyAnalysis !== this.db.privacySettings.allowAnomalyAnalysis
+    ) {
+      this.db.privacySettings.allowAnomalyAnalysis = payload.allowAnomalyAnalysis;
+      changes.push(
+        `Analisis Anomali ${payload.allowAnomalyAnalysis ? 'diaktifkan' : 'dinonaktifkan'}`
+      );
+    }
+    if (
+      typeof payload.allowWrappedAnalytics === 'boolean' &&
+      payload.allowWrappedAnalytics !== this.db.privacySettings.allowWrappedAnalytics
+    ) {
+      this.db.privacySettings.allowWrappedAnalytics = payload.allowWrappedAnalytics;
+      changes.push(
+        `wondr Wrapped ${payload.allowWrappedAnalytics ? 'diaktifkan' : 'dinonaktifkan'}`
+      );
+    }
+    if (
+      typeof payload.allowQuestPersonalization === 'boolean' &&
+      payload.allowQuestPersonalization !==
+        this.db.privacySettings.allowQuestPersonalization
+    ) {
+      this.db.privacySettings.allowQuestPersonalization =
+        payload.allowQuestPersonalization;
+      changes.push(
+        `Personalisasi Quest ${payload.allowQuestPersonalization ? 'diaktifkan' : 'dinonaktifkan'}`
+      );
+    }
+
+    if (changes.length > 0) {
+      const ts = formatWIBTimestamp(new Date().toISOString());
+      this.db.privacySettings.lastConsentUpdatedAt = ts;
+      this.db.privacySettings.auditTrail.unshift({
+        id: `aud_${Date.now()}`,
+        timestampLabel: ts,
+        actionLabel: changes.join(' · '),
+      });
+      this.db.privacySettings.auditTrail =
+        this.db.privacySettings.auditTrail.slice(0, 12);
+    }
+
+    this.persist();
+    return clone(this.db.privacySettings);
+  }
+
+  async clearAssistantMemory(): Promise<AssistantPrivacySettings> {
+    await this.ensureHydrated();
+    await delay(220);
+
+    const ts = formatWIBTimestamp(new Date().toISOString());
+    this.db.insightHighlight.userFeedback = null;
+    this.db.privacySettings.lastConsentUpdatedAt = ts;
+    this.db.privacySettings.auditTrail.unshift({
+      id: `aud_${Date.now()}`,
+      timestampLabel: ts,
+      actionLabel: 'Memori konteks chat & preferensi asisten dibersihkan',
+    });
+    this.db.privacySettings.auditTrail =
+      this.db.privacySettings.auditTrail.slice(0, 12);
+    this.persist();
+    return clone(this.db.privacySettings);
   }
 
   async executeQrisPayment(

@@ -276,4 +276,49 @@ describe('MockApiService & assistantEngine integration', () => {
       wrappedBefore.totalTransactionsCount + 1
     );
   });
+
+  it('scans itemized receipt for Split Bill and enforces AI Privacy Vault (UU PDP) consents', async () => {
+    const scanned = await service.scanReceiptForSplitBill('rcpt_menteng_01');
+    assert.equal(scanned.merchantName, 'RESTO MENTENG RAYA');
+    assert.equal(scanned.items.length, 4);
+
+    const splitRecord = await service.createSplitBill({
+      intentId: 'intent_ocr_test',
+      merchantName: scanned.merchantName,
+      totalAmount: scanned.grandTotal,
+      participants: [
+        { id: 'self', name: 'Nara (Kamu)', initials: 'NP', isSelf: true, shareAmount: 141000 },
+        { id: 'rcp_02', name: 'SITI RAHMAWATI', initials: 'SR', isSelf: false, shareAmount: 200000 },
+      ],
+    });
+    assert.equal(splitRecord.totalAmount, scanned.grandTotal);
+
+    const privacyDefault = await service.getAssistantPrivacySettings();
+    assert.equal(privacyDefault.allowAnomalyAnalysis, true);
+    assert.equal(privacyDefault.allowWrappedAnalytics, true);
+
+    const updatedPrivacy = await service.updateAssistantPrivacySettings({
+      allowAnomalyAnalysis: false,
+      allowWrappedAnalytics: false,
+    });
+    assert.equal(updatedPrivacy.allowAnomalyAnalysis, false);
+    assert.equal(updatedPrivacy.allowWrappedAnalytics, false);
+    assert.ok(updatedPrivacy.auditTrail.length >= 2);
+
+    const blockedAnomaly = await service.sendAssistantMessage({
+      sessionId: 'ses_privacy',
+      message: 'Kenapa pengeluaran bulan ini bengkak?',
+    });
+    assert.equal(blockedAnomaly.intentType, 'GENERAL_HELP');
+
+    await assert.rejects(
+      () => service.getWondrWrapped('2026-11'),
+      (err) => err instanceof ApiClientError && err.status === 403 && err.code === 'FORBIDDEN'
+    );
+
+    const cleared = await service.clearAssistantMemory();
+    assert.ok(
+      cleared.auditTrail.some((entry) => entry.actionLabel.includes('dibersihkan'))
+    );
+  });
 });

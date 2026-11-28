@@ -513,6 +513,45 @@ export interface WondrWrappedData {
   personalityTagline: string;
 }
 
+export interface ReceiptLineItem {
+  id: string;
+  name: string;
+  quantity: number;
+  unitPrice: number;
+  totalPrice: number;
+}
+
+export interface ReceiptScanResponse {
+  scanId: string;
+  merchantName: string;
+  dateLabel: string;
+  taxAndServiceFee: number;
+  subtotal: number;
+  grandTotal: number;
+  items: ReceiptLineItem[];
+}
+
+export interface PrivacyAuditEntry {
+  id: string;
+  timestampLabel: string;
+  actionLabel: string;
+}
+
+export interface AssistantPrivacySettings {
+  allowAnomalyAnalysis: boolean;
+  allowWrappedAnalytics: boolean;
+  allowQuestPersonalization: boolean;
+  lastConsentUpdatedAt: string;
+  consentVersion: string;
+  auditTrail: PrivacyAuditEntry[];
+}
+
+export interface AssistantPrivacyUpdateRequest {
+  allowAnomalyAnalysis?: boolean;
+  allowWrappedAnalytics?: boolean;
+  allowQuestPersonalization?: boolean;
+}
+
 export interface AssistantSpendingAnomalyPayload {
   kind: 'SPENDING_ANOMALY';
   periodLabel: string;
@@ -809,6 +848,12 @@ export interface WondrApiService {
   redeemVoucher(voucherId: string): Promise<VoucherItem>;
   updatePinnedBadges(pinnedBadgeIds: string[]): Promise<RewardsWalletData>;
   getWondrWrapped(period?: string): Promise<WondrWrappedData>;
+  scanReceiptForSplitBill(sampleId?: string): Promise<ReceiptScanResponse>;
+  getAssistantPrivacySettings(): Promise<AssistantPrivacySettings>;
+  updateAssistantPrivacySettings(
+    payload: AssistantPrivacyUpdateRequest
+  ): Promise<AssistantPrivacySettings>;
+  clearAssistantMemory(): Promise<AssistantPrivacySettings>;
   executeQrisPayment(
     payload: QrisPaymentExecuteRequest,
     idempotencyKey: string

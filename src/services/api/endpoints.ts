@@ -4,6 +4,8 @@ import type {
   ApiResponse,
   AssistantChatRequest,
   AssistantChatResponse,
+  AssistantPrivacySettings,
+  AssistantPrivacyUpdateRequest,
   AssistantTopupBillExecuteRequest,
   AuthSessionData,
   BankItem,
@@ -24,6 +26,7 @@ import type {
   QrisPaymentExecuteRequest,
   QuestItem,
   RecapSettingsData,
+  ReceiptScanResponse,
   RecipientsListData,
   RecurringScheduleCreateRequest,
   RecurringScheduleItem,
@@ -212,6 +215,34 @@ export const realApiService: WondrApiService = {
       httpClient.get<ApiResponse<WondrWrappedData>>('/assistant/wrapped', {
         params: period ? { period } : undefined,
       })
+    ),
+
+  scanReceiptForSplitBill: (sampleId?: string) =>
+    unwrap(
+      httpClient.post<ApiResponse<ReceiptScanResponse>>(
+        '/assistant/split-bill/scan-receipt',
+        { sampleId }
+      )
+    ),
+
+  getAssistantPrivacySettings: () =>
+    unwrap(
+      httpClient.get<ApiResponse<AssistantPrivacySettings>>('/assistant/privacy')
+    ),
+
+  updateAssistantPrivacySettings: (payload: AssistantPrivacyUpdateRequest) =>
+    unwrap(
+      httpClient.put<ApiResponse<AssistantPrivacySettings>>(
+        '/assistant/privacy',
+        payload
+      )
+    ),
+
+  clearAssistantMemory: () =>
+    unwrap(
+      httpClient.post<ApiResponse<AssistantPrivacySettings>>(
+        '/assistant/privacy/clear-memory'
+      )
     ),
 
   getGrowthOverview: () =>
