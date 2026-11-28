@@ -25,15 +25,15 @@ import {
   Sparkles,
   Trash2,
   Trophy,
-  X,
 } from 'lucide-react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { RootStackParamList, TransferDraft } from '@/app/navigation/types';
-import { BottomSheetModal, BrandedLoader } from '@/components';
+import { BrandedLoader } from '@/components';
 import { colors, radius, spacing, typography } from '@/theme';
 import { formatIDR } from '@/utils/formatters';
 import { AssistantIntentCards } from '../components/AssistantIntentCards';
 import { ReceiptSplitModal } from '../components/ReceiptSplitModal';
+import { VoiceRecorderModal } from '../components/VoiceRecorderModal';
 import { useSahabatWondr, type ChatMessageItem } from '../hooks/useSahabatWondr';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'SahabatWondr'>;
@@ -51,13 +51,6 @@ const QUICK_PROMPTS = [
   'Transfer ke Siti 11jt',
 ] as const;
 
-const VOICE_SIMULATION_SAMPLES = [
-  'Transfer ke Siti dua ratus ribu',
-  'Isi GoPay nomor biasa 100 ribu',
-  'Bulan ini aku habis berapa buat makan?',
-  'Bayar listrik bulan ini',
-] as const;
-
 export function SahabatWondrScreen({ navigation, route }: Props) {
   const insets = useSafeAreaInsets();
   const listRef = useRef<FlatList<ChatMessageItem>>(null);
@@ -69,6 +62,7 @@ export function SahabatWondrScreen({ navigation, route }: Props) {
     isThinking,
     isMutatingAction,
     sendMessage,
+    sendVoiceMessage,
     resetChat,
     createSplitBill,
     createRecurring,
@@ -112,6 +106,15 @@ export function SahabatWondrScreen({ navigation, route }: Props) {
 
         <View style={[styles.bubbleWrap, isUser ? styles.userWrap : styles.botWrap]}>
           <View style={[styles.bubble, isUser ? styles.userBubble : styles.botBubble]}>
+            {isUser && item.isVoice ? (
+              <View style={styles.voiceTagRow}>
+                <Mic size={12} color={colors.brandLime} />
+                <Text style={styles.voiceTagText}>
+                  Pesan Suara
+                  {item.voiceDurationSec ? ` · ${item.voiceDurationSec} dtk` : ''}
+                </Text>
+              </View>
+            ) : null}
             <Text style={[styles.bubbleText, isUser && styles.userBubbleText]}>
               {item.text}
             </Text>
@@ -452,39 +455,11 @@ export function SahabatWondrScreen({ navigation, route }: Props) {
         </View>
       </KeyboardAvoidingView>
 
-      {/* Voice Simulation / Placeholder Modal (Option 1 for Expo Go) */}
-      <BottomSheetModal
+      <VoiceRecorderModal
         visible={voiceModalVisible}
         onClose={() => setVoiceModalVisible(false)}
-        sheetStyle={styles.sheet}
-      >
-        <View style={styles.sheetHeader}>
-          <Text style={styles.sheetTitle}>Input Suara (Simulasi Expo Go)</Text>
-          <Pressable onPress={() => setVoiceModalVisible(false)} hitSlop={8}>
-            <X size={22} color={colors.textPrimary} />
-          </Pressable>
-        </View>
-        <Text style={styles.sheetDesc}>
-          Speech-to-Text langsung di perangkat memerlukan Development Build. Pilih contoh
-          perintah suara di bawah untuk langsung menguji respons asisten:
-        </Text>
-
-        <View style={styles.voiceList}>
-          {VOICE_SIMULATION_SAMPLES.map((sample) => (
-            <Pressable
-              key={sample}
-              onPress={() => {
-                setVoiceModalVisible(false);
-                sendMessage(sample);
-              }}
-              style={({ pressed }) => [styles.voiceOption, pressed && styles.pressed]}
-            >
-              <Mic size={16} color={colors.brandOrangeDark} />
-              <Text style={styles.voiceOptionText}>&ldquo;{sample}&rdquo;</Text>
-            </Pressable>
-          ))}
-        </View>
-      </BottomSheetModal>
+        onSubmitVoice={(result) => sendVoiceMessage(result)}
+      />
 
       <ReceiptSplitModal
         visible={receiptModalVisible}
@@ -604,6 +579,17 @@ const styles = StyleSheet.create({
   userBubbleText: {
     color: colors.bgPrimary,
   },
+  voiceTagRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    marginBottom: 4,
+  },
+  voiceTagText: {
+    ...typography.micro,
+    color: colors.brandLime,
+    fontWeight: '700',
+  },
   thinkingRow: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -674,39 +660,6 @@ const styles = StyleSheet.create({
   },
   sendBtnDisabled: {
     backgroundColor: colors.surfaceMuted,
-  },
-  sheet: {
-    paddingTop: spacing.xl,
-    gap: spacing.md,
-  },
-  sheetHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-  },
-  sheetTitle: {
-    ...typography.h3,
-    color: colors.textPrimary,
-  },
-  sheetDesc: {
-    ...typography.caption,
-    color: colors.textSecondary,
-    lineHeight: 18,
-  },
-  voiceList: {
-    gap: spacing.sm,
-  },
-  voiceOption: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.sm,
-    backgroundColor: colors.bgSecondary,
-    borderRadius: radius.md,
-    padding: spacing.md,
-  },
-  voiceOptionText: {
-    ...typography.bodyBold,
-    color: colors.textPrimary,
   },
   pressed: {
     opacity: 0.72,

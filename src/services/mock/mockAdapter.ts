@@ -5,6 +5,8 @@ import {
   type AssistantPrivacySettings,
   type AssistantPrivacyUpdateRequest,
   type AssistantTopupBillExecuteRequest,
+  type AssistantVoiceRequest,
+  type AssistantVoiceResponse,
   type AuthSessionData,
   type BankItem,
   type BiometricLoginRequest,
@@ -799,6 +801,24 @@ export class MockApiService implements WondrApiService {
     await this.ensureHydrated();
     await delay(380);
     return clone(processAssistantChat(this.db, payload));
+  }
+
+  async sendAssistantVoice(
+    payload: AssistantVoiceRequest
+  ): Promise<AssistantVoiceResponse> {
+    await this.ensureHydrated();
+    await delay(460);
+    const transcript =
+      payload.simulatedTranscript?.trim() || 'Transfer ke Siti dua ratus ribu';
+    const assistant = processAssistantChat(this.db, {
+      sessionId: payload.sessionId,
+      message: transcript,
+      preferredSourceAccountId: payload.preferredSourceAccountId,
+    });
+    return {
+      transcript,
+      assistant: clone(assistant),
+    };
   }
 
   async executeAssistantTopupBill(

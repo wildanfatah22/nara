@@ -7,6 +7,7 @@ import type {
   AssistantChatResponse,
   AssistantPrivacyUpdateRequest,
   AssistantTransferPayload,
+  AssistantVoiceRequest,
   RecurringScheduleCreateRequest,
   SplitBillCreateRequest,
 } from '@/services/api/types';
@@ -17,6 +18,8 @@ export interface ChatMessageItem {
   id: string;
   sender: 'USER' | 'ASSISTANT';
   text: string;
+  isVoice?: boolean;
+  voiceDurationSec?: number;
   response?: AssistantChatResponse;
 }
 
@@ -79,6 +82,10 @@ export function useSahabatWondr() {
     mutationFn: (payload: AssistantChatRequest) => apiService.sendAssistantMessage(payload),
   });
 
+  const voiceMutation = useMutation({
+    mutationFn: (payload: AssistantVoiceRequest) => apiService.sendAssistantVoice(payload),
+  });
+
   const splitBillMutation = useMutation({
     mutationFn: (payload: SplitBillCreateRequest) => apiService.createSplitBill(payload),
     onSuccess: async (record) => {
@@ -126,7 +133,7 @@ export function useSahabatWondr() {
       }
     ) => {
       const trimmed = text.trim();
-      if (!trimmed || chatMutation.isPending) return;
+      if (!trimmed || chatMutation.isPending || voiceMutation.isPending) return;
 
       const userMsg: ChatMessageItem = {
         id: `usr_${Date.now()}`,
@@ -165,7 +172,73 @@ export function useSahabatWondr() {
         }
       );
     },
-    [chatMutation, sessionId]
+    [chatMutation, sessionId, voiceMutation.isPending]
+  );
+
+  const sendVoiceMessage = useCallback(
+    (params: {
+      audioUri: string;
+      durationSec?: number;
+      preferredSourceAccountId?: string;
+      simulatedTranscript?: string;
+    }) => {
+      if (chatMutation.isPending || voiceMutation.isPending) return;
+
+      const tempUserId = `usr_voice_${Date.now()}`;
+      const optimisticUserMsg: ChatMessageItem = {
+        id: tempUserId,
+        sender: 'USER',
+        text: params.simulatedTranscript?.trim() || 'Mengenali ucapan...',
+        isVoice: true,
+        voiceDurationSec: params.durationSec,
+      };
+      setMessages((prev) => [...prev, optimisticUserMsg]);
+
+      voiceMutation.mutate(
+        {
+          sessionId,
+          audioUri: params.audioUri,
+          durationSec: params.durationSec,
+          preferredSourceAccountId: params.preferredSourceAccountId,
+          simulatedTranscript: params.simulatedTranscript,
+        },
+        {
+          onSuccess: ({ transcript, assistant }) => {
+            setMessages((prev) => [
+              ...prev.map((msg) =>
+                msg.id === tempUserId ? { ...msg, text: transcript } : msg
+              ),
+              {
+                id: assistant.intentId,
+                sender: 'ASSISTANT',
+                text: assistant.replyText,
+                response: assistant,
+              },
+            ]);
+          },
+          onError: () => {
+            setMessages((prev) => [
+              ...prev.map((msg) =>
+                msg.id === tempUserId
+                  ? {
+                      ...msg,
+                      text:
+                        params.simulatedTranscript?.trim() ||
+                        'Perintah suara tidak dapat diproses',
+                    }
+                  : msg
+              ),
+              {
+                id: `err_${Date.now()}`,
+                sender: 'ASSISTANT',
+                text: 'Maaf, audio perintah suara gagal diproses. Coba rekam ulang beberapa saat lagi.',
+              },
+            ]);
+          },
+        }
+      );
+    },
+    [chatMutation.isPending, sessionId, voiceMutation]
   );
 
   const resetChat = useCallback(() => {
@@ -177,7 +250,7 @@ export function useSahabatWondr() {
     schedules: schedulesQuery.data ?? [],
     rewardsWallet: rewardsQuery.data,
     isRewardsLoading: rewardsQuery.isLoading,
-    isThinking: chatMutation.isPending,
+    isThinking: chatMutation.isPending || voiceMutation.isPending,
     isMutatingAction:
       splitBillMutation.isPending ||
       createRecurringMutation.isPending ||
@@ -187,6 +260,7 @@ export function useSahabatWondr() {
       redeemVoucherMutation.isPending ||
       updatePinnedBadgesMutation.isPending,
     sendMessage,
+    sendVoiceMessage,
     resetChat,
     createSplitBill: splitBillMutation.mutate,
     createRecurring: createRecurringMutation.mutate,

@@ -321,4 +321,28 @@ describe('MockApiService & assistantEngine integration', () => {
       cleared.auditTrail.some((entry) => entry.actionLabel.includes('dibersihkan'))
     );
   });
+
+  it('processes voice recordings via POST /assistant/voice contract and returns transcript + intent', async () => {
+    const transferVoice = await service.sendAssistantVoice({
+      sessionId: 'ses_voice_1',
+      audioUri: 'file:///mock/voice-transfer.m4a',
+      durationSec: 4,
+      simulatedTranscript: 'Transfer ke Siti dua ratus ribu',
+    });
+    assert.equal(transferVoice.transcript, 'Transfer ke Siti dua ratus ribu');
+    assert.equal(transferVoice.assistant.intentType, 'TRANSFER_INTENT');
+    assert.equal(transferVoice.assistant.payload?.kind, 'TRANSFER_INTENT');
+    assert.equal(transferVoice.assistant.payload?.amount, 200000);
+
+    const topupVoice = await service.sendAssistantVoice({
+      sessionId: 'ses_voice_2',
+      audioUri: 'file:///mock/voice-topup.m4a',
+      durationSec: 3,
+      simulatedTranscript: 'Isi GoPay nomor biasa 100 ribu',
+    });
+    assert.equal(topupVoice.transcript, 'Isi GoPay nomor biasa 100 ribu');
+    assert.equal(topupVoice.assistant.intentType, 'TOPUP_BILL_INTENT');
+    assert.equal(topupVoice.assistant.payload?.kind, 'TOPUP_BILL_INTENT');
+    assert.equal(topupVoice.assistant.payload?.amount, 100000);
+  });
 });

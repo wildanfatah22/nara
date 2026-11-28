@@ -2,34 +2,48 @@
  * Pure deterministic parser for informal Indonesian financial commands (Sahabat Wondr MVP).
  */
 
-const WORD_NUMBERS: Record<string, number> = {
-  seratus: 100,
-  duaratus: 200,
-  tigaratus: 300,
-  empatratus: 400,
-  limaratus: 500,
-  sejuta: 1_000_000,
-  setengahjuta: 500_000,
+const SPOKEN_DIGIT_MULTIPLIER: Record<string, number> = {
+  dua: 2,
+  tiga: 3,
+  empat: 4,
+  lima: 5,
+  enam: 6,
+  tujuh: 7,
+  delapan: 8,
+  sembilan: 9,
 };
+
+const SPOKEN_AMOUNT_PHRASE_REGEX =
+  /\b(?:setengah\s+juta|sejuta|seratus\s+ribu|(?:dua|tiga|empat|lima|enam|tujuh|delapan|sembilan)\s+(?:ratus\s+ribu|puluh\s+ribu|juta))\b/gi;
 
 /**
  * Extracts IDR nominal from informal Indonesian phrases:
- * e.g. "500rb", "500k", "500 ribu", "1,5 juta", "setengah juta", "Rp 250.000".
+ * e.g. "500rb", "500k", "500 ribu", "dua ratus ribu", "1,5 juta", "setengah juta", "Rp 250.000".
  */
 export function parseIndonesianAmount(text: string): number | null {
   const normalized = text.toLowerCase().trim();
 
   if (/\bsetengah\s+juta\b/.test(normalized)) {
-    return WORD_NUMBERS.setengahjuta;
+    return 500_000;
   }
   if (/\bsejuta\b/.test(normalized)) {
-    return WORD_NUMBERS.sejuta;
+    return 1_000_000;
   }
   if (/\bseratus\s+ribu\b/.test(normalized)) {
     return 100_000;
   }
-  if (/\blima\s+ratus\s+ribu\b/.test(normalized)) {
-    return 500_000;
+
+  const spokenMatch = normalized.match(
+    /\b(dua|tiga|empat|lima|enam|tujuh|delapan|sembilan)\s+(ratus\s+ribu|puluh\s+ribu|juta)\b/
+  );
+  if (spokenMatch) {
+    const multiplier = SPOKEN_DIGIT_MULTIPLIER[spokenMatch[1]];
+    const unit = spokenMatch[2].replace(/\s+/g, ' ');
+    if (multiplier) {
+      if (unit === 'juta') return multiplier * 1_000_000;
+      if (unit === 'ratus ribu') return multiplier * 100_000;
+      if (unit === 'puluh ribu') return multiplier * 10_000;
+    }
   }
 
   // Match number + unit: 500rb, 500k, 500 ribu, 1,5 juta, 2.5 jt
@@ -126,7 +140,7 @@ export function detectHighLevelIntent(message: string): ParsedHighLevelIntent {
 export function extractRecipientQuery(message: string): string | null {
   const cleaned = message
     .replace(/(?:rp\s*)?\d+(?:[.,]\d+)?\s*(?:rb|ribu|k|jt|juta)\b/gi, '')
-    .replace(/\b(setengah\s+juta|sejuta|seratus\s+ribu|lima\s+ratus\s+ribu)\b/gi, '')
+    .replace(SPOKEN_AMOUNT_PHRASE_REGEX, '')
     .replace(/(?:rp\s*)?(?:\d{1,3}(?:\.\d{3})+|\d{4,11})\b/gi, '')
     .replace(/\b(mau|tolong|coba|dong|ya|sebesar|senilai|nominal|rupiah)\b/gi, ' ')
     .trim();

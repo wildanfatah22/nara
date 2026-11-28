@@ -7,6 +7,8 @@ import type {
   AssistantPrivacySettings,
   AssistantPrivacyUpdateRequest,
   AssistantTopupBillExecuteRequest,
+  AssistantVoiceRequest,
+  AssistantVoiceResponse,
   AuthSessionData,
   BankItem,
   BiometricLoginRequest,
@@ -138,6 +140,29 @@ export const realApiService: WondrApiService = {
 
   sendAssistantMessage: (payload: AssistantChatRequest) =>
     unwrap(httpClient.post<ApiResponse<AssistantChatResponse>>('/assistant/chat', payload)),
+
+  sendAssistantVoice: (payload: AssistantVoiceRequest) => {
+    const formData = new FormData();
+    formData.append('sessionId', payload.sessionId);
+    formData.append('audio', {
+      uri: payload.audioUri,
+      name: 'voice-command.m4a',
+      type: 'audio/m4a',
+    } as unknown as Blob);
+    if (typeof payload.durationSec === 'number') {
+      formData.append('durationSec', String(payload.durationSec));
+    }
+    if (payload.preferredSourceAccountId) {
+      formData.append('preferredSourceAccountId', payload.preferredSourceAccountId);
+    }
+    return unwrap(
+      httpClient.post<ApiResponse<AssistantVoiceResponse>>('/assistant/voice', formData, {
+        headers: {
+          'Content-Type': 'multipart/form-data',
+        },
+      })
+    );
+  },
 
   executeAssistantTopupBill: (
     payload: AssistantTopupBillExecuteRequest,

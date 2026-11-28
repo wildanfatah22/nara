@@ -637,6 +637,19 @@ export interface AssistantTopupBillExecuteRequest {
   pin: string;
 }
 
+export interface AssistantVoiceRequest {
+  sessionId: string;
+  audioUri: string;
+  durationSec?: number;
+  preferredSourceAccountId?: string;
+  simulatedTranscript?: string;
+}
+
+export interface AssistantVoiceResponse {
+  transcript: string;
+  assistant: AssistantChatResponse;
+}
+
 // --- Growth ---
 
 export interface GrowthPortfolio {
@@ -830,6 +843,7 @@ export interface WondrApiService {
   ): Promise<TransferReceiptData>;
 
   sendAssistantMessage(payload: AssistantChatRequest): Promise<AssistantChatResponse>;
+  sendAssistantVoice(payload: AssistantVoiceRequest): Promise<AssistantVoiceResponse>;
   executeAssistantTopupBill(
     payload: AssistantTopupBillExecuteRequest,
     idempotencyKey: string
