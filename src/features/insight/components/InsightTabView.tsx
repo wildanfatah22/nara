@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { ChevronRight, Sparkles } from 'lucide-react-native';
-import { SkeletonShimmer } from '@/components';
+import { ChevronRight } from 'lucide-react-native';
+import { NaraMascot, SkeletonShimmer } from '@/components';
 import { useTransaksiData } from '@/features/transaksi/hooks/useTransaksiData';
 import type { FinancialRecapCategory, RecapType } from '@/services/api/types';
 import { useUiStore } from '@/store/uiStore';
@@ -46,7 +46,7 @@ export function InsightTabView({
           style={({ pressed }) => [styles.wrappedBanner, pressed && styles.pressed]}
         >
           <View style={styles.wrappedIcon}>
-            <Sparkles size={18} color={colors.textPrimary} />
+            <NaraMascot variant="head" size={34} backdrop="white" />
           </View>
           <View style={styles.wrappedTextWrap}>
             <Text style={styles.wrappedTitle}>wondr Wrapped · November 2026</Text>

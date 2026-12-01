@@ -1,7 +1,7 @@
 import React from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { Award, Bell, ChevronRight, LogOut, Receipt, Sparkles } from 'lucide-react-native';
-import { WondrLogo } from '@/components';
+import { Award, Bell, ChevronRight, LogOut, Receipt } from 'lucide-react-native';
+import { NaraMascot, WondrLogo } from '@/components';
 import { BadgeIcon } from '@/features/assistant/components/BadgeIcon';
 import { useSahabatWondr } from '@/features/assistant/hooks/useSahabatWondr';
 import { useAuthStore } from '@/store/authStore';
@@ -132,7 +132,7 @@ export function DashboardHeader({
       {!hasSeenProfileHint ? (
         <View style={styles.coachmarkCard}>
           <View style={styles.coachmarkLeft}>
-            <Sparkles size={15} color={colors.brandLime} />
+            <NaraMascot variant="head" size={26} backdrop="ivory" />
             <Text style={styles.coachmarkText}>
               Ketuk profil & 3 badge di atas untuk pajang badge RPG atau buka wondr Wrapped!
             </Text>

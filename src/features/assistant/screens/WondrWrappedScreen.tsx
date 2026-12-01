@@ -25,20 +25,20 @@ import {
   Play,
   Share2,
   ShieldCheck,
-  Sparkles,
   Store,
   Users,
   X,
 } from 'lucide-react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { RootStackParamList } from '@/app/navigation/types';
-import { PrimaryButton, SkeletonShimmer } from '@/components';
+import { NaraMascot, PrimaryButton, SkeletonShimmer } from '@/components';
 import type { WondrWrappedData } from '@/services/api/types';
 import { useAuthStore } from '@/store/authStore';
 import { useUiStore } from '@/store/uiStore';
 import { colors, radius, spacing, typography } from '@/theme';
 import { formatIDR, formatPercentage } from '@/utils/formatters';
 import { usePrivacyVault, useWondrWrapped } from '../hooks/useSahabatWondr';
+import { getNaraReactionForScreen } from '../utils/naraStateMapper';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'WondrWrapped'>;
 
@@ -262,13 +262,23 @@ export function WondrWrappedScreen({ navigation }: Props) {
 
   const renderSlideContent = (index: number, data: WondrWrappedData) => {
     const slidePalette = SLIDE_THEMES[index] ?? SLIDE_THEMES[0];
+    const introReaction = getNaraReactionForScreen('wrapped_banner');
+    const celebrateReaction = getNaraReactionForScreen('wrapped_celebrate');
 
     switch (index) {
       case 0:
         return (
           <View style={styles.slideCenter}>
+            <NaraMascot
+              variant="full"
+              mood={introReaction.mood}
+              pose={introReaction.pose}
+              size={104}
+              backdrop="ivory"
+              animated
+            />
             <View style={styles.eyebrowPillDark}>
-              <Sparkles size={14} color={colors.textPrimary} />
+              <NaraMascot variant="head" size={20} backdrop="ivory" />
               <Text style={styles.eyebrowDarkText}>
                 WONDR WRAPPED · {data.periodLabel.toUpperCase()}
               </Text>
@@ -448,7 +458,7 @@ export function WondrWrappedScreen({ navigation }: Props) {
                 <Text style={styles.glassStatLabel}>Badge Terbuka</Text>
               </View>
               <View style={styles.glassStatCard}>
-                <Sparkles size={20} color={colors.brandTeal} />
+                <NaraMascot variant="head" size={26} backdrop="ivory" />
                 <Text style={styles.glassStatNumSmall}>
                   {formatIDR(data.rpgSummary.totalVoucherSaved)}
                 </Text>
@@ -470,6 +480,14 @@ export function WondrWrappedScreen({ navigation }: Props) {
       default:
         return (
           <View style={styles.slideCenter}>
+            <NaraMascot
+              variant="full"
+              mood={celebrateReaction.mood}
+              pose={celebrateReaction.pose}
+              size={96}
+              backdrop="ivory"
+              animated
+            />
             <View style={styles.posterCard}>
               <View style={styles.posterTop}>
                 <Text style={styles.posterBrand}>wondr Wrapped</Text>

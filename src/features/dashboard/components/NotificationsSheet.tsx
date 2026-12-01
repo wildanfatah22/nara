@@ -5,11 +5,10 @@ import {
   Bell,
   CalendarClock,
   ChevronRight,
-  Sparkles,
   Trophy,
   X,
 } from 'lucide-react-native';
-import { BottomSheetModal } from '@/components';
+import { BottomSheetModal, NaraMascot } from '@/components';
 import { usePrivacyVault, useSahabatWondr } from '@/features/assistant/hooks/useSahabatWondr';
 import { colors, radius, spacing, typography } from '@/theme';
 import { formatIDR } from '@/utils/formatters';
@@ -71,7 +70,7 @@ export function NotificationsSheet({
             style={({ pressed }) => [styles.itemCard, pressed && styles.pressed]}
           >
             <View style={[styles.iconBadge, styles.iconLime]}>
-              <Sparkles size={18} color={colors.textPrimary} />
+              <NaraMascot variant="head" size={32} backdrop="ivory" />
             </View>
             <View style={styles.itemBody}>
               <Text style={styles.itemTitle}>

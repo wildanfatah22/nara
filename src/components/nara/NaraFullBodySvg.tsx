@@ -1,4 +1,12 @@
-import React, { useId } from 'react';
+import React, { useEffect, useId } from 'react';
+import Animated, {
+  Easing,
+  useAnimatedProps,
+  useSharedValue,
+  withRepeat,
+  withSequence,
+  withTiming,
+} from 'react-native-reanimated';
 import Svg, {
   Circle,
   Defs,
@@ -14,11 +22,14 @@ import { naraColors } from '@/theme';
 import { NaraHeadDefs, NaraHeadGroup } from './NaraHeadSvg';
 import type { NaraMood, NaraPose, NaraProp } from './naraTypes';
 
+const AnimatedG = Animated.createAnimatedComponent(G);
+
 interface NaraFullBodySvgProps {
   size: number;
   mood?: NaraMood;
   pose?: NaraPose;
   prop?: NaraProp;
+  animated?: boolean;
 }
 
 /**
@@ -30,6 +41,7 @@ export function NaraFullBodySvg({
   mood = 'happy',
   pose = 'standing',
   prop = 'none',
+  animated = false,
 }: NaraFullBodySvgProps) {
   const uid = useId().replace(/:/g, '');
   const crestGradId = `naraFullCrest_${uid}`;
@@ -52,17 +64,34 @@ export function NaraFullBodySvg({
   };
 
   const { left: leftWingRot, right: rightWingRot } = wingAngles[pose];
+  const waveOffset = useSharedValue(0);
 
-  const renderWing = (side: 'left' | 'right', rotation: number) => {
+  useEffect(() => {
+    if (!animated || pose !== 'waving') {
+      waveOffset.value = 0;
+      return;
+    }
+
+    waveOffset.value = withRepeat(
+      withSequence(
+        withTiming(-10, { duration: 480, easing: Easing.inOut(Easing.sin) }),
+        withTiming(10, { duration: 480, easing: Easing.inOut(Easing.sin) })
+      ),
+      -1,
+      false
+    );
+  }, [animated, pose, waveOffset]);
+
+  const rightWaveAnimatedProps = useAnimatedProps(() => ({
+    rotation: rightWingRot + waveOffset.value,
+  }));
+
+  const renderWingContent = (side: 'left' | 'right') => {
     const isLeft = side === 'left';
-    const shoulderX = isLeft ? 68 : 152;
-    const shoulderY = 128;
     const flip = isLeft ? 1 : -1;
 
     return (
-      <G
-        transform={`translate(${shoulderX}, ${shoulderY}) rotate(${rotation}) scale(${flip}, 1)`}
-      >
+      <G scaleX={flip}>
         {/* Main scalloped wing */}
         <Path
           d="M 4 -6 C -14 2, -25 28, -22 52 L -14 46 L -8 55 L 0 47 L 8 54 C 15 34, 15 10, 4 -6 Z"
@@ -88,6 +117,30 @@ export function NaraFullBodySvg({
         <Circle cx={-12} cy={31} r={1.8} fill={naraColors.ivory} />
         <Circle cx={-4} cy={33.5} r={2.2} fill={naraColors.ivory} />
         <Circle cx={4} cy={31} r={1.8} fill={naraColors.ivory} />
+      </G>
+    );
+  };
+
+  const renderWing = (side: 'left' | 'right', rotation: number) => {
+    const isLeft = side === 'left';
+    const shoulderX = isLeft ? 68 : 152;
+    const shoulderY = 128;
+
+    if (!isLeft && pose === 'waving' && animated) {
+      return (
+        <AnimatedG
+          x={shoulderX}
+          y={shoulderY}
+          animatedProps={rightWaveAnimatedProps}
+        >
+          {renderWingContent(side)}
+        </AnimatedG>
+      );
+    }
+
+    return (
+      <G transform={`translate(${shoulderX}, ${shoulderY}) rotate(${rotation})`}>
+        {renderWingContent(side)}
       </G>
     );
   };
@@ -327,6 +380,7 @@ export function NaraFullBodySvg({
           <NaraHeadGroup
             mood={mood}
             showAccents
+            animated={animated}
             crestGradId={crestGradId}
             headGradId={headGradId}
           />

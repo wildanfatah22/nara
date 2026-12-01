@@ -4,13 +4,14 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { ArrowLeft, Ticket } from 'lucide-react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { RootStackParamList } from '@/app/navigation/types';
-import { PrimaryButton, SegmentedPillTabs, SkeletonShimmer } from '@/components';
+import { NaraMascot, PrimaryButton, SegmentedPillTabs, SkeletonShimmer } from '@/components';
 import { useUiStore } from '@/store/uiStore';
-import { colors, radius, spacing, typography } from '@/theme';
+import { colors, naraColors, radius, spacing, typography } from '@/theme';
 import { formatIDR } from '@/utils/formatters';
 import { BadgeIcon } from '../components/BadgeIcon';
 import { QuestCard } from '../components/QuestCard';
 import { useSahabatWondr } from '../hooks/useSahabatWondr';
+import { getNaraReactionForScreen } from '../utils/naraStateMapper';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'RewardsWallet'>;
 
@@ -68,15 +69,36 @@ export function RewardsWalletScreen({ navigation }: Props) {
             <SkeletonShimmer height={160} borderRadius={radius.lg} />
           </View>
         ) : activeTab === 'QUESTS' ? (
-          rewardsWallet.quests.map((q) => (
-            <QuestCard
-              key={q.id}
-              quest={q}
-              isBusy={isMutatingAction}
-              onAccept={acceptQuest}
-              onClaim={claimQuestReward}
-            />
-          ))
+          <>
+            <View style={styles.naraQuestBanner}>
+              <NaraMascot
+                variant="full"
+                mood={getNaraReactionForScreen('rewards_celebrate').mood}
+                pose={getNaraReactionForScreen('rewards_celebrate').pose}
+                prop={getNaraReactionForScreen('rewards_celebrate').prop}
+                size={96}
+                backdrop="ivory"
+                animated
+              />
+              <View style={styles.naraQuestTextWrap}>
+                <Text style={styles.naraQuestTitle}>
+                  {getNaraReactionForScreen('rewards_celebrate').captionHint}
+                </Text>
+                <Text style={styles.naraQuestSub}>
+                  Selesaikan Misi Hemat &amp; Misi Harian untuk klaim Badge dan Voucher reward.
+                </Text>
+              </View>
+            </View>
+            {rewardsWallet.quests.map((q) => (
+              <QuestCard
+                key={q.id}
+                quest={q}
+                isBusy={isMutatingAction}
+                onAccept={acceptQuest}
+                onClaim={claimQuestReward}
+              />
+            ))}
+          </>
         ) : activeTab === 'BADGES' ? (
           <>
             <PrimaryButton
@@ -270,6 +292,29 @@ const styles = StyleSheet.create({
   },
   voucherBtn: {
     height: 42,
+  },
+  naraQuestBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
+    backgroundColor: colors.bgPrimary,
+    borderRadius: radius.lg,
+    borderWidth: 1,
+    borderColor: naraColors.ivorySand,
+    padding: spacing.md,
+  },
+  naraQuestTextWrap: {
+    flex: 1,
+    gap: 3,
+  },
+  naraQuestTitle: {
+    ...typography.bodyBold,
+    color: naraColors.navy,
+  },
+  naraQuestSub: {
+    ...typography.caption,
+    color: colors.textSecondary,
+    lineHeight: 18,
   },
   pressed: {
     opacity: 0.72,

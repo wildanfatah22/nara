@@ -5,14 +5,14 @@ import {
   ArrowLeft,
   Clock,
   ShieldCheck,
-  Sparkles,
   Trash2,
 } from 'lucide-react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { RootStackParamList } from '@/app/navigation/types';
-import { BottomSheetModal, PrimaryButton, SkeletonShimmer } from '@/components';
+import { BottomSheetModal, NaraMascot, PrimaryButton, SkeletonShimmer } from '@/components';
 import { colors, radius, spacing, typography } from '@/theme';
 import { usePrivacyVault } from '../hooks/useSahabatWondr';
+import { getNaraReactionForScreen } from '../utils/naraStateMapper';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'PrivacyVault'>;
 
@@ -26,6 +26,7 @@ export function PrivacyVaultScreen({ navigation }: Props) {
   } = usePrivacyVault();
 
   const [confirmClearVisible, setConfirmClearVisible] = useState(false);
+  const privacyReaction = getNaraReactionForScreen('privacy_vault');
 
   return (
     <SafeAreaView style={styles.safeArea}>
@@ -47,9 +48,14 @@ export function PrivacyVaultScreen({ navigation }: Props) {
         showsVerticalScrollIndicator={false}
       >
         <View style={styles.heroBanner}>
-          <View style={styles.shieldCircle}>
-            <ShieldCheck size={24} color={colors.brandTealPressed} />
-          </View>
+          <NaraMascot
+            variant="full"
+            mood={privacyReaction.mood}
+            pose={privacyReaction.pose}
+            prop={privacyReaction.prop}
+            size={96}
+            backdrop="ivory"
+          />
           <View style={styles.heroTextWrap}>
             <Text style={styles.heroTitle}>Kendali Penuh Data Finansialmu</Text>
             <Text style={styles.heroSub}>
@@ -151,7 +157,7 @@ export function PrivacyVaultScreen({ navigation }: Props) {
             {/* Consent Audit Log */}
             <View style={styles.sectionCard}>
               <View style={styles.auditHeader}>
-                <Sparkles size={16} color={colors.brandOrangeDark} />
+                <ShieldCheck size={16} color={colors.brandTealPressed} />
                 <Text style={styles.sectionTitle}>
                   Log Audit Persetujuan ({privacySettings.consentVersion})
                 </Text>
@@ -236,20 +242,13 @@ const styles = StyleSheet.create({
   },
   heroBanner: {
     flexDirection: 'row',
+    alignItems: 'center',
     gap: spacing.md,
-    padding: spacing.lg,
+    padding: spacing.md,
     borderRadius: radius.lg,
     backgroundColor: colors.infoMint,
     borderWidth: 1,
     borderColor: colors.brandTeal,
-  },
-  shieldCircle: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
-    backgroundColor: colors.bgPrimary,
-    alignItems: 'center',
-    justifyContent: 'center',
   },
   heroTextWrap: {
     flex: 1,

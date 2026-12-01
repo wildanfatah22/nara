@@ -88,12 +88,15 @@ export function NaraMascot({
 
   const innerSize = Math.max(16, targetSize - resolved.clearSpace * 2);
 
+  const shouldAnimate = animated && !reducedMotion;
+
   const artwork =
     resolved.variant === 'head' ? (
       <NaraHeadSvg
         size={innerSize}
         mood={resolved.mood}
         showAccents={targetSize >= 40}
+        animated={shouldAnimate}
       />
     ) : (
       <NaraFullBodySvg
@@ -101,6 +104,7 @@ export function NaraMascot({
         mood={resolved.mood}
         pose={resolved.pose}
         prop={prop}
+        animated={shouldAnimate}
       />
     );
 

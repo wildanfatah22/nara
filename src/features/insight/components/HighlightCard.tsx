@@ -1,6 +1,7 @@
 import React from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { Sparkles } from 'lucide-react-native';
+import { NaraMascot } from '@/components';
+import { getNaraReactionForScreen } from '@/features/assistant/utils/naraStateMapper';
 import type { InsightHighlightData } from '@/services/api/types';
 import { colors, radius, spacing, typography } from '@/theme';
 
@@ -10,6 +11,8 @@ interface HighlightCardProps {
 }
 
 export function HighlightCard({ highlight, onPressDetail }: HighlightCardProps) {
+  const naraReaction = getNaraReactionForScreen('insight_highlight');
+
   return (
     <Pressable
       onPress={onPressDetail}
@@ -23,7 +26,12 @@ export function HighlightCard({ highlight, onPressDetail }: HighlightCardProps) 
       </View>
 
       <View style={styles.artBox}>
-        <Sparkles size={30} color={colors.brandOrangeDark} />
+        <NaraMascot
+          variant="head"
+          mood={naraReaction.mood}
+          size={50}
+          backdrop="ivory"
+        />
         <Text style={styles.artLabel}>Life Goals</Text>
       </View>
     </Pressable>

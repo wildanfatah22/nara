@@ -1,4 +1,12 @@
-import React, { useId } from 'react';
+import React, { useEffect, useId } from 'react';
+import Animated, {
+  useAnimatedProps,
+  useSharedValue,
+  withDelay,
+  withRepeat,
+  withSequence,
+  withTiming,
+} from 'react-native-reanimated';
 import Svg, {
   Circle,
   Defs,
@@ -13,9 +21,12 @@ import Svg, {
 import { naraColors } from '@/theme';
 import type { NaraMood } from './naraTypes';
 
+const AnimatedG = Animated.createAnimatedComponent(G);
+
 interface NaraHeadGroupProps {
   mood?: NaraMood;
   showAccents?: boolean;
+  animated?: boolean;
   crestGradId: string;
   headGradId: string;
 }
@@ -53,9 +64,34 @@ export function NaraHeadDefs({
 export function NaraHeadGroup({
   mood = 'happy',
   showAccents = true,
+  animated = false,
   crestGradId,
   headGradId,
 }: NaraHeadGroupProps) {
+  const blinkScaleY = useSharedValue(1);
+
+  useEffect(() => {
+    if (!animated || mood === 'calm') {
+      blinkScaleY.value = 1;
+      return;
+    }
+
+    blinkScaleY.value = withRepeat(
+      withSequence(
+        withDelay(3400, withTiming(0.08, { duration: 75 })),
+        withTiming(1, { duration: 95 })
+      ),
+      -1,
+      false
+    );
+  }, [animated, blinkScaleY, mood]);
+
+  const eyesAnimatedProps = useAnimatedProps(() => ({
+    transform: [
+      { translateY: 72.5 * (1 - blinkScaleY.value) },
+      { scaleY: blinkScaleY.value },
+    ],
+  }));
   const renderBrows = () => {
     switch (mood) {
       case 'excited':
@@ -154,7 +190,7 @@ export function NaraHeadGroup({
     const eyeRy = mood === 'surprised' ? 11.5 : mood === 'concerned' ? 9.5 : 10.5;
 
     return (
-      <G>
+      <AnimatedG animatedProps={eyesAnimatedProps}>
         <Ellipse cx={42.5} cy={72.5} rx={8.6} ry={eyeRy} fill={naraColors.navy} />
         <Circle cx={39.6 + hlShiftX} cy={68.8 + hlShiftY} r={3.1} fill="#FFFFFF" />
         <Circle cx={45.6 + hlShiftX * 0.5} cy={76.5 + hlShiftY * 0.5} r={1.4} fill="#FFFFFF" />
@@ -162,7 +198,7 @@ export function NaraHeadGroup({
         <Ellipse cx={77.5} cy={72.5} rx={8.6} ry={eyeRy} fill={naraColors.navy} />
         <Circle cx={74.6 + hlShiftX} cy={68.8 + hlShiftY} r={3.1} fill="#FFFFFF" />
         <Circle cx={80.6 + hlShiftX * 0.5} cy={76.5 + hlShiftY * 0.5} r={1.4} fill="#FFFFFF" />
-      </G>
+      </AnimatedG>
     );
   };
 
@@ -393,6 +429,7 @@ interface NaraHeadSvgProps {
   size: number;
   mood?: NaraMood;
   showAccents?: boolean;
+  animated?: boolean;
 }
 
 /**
@@ -402,6 +439,7 @@ export function NaraHeadSvg({
   size,
   mood = 'happy',
   showAccents = true,
+  animated = false,
 }: NaraHeadSvgProps) {
   const uid = useId().replace(/:/g, '');
   const crestGradId = `naraCrest_${uid}`;
@@ -415,6 +453,7 @@ export function NaraHeadSvg({
       <NaraHeadGroup
         mood={mood}
         showAccents={showAccents}
+        animated={animated}
         crestGradId={crestGradId}
         headGradId={headGradId}
       />

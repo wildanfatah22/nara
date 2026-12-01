@@ -13,17 +13,17 @@ import {
   Flame,
   Plus,
   ShieldCheck,
-  Sparkles,
   Trophy,
 } from 'lucide-react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { RootStackParamList } from '@/app/navigation/types';
-import { BottomSheetModal, PrimaryButton, SkeletonShimmer } from '@/components';
+import { BottomSheetModal, NaraMascot, PrimaryButton, SkeletonShimmer } from '@/components';
 import type { BadgeCategory, BadgeItem, BadgeTier } from '@/services/api/types';
 import { useAuthStore } from '@/store/authStore';
-import { colors, radius, spacing, typography } from '@/theme';
+import { colors, naraColors, radius, spacing, typography } from '@/theme';
 import { BadgeIcon } from '../components/BadgeIcon';
 import { useSahabatWondr } from '../hooks/useSahabatWondr';
+import { getNaraReactionForScreen } from '../utils/naraStateMapper';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'SahabatProfile'>;
 type CategoryFilter = 'ALL' | BadgeCategory;
@@ -157,7 +157,7 @@ export function SahabatProfileScreen({ navigation }: Props) {
                 <View style={styles.heroIdentity}>
                   <Text style={styles.userName}>{user?.fullName ?? 'Nara Pratama'}</Text>
                   <View style={styles.classPill}>
-                    <Sparkles size={13} color={colors.textPrimary} />
+                    <NaraMascot variant="head" size={20} backdrop="ivory" />
                     <Text style={styles.classTitle}>{profile.financialClass.title}</Text>
                   </View>
                   <Text style={styles.classDesc}>{profile.financialClass.description}</Text>
@@ -190,6 +190,23 @@ export function SahabatProfileScreen({ navigation }: Props) {
                   <Text style={styles.healthyNoteText}>
                     XP naik dari Quest hemat, Split Bill, Jadwal Rutin & Voucher (bukan boros)
                   </Text>
+                </View>
+
+                <View style={styles.naraCompanionRow}>
+                  <NaraMascot
+                    variant="full"
+                    mood={getNaraReactionForScreen('profile_rpg').mood}
+                    pose={getNaraReactionForScreen('profile_rpg').pose}
+                    size={96}
+                    backdrop="ivory"
+                    animated
+                  />
+                  <View style={styles.naraCompanionTextWrap}>
+                    <Text style={styles.naraCompanionTitle}>Pendamping Perjalanan RPG</Text>
+                    <Text style={styles.naraCompanionSub}>
+                      {getNaraReactionForScreen('profile_rpg').captionHint} bersama NARA!
+                    </Text>
+                  </View>
                 </View>
               </View>
             </View>
@@ -818,6 +835,31 @@ const styles = StyleSheet.create({
   clearSlotText: {
     ...typography.bodyMedium,
     color: colors.expenseCoral,
+  },
+  naraCompanionRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
+    marginTop: spacing.xs,
+    padding: spacing.sm + 2,
+    borderRadius: radius.md,
+    backgroundColor: naraColors.ivory,
+    borderWidth: 1,
+    borderColor: naraColors.ivorySand,
+  },
+  naraCompanionTextWrap: {
+    flex: 1,
+    gap: 2,
+  },
+  naraCompanionTitle: {
+    ...typography.captionMedium,
+    color: naraColors.navy,
+    fontWeight: '700',
+  },
+  naraCompanionSub: {
+    ...typography.caption,
+    color: colors.textSecondary,
+    lineHeight: 17,
   },
   pressed: {
     opacity: 0.78,
