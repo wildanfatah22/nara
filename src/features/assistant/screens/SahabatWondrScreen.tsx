@@ -1,6 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
 import {
-  ActivityIndicator,
   FlatList,
   KeyboardAvoidingView,
   Platform,
@@ -22,14 +21,13 @@ import {
   RotateCcw,
   Send,
   ShieldCheck,
-  Sparkles,
   Trash2,
   Trophy,
 } from 'lucide-react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { RootStackParamList, TransferDraft } from '@/app/navigation/types';
-import { BrandedLoader } from '@/components';
-import { colors, radius, spacing, typography } from '@/theme';
+import { BrandedLoader, NaraMascot } from '@/components';
+import { colors, naraColors, radius, spacing, typography } from '@/theme';
 import { formatIDR } from '@/utils/formatters';
 import { AssistantIntentCards } from '../components/AssistantIntentCards';
 import { ReceiptSplitModal } from '../components/ReceiptSplitModal';
@@ -100,7 +98,7 @@ export function SahabatWondrScreen({ navigation, route }: Props) {
       <View style={[styles.msgRow, isUser ? styles.msgRowUser : styles.msgRowBot]}>
         {!isUser ? (
           <View style={styles.botAvatar}>
-            <Sparkles size={15} color={colors.textPrimary} />
+            <NaraMascot variant="head" size={32} backdrop="ivory" />
           </View>
         ) : null}
 
@@ -265,12 +263,12 @@ export function SahabatWondrScreen({ navigation, route }: Props) {
           style={styles.headerCenter}
         >
           <View style={styles.titleRow}>
-            <Sparkles size={16} color={colors.brandOrangeDark} />
+            <NaraMascot variant="head" size={24} />
             <Text style={styles.headerTitle}>Sahabat Wondr</Text>
           </View>
           <View style={styles.titleRow}>
             <ShieldCheck size={12} color={colors.brandTealPressed} />
-            <Text style={styles.headerSub}>HITL Aman · Kontrol UU PDP</Text>
+            <Text style={styles.headerSub}>NARA · HITL Aman & UU PDP</Text>
           </View>
         </Pressable>
 
@@ -378,11 +376,39 @@ export function SahabatWondrScreen({ navigation, route }: Props) {
           renderItem={renderBubble}
           contentContainerStyle={styles.chatContent}
           onContentSizeChange={() => listRef.current?.scrollToEnd({ animated: true })}
+          ListHeaderComponent={
+            <View style={styles.welcomeHeroCard}>
+              <NaraMascot
+                variant="full"
+                mood="happy"
+                pose="waving"
+                size={96}
+                backdrop="ivory"
+                animated
+              />
+              <View style={styles.welcomeHeroTextWrap}>
+                <Text style={styles.welcomeHeroBadge}>SAHABAT AI · NARA</Text>
+                <Text style={styles.welcomeHeroTitle}>Halo, aku NARA!</Text>
+                <Text style={styles.welcomeHeroSub}>
+                  Teman perjalanan keuanganmu. Ketik atau ucapkan perintah, lalu konfirmasi aman
+                  dengan PIN.
+                </Text>
+              </View>
+            </View>
+          }
           ListFooterComponent={
             isThinking ? (
               <View style={styles.thinkingRow}>
-                <ActivityIndicator size="small" color={colors.brandTealPressed} />
-                <Text style={styles.thinkingText}>Sahabat Wondr sedang memproses...</Text>
+                <NaraMascot
+                  variant="head"
+                  mood="thinking"
+                  size={44}
+                  backdrop="ivory"
+                  animated
+                />
+                <View style={styles.thinkingBubble}>
+                  <Text style={styles.thinkingText}>NARA sedang berpikir...</Text>
+                </View>
               </View>
             ) : undefined
           }
@@ -538,13 +564,36 @@ const styles = StyleSheet.create({
     justifyContent: 'flex-start',
   },
   botAvatar: {
-    width: 30,
-    height: 30,
-    borderRadius: 15,
-    backgroundColor: colors.brandLime,
-    alignItems: 'center',
-    justifyContent: 'center',
     marginTop: 2,
+  },
+  welcomeHeroCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
+    backgroundColor: colors.bgPrimary,
+    borderRadius: radius.lg,
+    padding: spacing.md,
+    borderWidth: 1,
+    borderColor: naraColors.ivorySand,
+  },
+  welcomeHeroTextWrap: {
+    flex: 1,
+    gap: 3,
+  },
+  welcomeHeroBadge: {
+    ...typography.micro,
+    color: naraColors.orangeTextOnIvory,
+    fontWeight: '800',
+    letterSpacing: 0.6,
+  },
+  welcomeHeroTitle: {
+    ...typography.h3,
+    color: naraColors.navy,
+  },
+  welcomeHeroSub: {
+    ...typography.caption,
+    color: colors.textSecondary,
+    lineHeight: 18,
   },
   bubbleWrap: {
     maxWidth: '86%',
@@ -594,10 +643,19 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.sm,
+    paddingVertical: spacing.xs,
+  },
+  thinkingBubble: {
+    backgroundColor: colors.bgPrimary,
+    borderRadius: radius.lg,
+    borderTopLeftRadius: 4,
+    borderWidth: 1,
+    borderColor: colors.borderLight,
+    paddingHorizontal: spacing.md,
     paddingVertical: spacing.sm,
   },
   thinkingText: {
-    ...typography.caption,
+    ...typography.captionMedium,
     color: colors.textSecondary,
   },
   promptsWrap: {

@@ -1,11 +1,11 @@
 import React, { useEffect, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Sparkles } from 'lucide-react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { RootStackParamList } from '@/app/navigation/types';
 import {
   FloatingQRISButton,
+  NaraMascot,
   SegmentedPillTabs,
   SkeletonShimmer,
 } from '@/components';
@@ -163,9 +163,9 @@ export function DashboardScreen({ navigation }: Props) {
           }}
           style={({ pressed }) => [styles.sahabatBtn, pressed && styles.sahabatPressed]}
           accessibilityRole="button"
-          accessibilityLabel="Buka Sahabat Wondr"
+          accessibilityLabel="Buka Sahabat Wondr bersama NARA"
         >
-          <Sparkles size={18} color={colors.textPrimary} />
+          <NaraMascot variant="head" size={32} backdrop="ivory" animated />
           <Text style={styles.sahabatLabel}>Sahabat</Text>
         </Pressable>
       </View>
@@ -215,12 +215,13 @@ const styles = StyleSheet.create({
   },
   sahabatBtn: {
     height: 50,
-    paddingHorizontal: spacing.lg,
+    paddingLeft: spacing.sm + 2,
+    paddingRight: spacing.lg,
     borderRadius: radius.pill,
     backgroundColor: colors.brandTeal,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: spacing.xs + 2,
+    gap: spacing.sm,
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 6 },
     shadowOpacity: 0.18,

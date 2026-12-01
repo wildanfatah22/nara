@@ -4,6 +4,15 @@ export { ComingSoonModal } from './ComingSoonModal';
 export { CustomNumpad } from './CustomNumpad';
 export { FloatingQRISButton } from './FloatingQRISButton';
 export { MaintenanceBottomSheet } from './MaintenanceBottomSheet';
+export {
+  NaraMascot,
+  type NaraBackdrop,
+  type NaraMascotProps,
+  type NaraMood,
+  type NaraPose,
+  type NaraProp,
+  type NaraVariant,
+} from './nara';
 export { PrimaryButton } from './PrimaryButton';
 export { PrivacyOverlay } from './PrivacyOverlay';
 export { SegmentedPillTabs, type SegmentOption } from './SegmentedPillTabs';

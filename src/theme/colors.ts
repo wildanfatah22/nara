@@ -34,4 +34,23 @@ export const colors = {
   tileGray: '#F1F2F4',
 } as const;
 
+/**
+ * Dedicated palette from NARA Mascot Character Sheet (never recolor NARA to app tokens).
+ */
+export const naraColors = {
+  turquoise: '#1FB5AD',
+  turquoiseDeep: '#157B76',
+  turquoiseHighlight: '#4CD3CB',
+  turquoiseMist: '#9BE3DB',
+  ivory: '#FBF3E4',
+  ivorySand: '#EBDDC4',
+  navy: '#12295B',
+  orange: '#F57C2B',
+  orangeDeep: '#D95F14',
+  orangeTextOnIvory: '#B34509',
+  cheekPeach: '#F7B082',
+  shadow: 'rgba(18, 41, 91, 0.10)',
+} as const;
+
 export type ColorToken = keyof typeof colors;
+export type NaraColorToken = keyof typeof naraColors;

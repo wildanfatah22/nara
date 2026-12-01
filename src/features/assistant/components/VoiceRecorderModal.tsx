@@ -17,8 +17,8 @@ import {
   useAudioRecorder,
   useAudioRecorderState,
 } from 'expo-audio';
-import { Mic, RotateCcw, Send, Square, Volume2, X } from 'lucide-react-native';
-import { BottomSheetModal } from '@/components';
+import { Mic, RotateCcw, Send, Square, X } from 'lucide-react-native';
+import { BottomSheetModal, NaraMascot } from '@/components';
 import { ENV } from '@/config/env';
 import { colors, radius, spacing, typography } from '@/theme';
 
@@ -239,7 +239,7 @@ export function VoiceRecorderModal({
     >
       <View style={styles.header}>
         <View style={styles.titleRow}>
-          <Volume2 size={18} color={colors.brandOrangeDark} />
+          <NaraMascot variant="head" size={26} />
           <Text style={styles.title}>
             {step === 'SIMULATE_TRANSCRIPT' ? 'Konfirmasi Perintah Suara' : 'Input Suara'}
           </Text>
@@ -251,6 +251,7 @@ export function VoiceRecorderModal({
 
       {step === 'PREPARING' ? (
         <View style={styles.centerBox}>
+          <NaraMascot variant="head" mood="curious" size={56} backdrop="ivory" animated />
           <ActivityIndicator size="small" color={colors.brandOrangeDark} />
           <Text style={styles.subtitle}>Menyiapkan mikrofon...</Text>
         </View>
@@ -285,6 +286,7 @@ export function VoiceRecorderModal({
 
       {step === 'ERROR' ? (
         <View style={styles.centerBox}>
+          <NaraMascot variant="head" mood="concerned" size={56} backdrop="ivory" />
           <Text style={styles.stateTitle}>Gagal Merekam Suara</Text>
           <Text style={styles.subtitleCenter}>{errorMessage}</Text>
           <View style={styles.actionRow}>
@@ -306,8 +308,9 @@ export function VoiceRecorderModal({
 
       {step === 'RECORDING' ? (
         <View style={styles.recordingContainer}>
+          <NaraMascot variant="head" mood="curious" size={56} backdrop="ivory" animated />
           <Text style={styles.subtitleCenter}>
-            Ucapkan perintahmu, misalnya &ldquo;Transfer ke Siti dua ratus ribu&rdquo;.
+            NARA lagi menyimak! Ucapkan perintahmu, misalnya &ldquo;Transfer ke Siti dua ratus ribu&rdquo;.
           </Text>
 
           <View style={styles.pulseWrapper}>
