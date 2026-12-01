@@ -1,7 +1,6 @@
 import React from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import {
-  AlertTriangle,
   ArrowRight,
   CalendarClock,
   ChevronRight,
@@ -10,7 +9,7 @@ import {
   TrendingUp,
   Wallet,
 } from 'lucide-react-native';
-import { PrimaryButton } from '@/components';
+import { NaraMascot, PrimaryButton } from '@/components';
 import type {
   AccountItem,
   AssistantPayload,
@@ -20,8 +19,9 @@ import type {
   QuestItem,
   SpendingAnomalyItem,
 } from '@/services/api/types';
-import { colors, radius, spacing, typography } from '@/theme';
+import { colors, naraColors, radius, spacing, typography } from '@/theme';
 import { formatIDR, formatPercentage } from '@/utils/formatters';
+import { mapAssistantPayloadToNara } from '../utils/naraStateMapper';
 import { QuestCard } from './QuestCard';
 
 interface AssistantIntentCardsProps {
@@ -54,6 +54,29 @@ interface AssistantIntentCardsProps {
   onClaimQuest: (questId: string) => void;
   onOpenRewardsWallet: () => void;
   liveQuests?: QuestItem[];
+}
+
+function IntentNaraBanner({
+  payload,
+  fullBody = false,
+}: {
+  payload: AssistantPayload;
+  fullBody?: boolean;
+}) {
+  const reaction = mapAssistantPayloadToNara(payload);
+  return (
+    <View style={styles.naraBanner}>
+      <NaraMascot
+        variant={fullBody ? 'full' : 'head'}
+        mood={reaction.mood}
+        pose={reaction.pose}
+        prop={reaction.prop}
+        size={fullBody ? 76 : 42}
+        backdrop="ivory"
+      />
+      <Text style={styles.naraBannerText}>{reaction.captionHint}</Text>
+    </View>
+  );
 }
 
 export function AssistantIntentCards({
@@ -111,7 +134,12 @@ export function AssistantIntentCards({
 
           {payload.isExtremeAmount && payload.extremeWarningText ? (
             <View style={styles.warningBox}>
-              <AlertTriangle size={16} color={colors.expenseCoral} />
+              <NaraMascot
+                variant="head"
+                mood="concerned"
+                size={40}
+                backdrop="white"
+              />
               <Text style={styles.warningText}>{payload.extremeWarningText}</Text>
             </View>
           ) : null}
@@ -159,6 +187,7 @@ export function AssistantIntentCards({
     case 'NOT_FOUND':
       return (
         <View style={styles.intentCard}>
+          <IntentNaraBanner payload={payload} />
           <PrimaryButton
             label="Cari Rekening Baru"
             variant="secondary"
@@ -171,6 +200,7 @@ export function AssistantIntentCards({
     case 'INSUFFICIENT_BALANCE':
       return (
         <View style={styles.intentCard}>
+          <IntentNaraBanner payload={payload} />
           <View style={styles.kvRow}>
             <Text style={styles.kvLabel}>Dibutuhkan</Text>
             <Text style={styles.kvValBold}>{formatIDR(payload.requiredAmount)}</Text>
@@ -386,6 +416,7 @@ export function AssistantIntentCards({
       return (
         <View style={styles.multiList}>
           <View style={styles.intentCard}>
+            <IntentNaraBanner payload={payload} fullBody />
             <View style={styles.eyebrowRow}>
               <TrendingUp size={14} color={colors.expenseCoral} />
               <Text style={[styles.cardEyebrow, { color: colors.expenseCoral }]}>
@@ -451,6 +482,9 @@ export function AssistantIntentCards({
       const questsToRender = liveQuests ?? payload.quests;
       return (
         <View style={styles.multiList}>
+          <View style={styles.intentCard}>
+            <IntentNaraBanner payload={payload} fullBody />
+          </View>
           {questsToRender.map((q) => (
             <QuestCard
               key={q.id}
@@ -748,5 +782,21 @@ const styles = StyleSheet.create({
   },
   pressed: {
     opacity: 0.75,
+  },
+  naraBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+    backgroundColor: naraColors.ivory,
+    borderRadius: radius.md,
+    paddingHorizontal: spacing.sm + 2,
+    paddingVertical: spacing.xs + 2,
+    borderWidth: 1,
+    borderColor: naraColors.ivorySand,
+  },
+  naraBannerText: {
+    ...typography.captionMedium,
+    color: naraColors.navy,
+    flex: 1,
   },
 });

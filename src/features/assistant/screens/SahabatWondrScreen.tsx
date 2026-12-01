@@ -33,6 +33,7 @@ import { AssistantIntentCards } from '../components/AssistantIntentCards';
 import { ReceiptSplitModal } from '../components/ReceiptSplitModal';
 import { VoiceRecorderModal } from '../components/VoiceRecorderModal';
 import { useSahabatWondr, type ChatMessageItem } from '../hooks/useSahabatWondr';
+import { mapAssistantPayloadToNara } from '../utils/naraStateMapper';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'SahabatWondr'>;
 
@@ -94,11 +95,19 @@ export function SahabatWondrScreen({ navigation, route }: Props) {
 
   const renderBubble = ({ item }: { item: ChatMessageItem }) => {
     const isUser = item.sender === 'USER';
+    const hasPayload = !isUser && Boolean(item.response?.payload);
+    const reaction = mapAssistantPayloadToNara(item.response?.payload);
+
     return (
       <View style={[styles.msgRow, isUser ? styles.msgRowUser : styles.msgRowBot]}>
         {!isUser ? (
           <View style={styles.botAvatar}>
-            <NaraMascot variant="head" size={32} backdrop="ivory" />
+            <NaraMascot
+              variant="head"
+              mood={reaction.mood}
+              size={hasPayload ? 40 : 32}
+              backdrop="ivory"
+            />
           </View>
         ) : null}
 
@@ -401,13 +410,15 @@ export function SahabatWondrScreen({ navigation, route }: Props) {
               <View style={styles.thinkingRow}>
                 <NaraMascot
                   variant="head"
-                  mood="thinking"
+                  mood={mapAssistantPayloadToNara(null, { isThinking: true }).mood}
                   size={44}
                   backdrop="ivory"
                   animated
                 />
                 <View style={styles.thinkingBubble}>
-                  <Text style={styles.thinkingText}>NARA sedang berpikir...</Text>
+                  <Text style={styles.thinkingText}>
+                    {mapAssistantPayloadToNara(null, { isThinking: true }).captionHint}
+                  </Text>
                 </View>
               </View>
             ) : undefined
