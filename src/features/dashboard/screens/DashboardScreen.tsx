@@ -9,6 +9,7 @@ import {
   SegmentedPillTabs,
   SkeletonShimmer,
 } from '@/components';
+import { prefetchAssistantContext } from '@/features/assistant/hooks/useSahabatWondr';
 import { GrowthTabView } from '@/features/growth/components/GrowthTabView';
 import { InsightTabView } from '@/features/insight/components/InsightTabView';
 import { TransaksiTabView } from '@/features/transaksi/components/TransaksiTabView';
@@ -157,6 +158,9 @@ export function DashboardScreen({ navigation }: Props) {
         />
 
         <Pressable
+          onPressIn={() => {
+            prefetchAssistantContext();
+          }}
           onPress={() => {
             touchActivity();
             navigation.navigate('SahabatWondr');

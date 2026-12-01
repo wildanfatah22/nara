@@ -36,7 +36,7 @@ interface NaraFullBodySvgProps {
  * Full-body vector rendering of NARA (44% head share, lyre tail, scarf, satchel, batik wing bands).
  * Coordinate space: 220 x 240.
  */
-export function NaraFullBodySvg({
+export const NaraFullBodySvg = React.memo(function NaraFullBodySvg({
   size,
   mood = 'happy',
   pose = 'standing',
@@ -391,4 +391,4 @@ export function NaraFullBodySvg({
       </G>
     </Svg>
   );
-}
+});

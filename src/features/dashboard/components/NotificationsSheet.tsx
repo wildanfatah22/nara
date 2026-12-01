@@ -9,7 +9,11 @@ import {
   X,
 } from 'lucide-react-native';
 import { BottomSheetModal, NaraMascot } from '@/components';
-import { usePrivacyVault, useSahabatWondr } from '@/features/assistant/hooks/useSahabatWondr';
+import {
+  usePrivacyVault,
+  useRecurringSchedules,
+  useRewardsWallet,
+} from '@/features/assistant/hooks/useSahabatWondr';
 import { colors, radius, spacing, typography } from '@/theme';
 import { formatIDR } from '@/utils/formatters';
 
@@ -28,7 +32,8 @@ export function NotificationsSheet({
   onOpenRewards,
   onOpenWrapped,
 }: NotificationsSheetProps) {
-  const { schedules, rewardsWallet } = useSahabatWondr();
+  const { data: schedules = [] } = useRecurringSchedules();
+  const { data: rewardsWallet } = useRewardsWallet();
   const { privacySettings } = usePrivacyVault();
   const allowWrapped = privacySettings?.allowWrappedAnalytics !== false;
   const allowAnomaly = privacySettings?.allowAnomalyAnalysis !== false;

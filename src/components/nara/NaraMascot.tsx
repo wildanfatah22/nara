@@ -28,7 +28,7 @@ const BACKDROP_BG: Record<Exclude<NaraBackdrop, 'none'>, string> = {
  * Unified NARA mascot component enforcing Character Style Guide rules
  * (minimum size, mood-pose defaults, clear space, and background contrast).
  */
-export function NaraMascot({
+export const NaraMascot = React.memo(function NaraMascot({
   variant = 'auto',
   mood,
   pose = 'standing',
@@ -133,7 +133,7 @@ export function NaraMascot({
       <Animated.View style={animatedStyle}>{artwork}</Animated.View>
     </View>
   );
-}
+});
 
 const styles = StyleSheet.create({
   container: {

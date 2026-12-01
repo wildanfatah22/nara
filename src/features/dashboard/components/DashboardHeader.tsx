@@ -3,7 +3,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Award, Bell, ChevronRight, LogOut, Receipt } from 'lucide-react-native';
 import { NaraMascot, WondrLogo } from '@/components';
 import { BadgeIcon } from '@/features/assistant/components/BadgeIcon';
-import { useSahabatWondr } from '@/features/assistant/hooks/useSahabatWondr';
+import { useRewardsWallet } from '@/features/assistant/hooks/useSahabatWondr';
 import { useAuthStore } from '@/store/authStore';
 import { useUiStore } from '@/store/uiStore';
 import { colors, radius, spacing, typography } from '@/theme';
@@ -27,7 +27,7 @@ export function DashboardHeader({
   const hasSeenProfileHint = useUiStore((s) => s.hasSeenProfileHint);
   const hasViewedWrapped = useUiStore((s) => s.hasViewedWrapped);
   const dismissProfileHint = useUiStore((s) => s.dismissProfileHint);
-  const { rewardsWallet } = useSahabatWondr();
+  const { data: rewardsWallet } = useRewardsWallet();
 
   const profile = rewardsWallet?.profile;
   const pinnedBadges = (profile?.pinnedBadgeIds ?? [])

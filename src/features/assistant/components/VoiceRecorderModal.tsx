@@ -16,11 +16,20 @@ import {
   setAudioModeAsync,
   useAudioRecorder,
   useAudioRecorderState,
+  type RecordingOptions,
 } from 'expo-audio';
 import { Mic, RotateCcw, Send, Square, X } from 'lucide-react-native';
 import { BottomSheetModal, NaraMascot } from '@/components';
 import { ENV } from '@/config/env';
 import { colors, radius, spacing, typography } from '@/theme';
+
+// Speech-optimized AAC preset (16 kHz mono, 24 kbps): 5-8x smaller .m4a payload for fast STT upload
+const SPEECH_RECORDING_OPTIONS: RecordingOptions = {
+  ...RecordingPresets.HIGH_QUALITY,
+  sampleRate: 16000,
+  numberOfChannels: 1,
+  bitRate: 24000,
+};
 
 const VOICE_TRANSCRIPT_SAMPLES = [
   'Transfer ke Siti dua ratus ribu',
@@ -63,7 +72,7 @@ export function VoiceRecorderModal({
   onClose,
   onSubmitVoice,
 }: VoiceRecorderModalProps) {
-  const audioRecorder = useAudioRecorder(RecordingPresets.HIGH_QUALITY);
+  const audioRecorder = useAudioRecorder(SPEECH_RECORDING_OPTIONS);
   const recorderState = useAudioRecorderState(audioRecorder, 150);
 
   const [step, setStep] = useState<RecorderStep>('PREPARING');

@@ -614,11 +614,30 @@ export interface RecurringScheduleCreateRequest {
   nextDueDateLabel: string;
 }
 
+export type AssistantTier0Action =
+  | 'TRANSFER'
+  | 'TOPUP_BILL'
+  | 'MUTATION_QUERY'
+  | 'SPENDING_ANOMALY'
+  | 'QUEST_PROGRESS'
+  | 'SPLIT_BILL'
+  | 'RECURRING';
+
+export interface AssistantClientIntentHint {
+  tier0Action: AssistantTier0Action;
+  extractedAmount?: number | null;
+  recipientHint?: string | null;
+  confidence: 'HIGH' | 'MEDIUM';
+  source: 'QUICK_PROMPT' | 'LOCAL_PARSER';
+}
+
 export interface AssistantChatRequest {
   sessionId: string;
   message: string;
   preferredSourceAccountId?: string;
   selectedOptionId?: string;
+  /** Non-authoritative Tier-0 hint for Layer 2 Gateway fast-path routing */
+  intentHint?: AssistantClientIntentHint;
 }
 
 export interface AssistantChatResponse {
@@ -643,6 +662,11 @@ export interface AssistantVoiceRequest {
   durationSec?: number;
   preferredSourceAccountId?: string;
   simulatedTranscript?: string;
+}
+
+export interface AssistantVoiceTranscribeResponse {
+  transcript: string;
+  durationSec?: number;
 }
 
 export interface AssistantVoiceResponse {
@@ -842,8 +866,18 @@ export interface WondrApiService {
     idempotencyKey: string
   ): Promise<TransferReceiptData>;
 
-  sendAssistantMessage(payload: AssistantChatRequest): Promise<AssistantChatResponse>;
-  sendAssistantVoice(payload: AssistantVoiceRequest): Promise<AssistantVoiceResponse>;
+  sendAssistantMessage(
+    payload: AssistantChatRequest,
+    signal?: AbortSignal
+  ): Promise<AssistantChatResponse>;
+  transcribeAssistantVoice(
+    payload: AssistantVoiceRequest,
+    signal?: AbortSignal
+  ): Promise<AssistantVoiceTranscribeResponse>;
+  sendAssistantVoice(
+    payload: AssistantVoiceRequest,
+    signal?: AbortSignal
+  ): Promise<AssistantVoiceResponse>;
   executeAssistantTopupBill(
     payload: AssistantTopupBillExecuteRequest,
     idempotencyKey: string

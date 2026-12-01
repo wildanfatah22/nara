@@ -1,18 +1,24 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Share } from 'react-native';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiService } from '@/services';
-import type {
-  AssistantChatRequest,
-  AssistantChatResponse,
-  AssistantPrivacyUpdateRequest,
-  AssistantTransferPayload,
-  AssistantVoiceRequest,
-  RecurringScheduleCreateRequest,
-  SplitBillCreateRequest,
+import {
+  ApiClientError,
+  type AssistantChatRequest,
+  type AssistantChatResponse,
+  type AssistantPrivacyUpdateRequest,
+  type AssistantTransferPayload,
+  type AssistantVoiceRequest,
+  type RecurringScheduleCreateRequest,
+  type SplitBillCreateRequest,
 } from '@/services/api/types';
 import { useUiStore } from '@/store/uiStore';
 import { formatIDR } from '@/utils/formatters';
+import { queryClient } from '@/utils/queryClient';
+import {
+  classifyTier0Command,
+  type OptimisticNaraThinking,
+} from '../utils/tier0PreClassifier';
 
 export interface ChatMessageItem {
   id: string;
@@ -29,21 +35,73 @@ const WELCOME_MESSAGE: ChatMessageItem = {
   text: 'Halo! Saya Sahabat Wondr. Ketik perintah transaksi, split bill, jadwal rutin, atau cek pengeluaran borosmu—saya siapkan semuanya secara aman.',
 };
 
+const DEFAULT_THINKING_REACTION: OptimisticNaraThinking = {
+  mood: 'thinking',
+  captionHint: 'NARA sedang berpikir...',
+};
+
+/**
+ * Lightweight read-only hook for RPG rewards, badges, and vouchers.
+ * Prefer this over useSahabatWondr() in headers/sheets that don't need chat state.
+ */
+export function useRewardsWallet() {
+  return useQuery({
+    queryKey: ['assistant', 'rewards'],
+    queryFn: () => apiService.getRewardsWallet(),
+  });
+}
+
+/**
+ * Lightweight read-only hook for saved recurring transfer schedules.
+ */
+export function useRecurringSchedules() {
+  return useQuery({
+    queryKey: ['assistant', 'recurring'],
+    queryFn: () => apiService.getRecurringSchedules(),
+  });
+}
+
+/**
+ * Warms TanStack Query caches before SahabatWondrScreen finishes opening.
+ */
+export function prefetchAssistantContext(): void {
+  void queryClient.prefetchQuery({
+    queryKey: ['accounts'],
+    queryFn: () => apiService.getAccounts(),
+    staleTime: 30 * 1000,
+  });
+  void queryClient.prefetchQuery({
+    queryKey: ['assistant', 'recurring'],
+    queryFn: () => apiService.getRecurringSchedules(),
+    staleTime: 30 * 1000,
+  });
+  void queryClient.prefetchQuery({
+    queryKey: ['assistant', 'rewards'],
+    queryFn: () => apiService.getRewardsWallet(),
+    staleTime: 30 * 1000,
+  });
+}
+
 export function useSahabatWondr() {
   const qc = useQueryClient();
   const showToast = useUiStore((s) => s.showToast);
   const [sessionId] = useState(() => `ses_${Date.now()}`);
   const [messages, setMessages] = useState<ChatMessageItem[]>([WELCOME_MESSAGE]);
+  const [isProcessingChat, setIsProcessingChat] = useState(false);
+  const [thinkingReaction, setThinkingReaction] = useState<OptimisticNaraThinking>(
+    DEFAULT_THINKING_REACTION
+  );
 
-  const schedulesQuery = useQuery({
-    queryKey: ['assistant', 'recurring'],
-    queryFn: () => apiService.getRecurringSchedules(),
-  });
+  const activeControllerRef = useRef<AbortController | null>(null);
 
-  const rewardsQuery = useQuery({
-    queryKey: ['assistant', 'rewards'],
-    queryFn: () => apiService.getRewardsWallet(),
-  });
+  useEffect(() => {
+    return () => {
+      activeControllerRef.current?.abort();
+    };
+  }, []);
+
+  const schedulesQuery = useRecurringSchedules();
+  const rewardsQuery = useRewardsWallet();
 
   const acceptQuestMutation = useMutation({
     mutationFn: (questId: string) => apiService.acceptQuest(questId),
@@ -76,14 +134,6 @@ export function useSahabatWondr() {
       await qc.invalidateQueries({ queryKey: ['assistant', 'rewards'] });
       showToast('Pajangan badge profil berhasil diperbarui!');
     },
-  });
-
-  const chatMutation = useMutation({
-    mutationFn: (payload: AssistantChatRequest) => apiService.sendAssistantMessage(payload),
-  });
-
-  const voiceMutation = useMutation({
-    mutationFn: (payload: AssistantVoiceRequest) => apiService.sendAssistantVoice(payload),
   });
 
   const splitBillMutation = useMutation({
@@ -130,10 +180,20 @@ export function useSahabatWondr() {
         preferredSourceAccountId?: string;
         selectedOptionId?: string;
         displayUserText?: string;
+        source?: 'QUICK_PROMPT' | 'LOCAL_PARSER';
       }
     ) => {
       const trimmed = text.trim();
-      if (!trimmed || chatMutation.isPending || voiceMutation.isPending) return;
+      if (!trimmed) return;
+
+      // Cancel any superseded in-flight request cleanly
+      activeControllerRef.current?.abort();
+      const controller = new AbortController();
+      activeControllerRef.current = controller;
+
+      const tier0 = classifyTier0Command(trimmed, options?.source ?? 'LOCAL_PARSER');
+      setThinkingReaction(tier0.optimisticReaction);
+      setIsProcessingChat(true);
 
       const userMsg: ChatMessageItem = {
         id: `usr_${Date.now()}`,
@@ -142,37 +202,46 @@ export function useSahabatWondr() {
       };
       setMessages((prev) => [...prev, userMsg]);
 
-      chatMutation.mutate(
-        {
-          sessionId,
-          message: trimmed,
-          preferredSourceAccountId: options?.preferredSourceAccountId,
-          selectedOptionId: options?.selectedOptionId,
-        },
-        {
-          onSuccess: (response) => {
-            const assistantMsg: ChatMessageItem = {
-              id: response.intentId,
+      const requestPayload: AssistantChatRequest = {
+        sessionId,
+        message: trimmed,
+        preferredSourceAccountId: options?.preferredSourceAccountId,
+        selectedOptionId: options?.selectedOptionId,
+        intentHint: tier0.intentHint,
+      };
+
+      void apiService
+        .sendAssistantMessage(requestPayload, controller.signal)
+        .then((response) => {
+          if (controller.signal.aborted) return;
+          const assistantMsg: ChatMessageItem = {
+            id: response.intentId,
+            sender: 'ASSISTANT',
+            text: response.replyText,
+            response,
+          };
+          setMessages((prev) => [...prev, assistantMsg]);
+        })
+        .catch(() => {
+          if (controller.signal.aborted) return;
+          setMessages((prev) => [
+            ...prev,
+            {
+              id: `err_${Date.now()}`,
               sender: 'ASSISTANT',
-              text: response.replyText,
-              response,
-            };
-            setMessages((prev) => [...prev, assistantMsg]);
-          },
-          onError: () => {
-            setMessages((prev) => [
-              ...prev,
-              {
-                id: `err_${Date.now()}`,
-                sender: 'ASSISTANT',
-                text: 'Maaf, asisten sedang sibuk. Silakan coba beberapa saat lagi.',
-              },
-            ]);
-          },
-        }
-      );
+              text: 'Maaf, asisten sedang sibuk. Silakan coba beberapa saat lagi.',
+            },
+          ]);
+        })
+        .finally(() => {
+          if (activeControllerRef.current === controller) {
+            activeControllerRef.current = null;
+            setIsProcessingChat(false);
+            setThinkingReaction(DEFAULT_THINKING_REACTION);
+          }
+        });
     },
-    [chatMutation, sessionId, voiceMutation.isPending]
+    [sessionId]
   );
 
   const sendVoiceMessage = useCallback(
@@ -182,7 +251,9 @@ export function useSahabatWondr() {
       preferredSourceAccountId?: string;
       simulatedTranscript?: string;
     }) => {
-      if (chatMutation.isPending || voiceMutation.isPending) return;
+      activeControllerRef.current?.abort();
+      const controller = new AbortController();
+      activeControllerRef.current = controller;
 
       const tempUserId = `usr_voice_${Date.now()}`;
       const optimisticUserMsg: ChatMessageItem = {
@@ -193,55 +264,129 @@ export function useSahabatWondr() {
         voiceDurationSec: params.durationSec,
       };
       setMessages((prev) => [...prev, optimisticUserMsg]);
+      setThinkingReaction({
+        mood: 'curious',
+        captionHint: 'NARA sedang menyimak rekamanmu...',
+      });
+      setIsProcessingChat(true);
 
-      voiceMutation.mutate(
-        {
-          sessionId,
-          audioUri: params.audioUri,
-          durationSec: params.durationSec,
-          preferredSourceAccountId: params.preferredSourceAccountId,
-          simulatedTranscript: params.simulatedTranscript,
-        },
-        {
-          onSuccess: ({ transcript, assistant }) => {
-            setMessages((prev) => [
-              ...prev.map((msg) =>
+      const voiceRequest: AssistantVoiceRequest = {
+        sessionId,
+        audioUri: params.audioUri,
+        durationSec: params.durationSec,
+        preferredSourceAccountId: params.preferredSourceAccountId,
+        simulatedTranscript: params.simulatedTranscript,
+      };
+
+      const runTwoStepVoice = async () => {
+        let transcript = '';
+        let assistantResponse: AssistantChatResponse | null = null;
+
+        try {
+          // Step 1: Fast STT-only transcribe so user sees transcript immediately
+          const transcribed = await apiService.transcribeAssistantVoice(
+            voiceRequest,
+            controller.signal
+          );
+          if (controller.signal.aborted) return;
+
+          transcript = transcribed.transcript.trim();
+          setMessages((prev) =>
+            prev.map((msg) =>
+              msg.id === tempUserId ? { ...msg, text: transcript } : msg
+            )
+          );
+
+          // Local Tier-0 classification updates NARA reaction immediately before Step 2
+          const tier0 = classifyTier0Command(transcript, 'LOCAL_PARSER');
+          setThinkingReaction(tier0.optimisticReaction);
+
+          // Step 2: Authoritative chat/draft call with Tier-0 intentHint
+          assistantResponse = await apiService.sendAssistantMessage(
+            {
+              sessionId,
+              message: transcript,
+              preferredSourceAccountId: params.preferredSourceAccountId,
+              intentHint: tier0.intentHint,
+            },
+            controller.signal
+          );
+        } catch (err) {
+          if (controller.signal.aborted) return;
+
+          // Backward-compatible fallback if backend has not deployed /voice/transcribe yet
+          const isUnsupportedEndpoint =
+            err instanceof ApiClientError &&
+            (err.status === 404 || err.status === 501);
+
+          if (isUnsupportedEndpoint && !transcript) {
+            const legacy = await apiService.sendAssistantVoice(
+              voiceRequest,
+              controller.signal
+            );
+            if (controller.signal.aborted) return;
+            transcript = legacy.transcript;
+            assistantResponse = legacy.assistant;
+            setMessages((prev) =>
+              prev.map((msg) =>
                 msg.id === tempUserId ? { ...msg, text: transcript } : msg
-              ),
-              {
-                id: assistant.intentId,
-                sender: 'ASSISTANT',
-                text: assistant.replyText,
-                response: assistant,
-              },
-            ]);
-          },
-          onError: () => {
-            setMessages((prev) => [
-              ...prev.map((msg) =>
-                msg.id === tempUserId
-                  ? {
-                      ...msg,
-                      text:
-                        params.simulatedTranscript?.trim() ||
-                        'Perintah suara tidak dapat diproses',
-                    }
-                  : msg
-              ),
-              {
-                id: `err_${Date.now()}`,
-                sender: 'ASSISTANT',
-                text: 'Maaf, audio perintah suara gagal diproses. Coba rekam ulang beberapa saat lagi.',
-              },
-            ]);
-          },
+              )
+            );
+          } else {
+            throw err;
+          }
         }
-      );
+
+        if (controller.signal.aborted || !assistantResponse) return;
+        const finalAssistant = assistantResponse;
+        setMessages((prev) => [
+          ...prev,
+          {
+            id: finalAssistant.intentId,
+            sender: 'ASSISTANT',
+            text: finalAssistant.replyText,
+            response: finalAssistant,
+          },
+        ]);
+      };
+
+      void runTwoStepVoice()
+        .catch(() => {
+          if (controller.signal.aborted) return;
+          setMessages((prev) => [
+            ...prev.map((msg) =>
+              msg.id === tempUserId && msg.text === 'Mengenali ucapan...'
+                ? {
+                    ...msg,
+                    text:
+                      params.simulatedTranscript?.trim() ||
+                      'Perintah suara tidak dapat diproses',
+                  }
+                : msg
+            ),
+            {
+              id: `err_${Date.now()}`,
+              sender: 'ASSISTANT',
+              text: 'Maaf, audio perintah suara gagal diproses. Coba rekam ulang beberapa saat lagi.',
+            },
+          ]);
+        })
+        .finally(() => {
+          if (activeControllerRef.current === controller) {
+            activeControllerRef.current = null;
+            setIsProcessingChat(false);
+            setThinkingReaction(DEFAULT_THINKING_REACTION);
+          }
+        });
     },
-    [chatMutation.isPending, sessionId, voiceMutation]
+    [sessionId]
   );
 
   const resetChat = useCallback(() => {
+    activeControllerRef.current?.abort();
+    activeControllerRef.current = null;
+    setIsProcessingChat(false);
+    setThinkingReaction(DEFAULT_THINKING_REACTION);
     setMessages([WELCOME_MESSAGE]);
   }, []);
 
@@ -250,7 +395,8 @@ export function useSahabatWondr() {
     schedules: schedulesQuery.data ?? [],
     rewardsWallet: rewardsQuery.data,
     isRewardsLoading: rewardsQuery.isLoading,
-    isThinking: chatMutation.isPending || voiceMutation.isPending,
+    isThinking: isProcessingChat,
+    thinkingReaction,
     isMutatingAction:
       splitBillMutation.isPending ||
       createRecurringMutation.isPending ||

@@ -7,6 +7,7 @@ import {
   type AssistantTopupBillExecuteRequest,
   type AssistantVoiceRequest,
   type AssistantVoiceResponse,
+  type AssistantVoiceTranscribeResponse,
   type AuthSessionData,
   type BankItem,
   type BiometricLoginRequest,
@@ -83,8 +84,21 @@ const PERIOD_LABELS: Record<string, string> = {
   '2026-09': '1 Sep 2026 - 30 Sep 2026',
 };
 
-function delay(ms: number): Promise<void> {
-  return new Promise((resolve) => setTimeout(resolve, ms));
+function delay(ms: number, signal?: AbortSignal): Promise<void> {
+  if (signal?.aborted) {
+    return Promise.reject(new Error('ABORTED'));
+  }
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(() => {
+      signal?.removeEventListener('abort', onAbort);
+      resolve();
+    }, ms);
+    const onAbort = () => {
+      clearTimeout(timer);
+      reject(new Error('ABORTED'));
+    };
+    signal?.addEventListener('abort', onAbort, { once: true });
+  });
 }
 
 function clone<T>(value: T): T {
@@ -796,18 +810,35 @@ export class MockApiService implements WondrApiService {
   }
 
   async sendAssistantMessage(
-    payload: AssistantChatRequest
+    payload: AssistantChatRequest,
+    signal?: AbortSignal
   ): Promise<AssistantChatResponse> {
     await this.ensureHydrated();
-    await delay(380);
+    const fastPathDelay = payload.intentHint?.confidence === 'HIGH' ? 220 : 380;
+    await delay(fastPathDelay, signal);
     return clone(processAssistantChat(this.db, payload));
   }
 
+  async transcribeAssistantVoice(
+    payload: AssistantVoiceRequest,
+    signal?: AbortSignal
+  ): Promise<AssistantVoiceTranscribeResponse> {
+    await this.ensureHydrated();
+    await delay(200, signal);
+    const transcript =
+      payload.simulatedTranscript?.trim() || 'Transfer ke Siti dua ratus ribu';
+    return {
+      transcript,
+      durationSec: payload.durationSec,
+    };
+  }
+
   async sendAssistantVoice(
-    payload: AssistantVoiceRequest
+    payload: AssistantVoiceRequest,
+    signal?: AbortSignal
   ): Promise<AssistantVoiceResponse> {
     await this.ensureHydrated();
-    await delay(460);
+    await delay(460, signal);
     const transcript =
       payload.simulatedTranscript?.trim() || 'Transfer ke Siti dua ratus ribu';
     const assistant = processAssistantChat(this.db, {

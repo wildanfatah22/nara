@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   FlatList,
   KeyboardAvoidingView,
@@ -7,7 +7,6 @@ import {
   ScrollView,
   StyleSheet,
   Text,
-  TextInput,
   View,
 } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -17,9 +16,7 @@ import {
   CalendarClock,
   Mic,
   Play,
-  Receipt,
   RotateCcw,
-  Send,
   ShieldCheck,
   Trash2,
   Trophy,
@@ -30,6 +27,7 @@ import { BrandedLoader, NaraMascot } from '@/components';
 import { colors, naraColors, radius, spacing, typography } from '@/theme';
 import { formatIDR } from '@/utils/formatters';
 import { AssistantIntentCards } from '../components/AssistantIntentCards';
+import { ChatComposer } from '../components/ChatComposer';
 import { ReceiptSplitModal } from '../components/ReceiptSplitModal';
 import { VoiceRecorderModal } from '../components/VoiceRecorderModal';
 import { useSahabatWondr, type ChatMessageItem } from '../hooks/useSahabatWondr';
@@ -50,6 +48,29 @@ const QUICK_PROMPTS = [
   'Transfer ke Siti 11jt',
 ] as const;
 
+const WelcomeHeroHeader = React.memo(function WelcomeHeroHeader() {
+  return (
+    <View style={styles.welcomeHeroCard}>
+      <NaraMascot
+        variant="full"
+        mood="happy"
+        pose="waving"
+        size={96}
+        backdrop="ivory"
+        animated
+      />
+      <View style={styles.welcomeHeroTextWrap}>
+        <Text style={styles.welcomeHeroBadge}>SAHABAT AI · NARA</Text>
+        <Text style={styles.welcomeHeroTitle}>Halo, aku NARA!</Text>
+        <Text style={styles.welcomeHeroSub}>
+          Teman perjalanan keuanganmu. Ketik atau ucapkan perintah, lalu konfirmasi aman
+          dengan PIN.
+        </Text>
+      </View>
+    </View>
+  );
+});
+
 export function SahabatWondrScreen({ navigation, route }: Props) {
   const insets = useSafeAreaInsets();
   const listRef = useRef<FlatList<ChatMessageItem>>(null);
@@ -59,6 +80,7 @@ export function SahabatWondrScreen({ navigation, route }: Props) {
     schedules,
     rewardsWallet,
     isThinking,
+    thinkingReaction,
     isMutatingAction,
     sendMessage,
     sendVoiceMessage,
@@ -71,7 +93,6 @@ export function SahabatWondrScreen({ navigation, route }: Props) {
     claimQuestReward,
   } = useSahabatWondr();
 
-  const [inputText, setInputText] = useState('');
   const [voiceModalVisible, setVoiceModalVisible] = useState(false);
   const [receiptModalVisible, setReceiptModalVisible] = useState(false);
 
@@ -79,19 +100,19 @@ export function SahabatWondrScreen({ navigation, route }: Props) {
   useEffect(() => {
     if (initialPrompt && !initialPromptHandledRef.current) {
       initialPromptHandledRef.current = true;
-      sendMessage(initialPrompt);
+      sendMessage(initialPrompt, { source: 'QUICK_PROMPT' });
     }
   }, [initialPrompt, sendMessage]);
 
   const lastUserCommand =
     [...messages].reverse().find((m) => m.sender === 'USER')?.text ?? '';
 
-  const handleSend = () => {
-    const trimmed = inputText.trim();
-    if (!trimmed) return;
-    setInputText('');
-    sendMessage(trimmed);
-  };
+  const handleOpenVoice = useCallback(() => setVoiceModalVisible(true), []);
+  const handleOpenReceipt = useCallback(() => setReceiptModalVisible(true), []);
+  const handleSendFromComposer = useCallback(
+    (text: string) => sendMessage(text, { source: 'LOCAL_PARSER' }),
+    [sendMessage]
+  );
 
   const renderBubble = ({ item }: { item: ChatMessageItem }) => {
     const isUser = item.sender === 'USER';
@@ -385,40 +406,19 @@ export function SahabatWondrScreen({ navigation, route }: Props) {
           renderItem={renderBubble}
           contentContainerStyle={styles.chatContent}
           onContentSizeChange={() => listRef.current?.scrollToEnd({ animated: true })}
-          ListHeaderComponent={
-            <View style={styles.welcomeHeroCard}>
-              <NaraMascot
-                variant="full"
-                mood="happy"
-                pose="waving"
-                size={96}
-                backdrop="ivory"
-                animated
-              />
-              <View style={styles.welcomeHeroTextWrap}>
-                <Text style={styles.welcomeHeroBadge}>SAHABAT AI · NARA</Text>
-                <Text style={styles.welcomeHeroTitle}>Halo, aku NARA!</Text>
-                <Text style={styles.welcomeHeroSub}>
-                  Teman perjalanan keuanganmu. Ketik atau ucapkan perintah, lalu konfirmasi aman
-                  dengan PIN.
-                </Text>
-              </View>
-            </View>
-          }
+          ListHeaderComponent={WelcomeHeroHeader}
           ListFooterComponent={
             isThinking ? (
               <View style={styles.thinkingRow}>
                 <NaraMascot
                   variant="head"
-                  mood={mapAssistantPayloadToNara(null, { isThinking: true }).mood}
+                  mood={thinkingReaction.mood}
                   size={44}
                   backdrop="ivory"
                   animated
                 />
                 <View style={styles.thinkingBubble}>
-                  <Text style={styles.thinkingText}>
-                    {mapAssistantPayloadToNara(null, { isThinking: true }).captionHint}
-                  </Text>
+                  <Text style={styles.thinkingText}>{thinkingReaction.captionHint}</Text>
                 </View>
               </View>
             ) : undefined
@@ -435,7 +435,7 @@ export function SahabatWondrScreen({ navigation, route }: Props) {
             {QUICK_PROMPTS.map((prompt) => (
               <Pressable
                 key={prompt}
-                onPress={() => sendMessage(prompt)}
+                onPress={() => sendMessage(prompt, { source: 'QUICK_PROMPT' })}
                 style={({ pressed }) => [styles.promptChip, pressed && styles.pressed]}
               >
                 <Text style={styles.promptText}>{prompt}</Text>
@@ -444,52 +444,14 @@ export function SahabatWondrScreen({ navigation, route }: Props) {
           </ScrollView>
         </View>
 
-        {/* Composer */}
-        <View
-          style={[
-            styles.composer,
-            { paddingBottom: Math.max(insets.bottom, spacing.sm) + spacing.xs },
-          ]}
-        >
-          <Pressable
-            onPress={() => setVoiceModalVisible(true)}
-            style={({ pressed }) => [styles.micBtn, pressed && styles.pressed]}
-            accessibilityLabel="Input suara"
-          >
-            <Mic size={20} color={colors.textPrimary} />
-          </Pressable>
-
-          <Pressable
-            onPress={() => setReceiptModalVisible(true)}
-            style={({ pressed }) => [styles.micBtn, pressed && styles.pressed]}
-            accessibilityLabel="Scan struk split bill"
-          >
-            <Receipt size={19} color={colors.brandOrangeDark} />
-          </Pressable>
-
-          <TextInput
-            value={inputText}
-            onChangeText={setInputText}
-            placeholder="Ketik perintah, mis. transfer ke Andi 500rb"
-            placeholderTextColor={colors.textMuted}
-            returnKeyType="send"
-            onSubmitEditing={handleSend}
-            style={styles.textInput}
-          />
-
-          <Pressable
-            onPress={handleSend}
-            disabled={!inputText.trim() || isThinking}
-            style={({ pressed }) => [
-              styles.sendBtn,
-              (!inputText.trim() || isThinking) && styles.sendBtnDisabled,
-              pressed && styles.pressed,
-            ]}
-            accessibilityLabel="Kirim pesan"
-          >
-            <Send size={18} color={colors.textPrimary} />
-          </Pressable>
-        </View>
+        {/* Isolated Memoized Composer */}
+        <ChatComposer
+          bottomInset={insets.bottom}
+          isBusy={isThinking}
+          onSend={handleSendFromComposer}
+          onPressVoice={handleOpenVoice}
+          onPressReceipt={handleOpenReceipt}
+        />
       </KeyboardAvoidingView>
 
       <VoiceRecorderModal
@@ -690,45 +652,6 @@ const styles = StyleSheet.create({
   promptText: {
     ...typography.captionMedium,
     color: colors.textPrimary,
-  },
-  composer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.sm,
-    paddingHorizontal: spacing.md,
-    paddingTop: spacing.sm,
-    backgroundColor: colors.bgPrimary,
-    borderTopWidth: 1,
-    borderTopColor: colors.borderLight,
-  },
-  micBtn: {
-    width: 42,
-    height: 42,
-    borderRadius: 21,
-    backgroundColor: colors.bgSecondary,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  textInput: {
-    flex: 1,
-    minHeight: 42,
-    maxHeight: 96,
-    backgroundColor: colors.bgSecondary,
-    borderRadius: radius.pill,
-    paddingHorizontal: spacing.lg,
-    ...typography.body,
-    color: colors.textPrimary,
-  },
-  sendBtn: {
-    width: 42,
-    height: 42,
-    borderRadius: 21,
-    backgroundColor: colors.brandTeal,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  sendBtnDisabled: {
-    backgroundColor: colors.surfaceMuted,
   },
   pressed: {
     opacity: 0.72,

@@ -345,4 +345,40 @@ describe('MockApiService & assistantEngine integration', () => {
     assert.equal(topupVoice.assistant.payload?.kind, 'TOPUP_BILL_INTENT');
     assert.equal(topupVoice.assistant.payload?.amount, 100000);
   });
+
+  it('supports Two-Step Voice (transcribe -> chat with intentHint) and AbortSignal cancellation', async () => {
+    const transcribed = await service.transcribeAssistantVoice({
+      sessionId: 'ses_voice_twostep',
+      audioUri: 'file:///mock/voice-twostep.m4a',
+      durationSec: 2,
+      simulatedTranscript: 'Transfer ke Siti 200rb',
+    });
+    assert.equal(transcribed.transcript, 'Transfer ke Siti 200rb');
+    assert.equal(transcribed.durationSec, 2);
+
+    const chatRes = await service.sendAssistantMessage({
+      sessionId: 'ses_voice_twostep',
+      message: transcribed.transcript,
+      intentHint: {
+        tier0Action: 'TRANSFER',
+        extractedAmount: 200000,
+        recipientHint: 'Siti',
+        confidence: 'HIGH',
+        source: 'LOCAL_PARSER',
+      },
+    });
+    assert.equal(chatRes.intentType, 'TRANSFER_INTENT');
+    assert.equal(chatRes.payload?.kind, 'TRANSFER_INTENT');
+
+    const controller = new AbortController();
+    controller.abort();
+    await assert.rejects(
+      () =>
+        service.sendAssistantMessage(
+          { sessionId: 'ses_abort', message: 'Transfer ke Siti 200rb' },
+          controller.signal
+        ),
+      /ABORTED/
+    );
+  });
 });

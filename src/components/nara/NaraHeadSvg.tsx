@@ -435,7 +435,7 @@ interface NaraHeadSvgProps {
 /**
  * Standalone SVG rendering of NARA's head & crest.
  */
-export function NaraHeadSvg({
+export const NaraHeadSvg = React.memo(function NaraHeadSvg({
   size,
   mood = 'happy',
   showAccents = true,
@@ -459,4 +459,4 @@ export function NaraHeadSvg({
       />
     </Svg>
   );
-}
+});

@@ -9,6 +9,7 @@ import type {
   AssistantTopupBillExecuteRequest,
   AssistantVoiceRequest,
   AssistantVoiceResponse,
+  AssistantVoiceTranscribeResponse,
   AuthSessionData,
   BankItem,
   BiometricLoginRequest,
@@ -138,10 +139,39 @@ export const realApiService: WondrApiService = {
       })
     ),
 
-  sendAssistantMessage: (payload: AssistantChatRequest) =>
-    unwrap(httpClient.post<ApiResponse<AssistantChatResponse>>('/assistant/chat', payload)),
+  sendAssistantMessage: (payload: AssistantChatRequest, signal?: AbortSignal) =>
+    unwrap(
+      httpClient.post<ApiResponse<AssistantChatResponse>>('/assistant/chat', payload, {
+        signal,
+      })
+    ),
 
-  sendAssistantVoice: (payload: AssistantVoiceRequest) => {
+  transcribeAssistantVoice: (payload: AssistantVoiceRequest, signal?: AbortSignal) => {
+    const formData = new FormData();
+    formData.append('sessionId', payload.sessionId);
+    formData.append('audio', {
+      uri: payload.audioUri,
+      name: 'voice-command.m4a',
+      type: 'audio/m4a',
+    } as unknown as Blob);
+    if (typeof payload.durationSec === 'number') {
+      formData.append('durationSec', String(payload.durationSec));
+    }
+    return unwrap(
+      httpClient.post<ApiResponse<AssistantVoiceTranscribeResponse>>(
+        '/assistant/voice/transcribe',
+        formData,
+        {
+          signal,
+          headers: {
+            'Content-Type': 'multipart/form-data',
+          },
+        }
+      )
+    );
+  },
+
+  sendAssistantVoice: (payload: AssistantVoiceRequest, signal?: AbortSignal) => {
     const formData = new FormData();
     formData.append('sessionId', payload.sessionId);
     formData.append('audio', {
@@ -157,6 +187,7 @@ export const realApiService: WondrApiService = {
     }
     return unwrap(
       httpClient.post<ApiResponse<AssistantVoiceResponse>>('/assistant/voice', formData, {
+        signal,
         headers: {
           'Content-Type': 'multipart/form-data',
         },

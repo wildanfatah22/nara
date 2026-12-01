@@ -18,7 +18,7 @@ import {
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { RootStackParamList, TransferDraft } from '@/app/navigation/types';
 import { BottomSheetModal, CustomNumpad, SourceAccountPickerModal } from '@/components';
-import { useSahabatWondr } from '@/features/assistant/hooks/useSahabatWondr';
+import { useRewardsWallet } from '@/features/assistant/hooks/useSahabatWondr';
 import { useTransaksiData } from '@/features/transaksi/hooks/useTransaksiData';
 import { useUiStore } from '@/store/uiStore';
 import { colors, radius, spacing, typography } from '@/theme';
@@ -35,7 +35,7 @@ type Props = NativeStackScreenProps<RootStackParamList, 'QrisPayment'>;
 export function QrisPaymentScreen({ navigation, route }: Props) {
   const insets = useSafeAreaInsets();
   const { accounts } = useTransaksiData();
-  const { rewardsWallet } = useSahabatWondr();
+  const { data: rewardsWallet } = useRewardsWallet();
   const selectedVoucherId = useUiStore((s) => s.selectedVoucherId);
   const setSelectedVoucherId = useUiStore((s) => s.setSelectedVoucherId);
   const isBalanceHidden = useUiStore((s) => s.isBalanceHidden);
