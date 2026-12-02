@@ -1,0 +1,88 @@
+import { ApiClientError } from '@/services/api/types';
+
+export interface VoiceErrorFeedback {
+  userBubbleText: string;
+  assistantReplyText: string;
+}
+
+/**
+ * Removes explicit Content-Type when sending FormData so React Native XMLHttpRequest
+ * auto-generates the exact multipart/form-data boundary header.
+ */
+export function stripContentTypeForFormData(
+  data: unknown,
+  headers?: {
+    delete?: (headerName: string) => unknown;
+    [key: string]: unknown;
+  }
+): void {
+  if (!headers || typeof FormData === 'undefined' || !(data instanceof FormData)) {
+    return;
+  }
+  if (typeof headers.delete === 'function') {
+    headers.delete('Content-Type');
+    headers.delete('content-type');
+  } else {
+    delete headers['Content-Type'];
+    delete headers['content-type'];
+  }
+}
+
+/**
+ * Maps backend/network STT failures into clear user & assistant messages instead of a generic error.
+ */
+export function formatVoiceErrorFeedback(
+  err: unknown,
+  simulatedTranscript?: string
+): VoiceErrorFeedback {
+  const sim = simulatedTranscript?.trim();
+  if (err instanceof ApiClientError) {
+    switch (err.code) {
+      case 'FEATURE_MAINTENANCE':
+        return {
+          userBubbleText: sim || 'Layanan transkripsi suara belum aktif',
+          assistantReplyText:
+            err.message ||
+            'Layanan transkripsi suara belum aktif di server. Kamu tetap bisa mengetik perintah langsung di chat.',
+        };
+      case 'VALIDATION_ERROR':
+        return {
+          userBubbleText: sim || 'Audio suara tidak terbaca',
+          assistantReplyText:
+            err.message ||
+            'Suara belum terdengar jelas atau format audio tidak didukung. Silakan rekam ulang.',
+        };
+      case 'NETWORK_ERROR':
+        return {
+          userBubbleText: sim || 'Koneksi pesan suara terputus',
+          assistantReplyText:
+            'Gagal mengunggah rekaman suara ke server. Periksa koneksi Wi-Fi/jaringan atau status backend.',
+        };
+      case 'UNAUTHORIZED':
+        return {
+          userBubbleText: sim || 'Sesi berakhir saat mengirim suara',
+          assistantReplyText: err.message || 'Sesi login berakhir. Silakan masuk kembali.',
+        };
+      case 'RATE_LIMITED':
+        return {
+          userBubbleText: sim || 'Terlalu banyak permintaan suara',
+          assistantReplyText: err.message || 'Mohon tunggu sebentar sebelum merekam ulang.',
+        };
+      default:
+        return {
+          userBubbleText: sim || 'Perintah suara tidak dapat diproses',
+          assistantReplyText:
+            err.message ||
+            'Maaf, audio perintah suara gagal diproses. Coba rekam ulang beberapa saat lagi.',
+        };
+    }
+  }
+
+  return {
+    userBubbleText: sim || 'Perintah suara tidak dapat diproses',
+    assistantReplyText:
+      err instanceof Error && err.message
+        ? err.message
+        : 'Maaf, audio perintah suara gagal diproses. Coba rekam ulang beberapa saat lagi.',
+  };
+}

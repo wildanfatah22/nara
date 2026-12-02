@@ -270,7 +270,8 @@ export type AssistantIntentType =
   | 'SPENDING_ANOMALY'
   | 'QUEST_PROGRESS'
   | 'CLARIFICATION'
-  | 'GENERAL_HELP';
+  | 'GENERAL_HELP'
+  | 'OUT_OF_SCOPE';
 
 export interface AssistantRecipientCandidate {
   id: string;

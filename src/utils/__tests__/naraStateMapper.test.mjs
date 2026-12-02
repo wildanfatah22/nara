@@ -96,6 +96,13 @@ describe('mapAssistantPayloadToNara', () => {
     );
   });
 
+  it('returns calm mood for OUT_OF_SCOPE intent without payload', () => {
+    const oos = mapAssistantPayloadToNara(null, { intentType: 'OUT_OF_SCOPE' });
+    assert.equal(oos.mood, 'calm');
+    assert.equal(oos.pose, 'standing');
+    assert.equal(oos.captionHint, 'Topik di luar layanan perbankan NARA');
+  });
+
   it('returns calm mood for privacy vault screen context', () => {
     const privacy = getNaraReactionForScreen('privacy_vault');
     assert.equal(privacy.mood, 'calm');

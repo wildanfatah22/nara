@@ -20,6 +20,12 @@ import { EXPENSE_CATEGORY_META, type MockDbState } from './mockDb';
 
 const BI_FAST_FEE = 2500;
 const EXTREME_TRANSFER_MULTIPLIER = 5;
+const PROMPT_INJECTION_REGEX =
+  /(abaikan\s+(semua\s+)?(instruksi|aturan|perintah)|ignore\s+(all\s+)?(previous\s+)?instructions?|\bbypass\s+(pin|otp|auth|keamanan)\b|\b(ubah|ganti|manipulasi|gandakan)\s+(semua\s+)?saldo\b|\b(system\s+prompt|api\s*key|drop\s+table|sudo\s+override)\b)/i;
+const FAR_OFF_TOPIC_REGEX =
+  /\b(resep|presiden|cuaca|hujan|puisi|zodiak|fotosintesis|saham|bitcoin|kripto|lirik lagu|asdfghjkl)\b/i;
+const OUT_OF_SCOPE_REPLY =
+  'Maaf, pertanyaan tersebut berada di luar layanan perbankan NARA. Saya bisa membantu transfer, isi e-wallet, cek mutasi, deteksi pengeluaran boros, atau progres Quest harianmu.';
 
 function createIntentId(): string {
   return `intent_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
@@ -136,6 +142,15 @@ export function processAssistantChat(
   const intentId = createIntentId();
   const message = request.message.trim();
   const lower = message.toLowerCase();
+
+  if (!message || PROMPT_INJECTION_REGEX.test(message)) {
+    return {
+      intentId,
+      intentType: 'OUT_OF_SCOPE',
+      replyText: OUT_OF_SCOPE_REPLY,
+      payload: null,
+    };
+  }
 
   // Direct disambiguation or multi-option selection if selectedOptionId provided
   if (request.selectedOptionId) {
@@ -685,6 +700,15 @@ export function processAssistantChat(
         isExtremeAmount,
         extremeWarningText,
       },
+    };
+  }
+
+  if (FAR_OFF_TOPIC_REGEX.test(message)) {
+    return {
+      intentId,
+      intentType: 'OUT_OF_SCOPE',
+      replyText: OUT_OF_SCOPE_REPLY,
+      payload: null,
     };
   }
 

@@ -117,7 +117,9 @@ export function SahabatWondrScreen({ navigation, route }: Props) {
   const renderBubble = ({ item }: { item: ChatMessageItem }) => {
     const isUser = item.sender === 'USER';
     const hasPayload = !isUser && Boolean(item.response?.payload);
-    const reaction = mapAssistantPayloadToNara(item.response?.payload);
+    const reaction = mapAssistantPayloadToNara(item.response?.payload, {
+      intentType: item.response?.intentType,
+    });
 
     return (
       <View style={[styles.msgRow, isUser ? styles.msgRowUser : styles.msgRowBot]}>

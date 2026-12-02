@@ -21,6 +21,7 @@ import {
   classifyTier0Command,
   type OptimisticNaraThinking,
 } from '../utils/tier0PreClassifier';
+import { formatVoiceErrorFeedback } from '../utils/voiceErrorMapper';
 
 export interface ChatMessageItem {
   id: string;
@@ -353,23 +354,19 @@ export function useSahabatWondr() {
       };
 
       void runTwoStepVoice()
-        .catch(() => {
+        .catch((err: unknown) => {
           if (controller.signal.aborted) return;
+          const feedback = formatVoiceErrorFeedback(err, params.simulatedTranscript);
           setMessages((prev) => [
             ...prev.map((msg) =>
               msg.id === tempUserId && msg.text === 'Mengenali ucapan...'
-                ? {
-                    ...msg,
-                    text:
-                      params.simulatedTranscript?.trim() ||
-                      'Perintah suara tidak dapat diproses',
-                  }
+                ? { ...msg, text: feedback.userBubbleText }
                 : msg
             ),
             {
               id: `err_${Date.now()}`,
               sender: 'ASSISTANT',
-              text: 'Maaf, audio perintah suara gagal diproses. Coba rekam ulang beberapa saat lagi.',
+              text: feedback.assistantReplyText,
             },
           ]);
         })

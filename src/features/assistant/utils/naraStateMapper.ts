@@ -1,5 +1,5 @@
 import type { NaraMood, NaraPose, NaraProp } from '@/components';
-import type { AssistantPayload } from '@/services/api/types';
+import type { AssistantIntentType, AssistantPayload } from '@/services/api/types';
 
 export interface NaraReaction {
   mood: NaraMood;
@@ -24,8 +24,8 @@ export type NaraScreenContext =
  * warnings/errors use gentle concerned).
  */
 export function mapAssistantPayloadToNara(
-  payload: AssistantPayload | undefined,
-  options?: { isThinking?: boolean; isVoiceRecording?: boolean }
+  payload: AssistantPayload | null | undefined,
+  options?: { isThinking?: boolean; isVoiceRecording?: boolean; intentType?: AssistantIntentType }
 ): NaraReaction {
   if (options?.isThinking) {
     return {
@@ -46,6 +46,14 @@ export function mapAssistantPayloadToNara(
   }
 
   if (!payload) {
+    if (options?.intentType === 'OUT_OF_SCOPE') {
+      return {
+        mood: 'calm',
+        pose: 'standing',
+        prop: 'none',
+        captionHint: 'Topik di luar layanan perbankan NARA',
+      };
+    }
     return {
       mood: 'happy',
       pose: 'standing',

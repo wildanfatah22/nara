@@ -202,7 +202,15 @@ export function VoiceRecorderModal({
       // Tetap lanjutkan memakai URI bila tersedia atau fallback
     }
 
-    const audioUri = audioRecorder.uri ?? recorderState.url ?? 'file://voice-command.m4a';
+    const recordedUri = audioRecorder.uri ?? recorderState.url ?? null;
+    if (!recordedUri && !ENV.USE_MOCK_API) {
+      setErrorMessage('File rekaman suara tidak ditemukan di perangkat. Coba rekam ulang ya.');
+      setStep('ERROR');
+      isStoppingRef.current = false;
+      return;
+    }
+
+    const audioUri = recordedUri ?? 'file://voice-command.m4a';
     setCapturedDurationSec(elapsedSec);
     setCapturedUri(audioUri);
 

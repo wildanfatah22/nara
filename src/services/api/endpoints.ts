@@ -165,12 +165,7 @@ export const realApiService: WondrApiService = {
       httpClient.post<ApiResponse<AssistantVoiceTranscribeResponse>>(
         '/assistant/voice/transcribe',
         formData,
-        {
-          signal,
-          headers: {
-            'Content-Type': 'multipart/form-data',
-          },
-        }
+        { signal }
       )
     );
   },
@@ -192,9 +187,6 @@ export const realApiService: WondrApiService = {
     return unwrap(
       httpClient.post<ApiResponse<AssistantVoiceResponse>>('/assistant/voice', formData, {
         signal,
-        headers: {
-          'Content-Type': 'multipart/form-data',
-        },
       })
     );
   },

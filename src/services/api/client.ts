@@ -1,5 +1,6 @@
 import axios, { AxiosError, type InternalAxiosRequestConfig } from 'axios';
 import { ENV } from '@/config/env';
+import { stripContentTypeForFormData } from '@/features/assistant/utils/voiceErrorMapper';
 import { secureStorage } from '@/utils/secureStorage';
 import { ApiClientError, type ApiErrorCode, type ApiResponse } from './types';
 
@@ -26,6 +27,10 @@ export const httpClient = axios.create({
 });
 
 httpClient.interceptors.request.use(async (config: InternalAxiosRequestConfig) => {
+  stripContentTypeForFormData(
+    config.data,
+    config.headers as { delete?: (name: string) => unknown; [key: string]: unknown }
+  );
   const deviceId = await secureStorage.getOrCreateDeviceId();
   if (!config.headers['X-Device-Id']) {
     config.headers['X-Device-Id'] = deviceId;
