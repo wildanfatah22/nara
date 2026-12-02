@@ -11,11 +11,13 @@ import {
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { RootStackParamList } from '@/app/navigation/types';
 import { SegmentedPillTabs, SkeletonShimmer } from '@/components';
+import { ENV } from '@/config/env';
 import { useTransaksiData } from '@/features/transaksi/hooks/useTransaksiData';
 import type { RecapType } from '@/services/api/types';
 import { useUiStore } from '@/store/uiStore';
 import { colors, radius, spacing, typography } from '@/theme';
 import { formatIDR, formatPercentage } from '@/utils/formatters';
+import { getDefaultActivePeriod, getRecentPeriods } from '@/utils/periodUtils';
 import { AccountFilterSheet } from '../components/AccountFilterSheet';
 import { DonutChart } from '../components/DonutChart';
 import { renderCategoryIcon } from '../components/categoryIcons';
@@ -23,7 +25,7 @@ import { useFinancialRecap } from '../hooks/useInsightData';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'RekapDetail'>;
 
-const AVAILABLE_PERIODS = ['2026-09', '2026-10', '2026-11'] as const;
+const AVAILABLE_PERIODS = getRecentPeriods(getDefaultActivePeriod(ENV.USE_MOCK_API), 6);
 
 const RECAP_TYPE_OPTIONS = [
   { key: 'INCOME', label: 'Pemasukan' },
@@ -42,9 +44,7 @@ export function RekapDetailScreen({ navigation }: Props) {
   const { accounts } = useTransaksiData();
   const recapQuery = useFinancialRecap(selectedPeriod, selectedAccountIds, recapType);
 
-  const periodIdx = AVAILABLE_PERIODS.indexOf(
-    selectedPeriod as (typeof AVAILABLE_PERIODS)[number]
-  );
+  const periodIdx = AVAILABLE_PERIODS.indexOf(selectedPeriod);
   const canGoPrev = periodIdx > 0;
   const canGoNext = periodIdx >= 0 && periodIdx < AVAILABLE_PERIODS.length - 1;
 

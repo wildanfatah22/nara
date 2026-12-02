@@ -213,7 +213,7 @@ export class MockApiService implements WondrApiService {
     badge.progressCurrent = Math.min(badge.progressTarget, badge.progressCurrent + delta);
     if (!badge.unlocked && badge.progressCurrent >= badge.progressTarget) {
       badge.unlocked = true;
-      badge.unlockedAtLabel = '28 Nov 2026';
+      badge.unlockedAtLabel = formatShortDateLabel(new Date().toISOString());
     }
   }
 
@@ -267,6 +267,10 @@ export class MockApiService implements WondrApiService {
       expiresIn: 3600,
       user: clone(this.db.user),
     };
+  }
+
+  async enrollBiometric(_payload: BiometricLoginRequest): Promise<void> {
+    await delay(100);
   }
 
   async refreshToken(_payload: RefreshTokenRequest): Promise<RefreshTokenData> {
@@ -723,7 +727,12 @@ export class MockApiService implements WondrApiService {
       throw new ApiClientError('Rekening sumber tidak ditemukan.', 403, 'FORBIDDEN');
     }
 
-    const adminFee = payload.transferMethod === 'BI_FAST' ? 2500 : 6500;
+    const adminFee =
+      payload.transferMethod === 'INTERNAL'
+        ? 0
+        : payload.transferMethod === 'BI_FAST'
+          ? 2500
+          : 6500;
     if (!Number.isInteger(payload.amount) || payload.amount <= 0) {
       throw new ApiClientError('Nominal transfer tidak valid.', 400, 'VALIDATION_ERROR');
     }
@@ -1070,7 +1079,7 @@ export class MockApiService implements WondrApiService {
     if (badge) {
       badge.progressCurrent = badge.progressTarget;
       badge.unlocked = true;
-      badge.unlockedAtLabel = '28 Nov 2026';
+      badge.unlockedAtLabel = formatShortDateLabel(new Date().toISOString());
     }
 
     const voucherExists = this.db.vouchers.some(

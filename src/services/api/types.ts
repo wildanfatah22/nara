@@ -52,6 +52,7 @@ export interface UserProfile {
   displayName: string;
   initials: string;
   poin: number;
+  role?: 'CUSTOMER' | 'ADMIN';
 }
 
 export interface AuthSessionData {
@@ -409,13 +410,18 @@ export interface SpendingAnomalyItem {
 
 export type QuestStatus = 'OFFERED' | 'ACTIVE' | 'COMPLETED' | 'CLAIMED';
 
+export type QuestType = 'SPEND_CAP' | 'ACTION_COUNT';
+
 export interface QuestItem {
   id: string;
+  questType?: QuestType;
   categoryCode: string;
   title: string;
   description: string;
   targetLimit: number;
   currentSpend: number;
+  targetCount?: number | null;
+  currentCount?: number;
   remainingDays: number;
   rewardBadgeTitle: string;
   rewardVoucherTitle: string;
@@ -750,7 +756,7 @@ export interface BankItem {
   supportsBiFast: boolean;
 }
 
-export type TransferMethodCode = 'BI_FAST' | 'REALTIME_ONLINE';
+export type TransferMethodCode = 'INTERNAL' | 'BI_FAST' | 'REALTIME_ONLINE';
 
 export type TransferInquiryRequest =
   | {
@@ -837,6 +843,7 @@ export interface QrisPaymentExecuteRequest {
 export interface WondrApiService {
   login(payload: LoginRequest): Promise<AuthSessionData>;
   biometricLogin(payload: BiometricLoginRequest): Promise<AuthSessionData>;
+  enrollBiometric(payload: BiometricLoginRequest): Promise<void>;
   refreshToken(payload: RefreshTokenRequest): Promise<RefreshTokenData>;
   logout(): Promise<void>;
 

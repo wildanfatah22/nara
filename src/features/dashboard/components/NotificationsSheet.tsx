@@ -14,8 +14,10 @@ import {
   useRecurringSchedules,
   useRewardsWallet,
 } from '@/features/assistant/hooks/useSahabatWondr';
+import { useUiStore } from '@/store/uiStore';
 import { colors, radius, spacing, typography } from '@/theme';
 import { formatIDR } from '@/utils/formatters';
+import { formatPeriodMonthYear } from '@/utils/periodUtils';
 
 interface NotificationsSheetProps {
   visible: boolean;
@@ -32,6 +34,7 @@ export function NotificationsSheet({
   onOpenRewards,
   onOpenWrapped,
 }: NotificationsSheetProps) {
+  const selectedPeriod = useUiStore((s) => s.selectedInsightPeriod);
   const { data: schedules = [] } = useRecurringSchedules();
   const { data: rewardsWallet } = useRewardsWallet();
   const { privacySettings } = usePrivacyVault();
@@ -79,7 +82,7 @@ export function NotificationsSheet({
             </View>
             <View style={styles.itemBody}>
               <Text style={styles.itemTitle}>
-                wondr Wrapped · November 2026 Siap!
+                wondr Wrapped · {formatPeriodMonthYear(selectedPeriod)} Siap!
               </Text>
               <Text style={styles.itemSub}>
                 Intip kategori terfavorit, jam aktif & kartu RPG pribadimu. Ketuk untuk lihat.

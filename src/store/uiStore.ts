@@ -1,10 +1,14 @@
 import { create } from 'zustand';
+import { ENV } from '@/config/env';
 import type { TransactionHistoryFilter } from '@/services/api/types';
+import { getDefaultActivePeriod } from '@/utils/periodUtils';
 
 export type DashboardTab = 'insight' | 'transaksi' | 'growth';
 
+const INITIAL_PERIOD = getDefaultActivePeriod(ENV.USE_MOCK_API);
+
 export const DEFAULT_HISTORY_FILTER: TransactionHistoryFilter = {
-  monthKey: '2026-11',
+  monthKey: INITIAL_PERIOD,
   sourceIds: [],
   periodPreset: null,
   customStartDate: null,
@@ -74,7 +78,7 @@ export const useUiStore = create<UiState>((set) => ({
   },
   comingSoonTitle: null,
   selectedInsightAccountIds: [],
-  selectedInsightPeriod: '2026-11',
+  selectedInsightPeriod: INITIAL_PERIOD,
   transactionHistoryFilter: DEFAULT_HISTORY_FILTER,
   shouldShowHistorySkeleton: false,
   selectedVoucherId: null,

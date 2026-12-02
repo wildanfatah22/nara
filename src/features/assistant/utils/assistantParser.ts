@@ -3,6 +3,41 @@
  * Shared by Tier-0 client pre-classifier and mock engine to keep behavior 100% consistent.
  */
 
+import { ENV } from '../../../config/env';
+import {
+  formatPeriodMonthYear,
+  getDefaultActivePeriod,
+  MONTH_NAMES_FULL_ID,
+  shiftPeriodYm,
+} from '../../../utils/periodUtils';
+
+const MONTH_KEYWORD_MAP: Record<string, number> = {
+  januari: 1,
+  jan: 1,
+  februari: 2,
+  feb: 2,
+  maret: 3,
+  mar: 3,
+  april: 4,
+  apr: 4,
+  mei: 5,
+  juni: 6,
+  jun: 6,
+  juli: 7,
+  jul: 7,
+  agustus: 8,
+  agu: 8,
+  agt: 8,
+  september: 9,
+  sep: 9,
+  oktober: 10,
+  okt: 10,
+  november: 11,
+  nov: 11,
+  desember: 12,
+  des: 12,
+};
+
 const SPOKEN_DIGIT_MULTIPLIER: Record<string, number> = {
   dua: 2,
   tiga: 3,
@@ -167,14 +202,24 @@ export interface ParsedMutationCriteria {
 export function parseMutationCriteria(message: string): ParsedMutationCriteria {
   const lower = message.toLowerCase();
 
-  let period = '2026-11';
-  let periodLabel = 'November 2026 (bulan ini)';
-  if (/\b(bulan lalu|oktober|okt)\b/.test(lower)) {
-    period = '2026-10';
-    periodLabel = 'Oktober 2026 (bulan lalu)';
-  } else if (/\b(september|sep)\b/.test(lower)) {
-    period = '2026-09';
-    periodLabel = 'September 2026';
+  const activeYm = getDefaultActivePeriod(ENV.USE_MOCK_API);
+  const [activeYear, activeMonth] = activeYm.split('-').map(Number);
+  let period = activeYm;
+  let periodLabel = `${formatPeriodMonthYear(activeYm)} (bulan ini)`;
+
+  if (/\bbulan lalu\b/.test(lower)) {
+    period = shiftPeriodYm(activeYm, -1);
+    periodLabel = `${formatPeriodMonthYear(period)} (bulan lalu)`;
+  } else {
+    for (const [kw, monthNum] of Object.entries(MONTH_KEYWORD_MAP)) {
+      const re = new RegExp(`\\b${kw}\\b`);
+      if (re.test(lower)) {
+        const year = monthNum > activeMonth ? activeYear - 1 : activeYear;
+        period = `${year}-${String(monthNum).padStart(2, '0')}`;
+        periodLabel = `${MONTH_NAMES_FULL_ID[monthNum - 1]} ${year}`;
+        break;
+      }
+    }
   }
 
   const isIncomeQuery = /\b(pemasukan|gaji|uang masuk)\b/.test(lower);

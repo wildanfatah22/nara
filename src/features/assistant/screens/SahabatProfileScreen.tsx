@@ -20,7 +20,9 @@ import type { RootStackParamList } from '@/app/navigation/types';
 import { BottomSheetModal, NaraMascot, PrimaryButton, SkeletonShimmer } from '@/components';
 import type { BadgeCategory, BadgeItem, BadgeTier } from '@/services/api/types';
 import { useAuthStore } from '@/store/authStore';
+import { useUiStore } from '@/store/uiStore';
 import { colors, naraColors, radius, spacing, typography } from '@/theme';
+import { formatPeriodMonthYear } from '@/utils/periodUtils';
 import { BadgeIcon } from '../components/BadgeIcon';
 import { useSahabatWondr } from '../hooks/useSahabatWondr';
 import { getNaraReactionForScreen } from '../utils/naraStateMapper';
@@ -44,6 +46,7 @@ const TIER_LABEL: Record<BadgeTier, string> = {
 
 export function SahabatProfileScreen({ navigation }: Props) {
   const user = useAuthStore((s) => s.user);
+  const selectedPeriod = useUiStore((s) => s.selectedInsightPeriod);
   const {
     rewardsWallet,
     isRewardsLoading,
@@ -155,7 +158,7 @@ export function SahabatProfileScreen({ navigation }: Props) {
                 </View>
 
                 <View style={styles.heroIdentity}>
-                  <Text style={styles.userName}>{user?.fullName ?? 'Nara Pratama'}</Text>
+                  <Text style={styles.userName}>{user?.fullName ?? '-'}</Text>
                   <View style={styles.classPill}>
                     <NaraMascot variant="head" size={20} backdrop="ivory" />
                     <Text style={styles.classTitle}>{profile.financialClass.title}</Text>
@@ -356,7 +359,7 @@ export function SahabatProfileScreen({ navigation }: Props) {
             </View>
 
             <PrimaryButton
-              label="Buka wondr Wrapped · November 2026"
+              label={`Buka wondr Wrapped · ${formatPeriodMonthYear(selectedPeriod)}`}
               onPress={() => navigation.navigate('WondrWrapped')}
             />
 

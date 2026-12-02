@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Share } from 'react-native';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { ENV } from '@/config/env';
 import { apiService } from '@/services';
 import {
   ApiClientError,
@@ -14,6 +15,7 @@ import {
 } from '@/services/api/types';
 import { useUiStore } from '@/store/uiStore';
 import { formatIDR } from '@/utils/formatters';
+import { getDefaultActivePeriod } from '@/utils/periodUtils';
 import { queryClient } from '@/utils/queryClient';
 import {
   classifyTier0Command,
@@ -419,7 +421,7 @@ export function useSahabatWondr() {
   };
 }
 
-export function useWondrWrapped(period = '2026-11') {
+export function useWondrWrapped(period = getDefaultActivePeriod(ENV.USE_MOCK_API)) {
   return useQuery({
     queryKey: ['assistant', 'wrapped', period],
     queryFn: () => apiService.getWondrWrapped(period),

@@ -63,6 +63,10 @@ export const realApiService: WondrApiService = {
   biometricLogin: (payload: BiometricLoginRequest) =>
     unwrap(httpClient.post<ApiResponse<AuthSessionData>>('/auth/biometric', payload)),
 
+  enrollBiometric: async (payload: BiometricLoginRequest) => {
+    await httpClient.post<ApiResponse<null>>('/auth/biometric/enroll', payload);
+  },
+
   refreshToken: (payload: RefreshTokenRequest) =>
     unwrap(httpClient.post<ApiResponse<RefreshTokenData>>('/auth/refresh', payload)),
 

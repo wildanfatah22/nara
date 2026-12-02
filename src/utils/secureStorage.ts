@@ -4,10 +4,14 @@ import { Platform } from 'react-native';
 const ACCESS_TOKEN_KEY = 'wondr_access_token';
 const REFRESH_TOKEN_KEY = 'wondr_refresh_token';
 const BIOMETRIC_TOKEN_KEY = 'wondr_biometric_token';
+const DEVICE_ID_KEY = 'wondr_device_id';
+const LAST_IDENTIFIER_KEY = 'wondr_last_identifier';
 
 // In-memory cache avoids repeated native Keychain/Keystore IPC on every HTTP request
 let accessTokenCache: string | null | undefined;
 let refreshTokenCache: string | null | undefined;
+let deviceIdCache: string | null | undefined;
+let lastIdentifierCache: string | null | undefined;
 
 async function setItem(key: string, value: string, requireAuth = false): Promise<void> {
   if (Platform.OS === 'web') return;
@@ -67,4 +71,34 @@ export const secureStorage = {
   },
   setBiometricToken: (token: string) => setItem(BIOMETRIC_TOKEN_KEY, token, true),
   getBiometricToken: () => getItem(BIOMETRIC_TOKEN_KEY),
+  getOrCreateDeviceId: async (): Promise<string> => {
+    if (deviceIdCache) {
+      return deviceIdCache;
+    }
+    if (Platform.OS === 'web') {
+      deviceIdCache = 'wondr-web-device-001';
+      return deviceIdCache;
+    }
+    const existing = await getItem(DEVICE_ID_KEY);
+    if (existing) {
+      deviceIdCache = existing;
+      return existing;
+    }
+    const generated = `wondr-rn-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
+    await setItem(DEVICE_ID_KEY, generated);
+    deviceIdCache = generated;
+    return generated;
+  },
+  setLastIdentifier: async (identifier: string): Promise<void> => {
+    lastIdentifierCache = identifier;
+    await setItem(LAST_IDENTIFIER_KEY, identifier);
+  },
+  getLastIdentifier: async (): Promise<string | null> => {
+    if (lastIdentifierCache !== undefined) {
+      return lastIdentifierCache;
+    }
+    const stored = await getItem(LAST_IDENTIFIER_KEY);
+    lastIdentifierCache = stored;
+    return stored;
+  },
 };

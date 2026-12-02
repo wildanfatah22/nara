@@ -25,9 +25,9 @@ export function PensionDetailScreen({ navigation }: Props) {
 
   const portfolio = data?.portfolio ?? {
     categoryName: 'Dana Pensiun',
-    totalValue: 2500000,
-    growthAmount: 12500,
-    growthPercentage: 0.5,
+    totalValue: 0,
+    growthAmount: 0,
+    growthPercentage: 0,
   };
 
   return (

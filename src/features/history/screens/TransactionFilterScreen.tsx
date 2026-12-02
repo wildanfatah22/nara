@@ -54,7 +54,7 @@ const STATUS_OPTIONS: readonly { key: TransactionStatusType; label: string }[] =
 ] as const;
 
 function formatDateBox(start: string | null, end: string | null): string {
-  if (!start || !end) return '25 - 27 November 2026';
+  if (!start || !end) return 'Pilih rentang tanggal';
   return `${start} s.d. ${end}`;
 }
 

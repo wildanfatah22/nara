@@ -11,11 +11,12 @@ interface AuthState {
   user: UserProfile | null;
   lastActivityAt: number;
   setSession: (session: AuthSessionData) => Promise<void>;
+  clearLocalSession: () => Promise<void>;
   logout: () => Promise<void>;
   touchActivity: () => void;
 }
 
-export const useAuthStore = create<AuthState>((set) => ({
+export const useAuthStore = create<AuthState>((set, get) => ({
   isAuthenticated: false,
   user: null,
   lastActivityAt: Date.now(),
@@ -31,12 +32,7 @@ export const useAuthStore = create<AuthState>((set) => ({
     });
   },
 
-  logout: async () => {
-    try {
-      await apiService.logout();
-    } catch {
-      // Proceed with local session teardown even if network fails
-    }
+  clearLocalSession: async () => {
     await secureStorage.clearTokens();
     queryClient.clear();
     useUiStore.getState().resetPrivacyMasks();
@@ -45,6 +41,17 @@ export const useAuthStore = create<AuthState>((set) => ({
       user: null,
       lastActivityAt: Date.now(),
     });
+  },
+
+  logout: async () => {
+    if (get().isAuthenticated) {
+      try {
+        await apiService.logout();
+      } catch {
+        // Proceed with local session teardown even if network/token fails
+      }
+    }
+    await get().clearLocalSession();
   },
 
   touchActivity: () => {
@@ -57,5 +64,5 @@ registerApiTokenProvider({
   getRefreshToken: () => secureStorage.getRefreshToken(),
   onTokensRefreshed: (accessToken, refreshToken) =>
     secureStorage.setTokens(accessToken, refreshToken),
-  onUnauthorized: () => useAuthStore.getState().logout(),
+  onUnauthorized: () => useAuthStore.getState().clearLocalSession(),
 });

@@ -10,6 +10,7 @@ import { ENV } from '@/config/env';
 import { useUiStore } from '@/store/uiStore';
 import { colors, radius, spacing, typography } from '@/theme';
 import { PIN_LENGTH } from '@/utils/validators';
+import { secureStorage } from '@/utils/secureStorage';
 import { useAuthActions } from '../hooks/useAuthActions';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'AuthLogin'>;
@@ -33,10 +34,15 @@ export function AuthLoginModal({ navigation }: Props) {
   const hasAutoTriggeredRef = useRef(false);
 
   useEffect(() => {
-    if (biometricAvailable && !hasAutoTriggeredRef.current) {
-      hasAutoTriggeredRef.current = true;
+    if (!biometricAvailable || hasAutoTriggeredRef.current) return;
+    hasAutoTriggeredRef.current = true;
+    void (async () => {
+      if (!ENV.USE_MOCK_API) {
+        const existingBio = await secureStorage.getBiometricToken();
+        if (!existingBio) return;
+      }
       void triggerBiometric();
-    }
+    })();
   }, [biometricAvailable, triggerBiometric]);
 
   useEffect(() => {

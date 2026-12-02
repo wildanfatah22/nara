@@ -53,7 +53,7 @@ export function TransferDetailScreen({ navigation, route }: Props) {
   const [selectedMethod, setSelectedMethod] = useState<TransferMethodOption>(
     inquiry.availableMethods[0] ?? {
       code: 'BI_FAST',
-      label: 'Transfer BI Fast (Rp2.500)',
+      label: `Transfer BI Fast (${formatIDR(2500)})`,
       adminFee: 2500,
     }
   );

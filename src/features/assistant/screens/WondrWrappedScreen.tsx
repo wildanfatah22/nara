@@ -132,10 +132,11 @@ const SLIDE_IDS = [0, 1, 2, 3, 4, 5] as const;
 export function WondrWrappedScreen({ navigation }: Props) {
   const insets = useSafeAreaInsets();
   const user = useAuthStore((s) => s.user);
+  const selectedPeriod = useUiStore((s) => s.selectedInsightPeriod);
   const markWrappedViewed = useUiStore((s) => s.markWrappedViewed);
   const dismissProfileHint = useUiStore((s) => s.dismissProfileHint);
   const { privacySettings } = usePrivacyVault();
-  const { data: wrapped, isLoading, isError } = useWondrWrapped('2026-11');
+  const { data: wrapped, isLoading, isError } = useWondrWrapped(selectedPeriod);
   const isPrivacyLocked =
     privacySettings?.allowWrappedAnalytics === false || isError;
 

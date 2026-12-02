@@ -29,7 +29,7 @@ export function TransferConfirmScreen({ navigation, route }: Props) {
   const isBillOrTopup =
     draft.assistantContext && draft.assistantContext.kind !== 'TRANSFER';
 
-  const senderFullName = (user?.fullName ?? 'Nara Pratama').toUpperCase();
+  const senderFullName = (user?.fullName ?? '').toUpperCase();
 
   return (
     <SafeAreaView style={styles.safeArea}>

@@ -153,6 +153,7 @@ export function SahabatWondrScreen({ navigation, route }: Props) {
               payload={item.response.payload}
               intentId={item.response.intentId}
               onConfirmTransfer={(p, intentId) => {
+                const defaultMethod = p.inquiry.availableMethods[0];
                 const draft: TransferDraft = {
                   inquiry: p.inquiry,
                   sourceAccountId: p.sourceAccount.id,
@@ -160,8 +161,12 @@ export function SahabatWondrScreen({ navigation, route }: Props) {
                   sourceAccountNumber: p.sourceAccount.accountNumber,
                   sourceBalance: p.sourceAccount.effectiveBalance,
                   amount: p.amount,
-                  transferMethod: 'BI_FAST',
-                  transferMethodLabel: 'Transfer BI Fast (Rp2.500)',
+                  transferMethod: defaultMethod?.code ?? 'BI_FAST',
+                  transferMethodLabel:
+                    defaultMethod?.label ??
+                    (p.adminFee === 0
+                      ? 'Transfer Sesama BNI (Rp0)'
+                      : `Transfer BI Fast (${formatIDR(p.adminFee)})`),
                   adminFee: p.adminFee,
                   purposeCode: 'OTHERS',
                   purposeLabel: 'Lainnya',
@@ -361,6 +366,7 @@ export function SahabatWondrScreen({ navigation, route }: Props) {
                     onPress={() =>
                       prepareRecurringExecution(sch.id, {
                         onSuccess: (p) => {
+                          const defaultMethod = p.inquiry.availableMethods[0];
                           const draft: TransferDraft = {
                             inquiry: p.inquiry,
                             sourceAccountId: p.sourceAccount.id,
@@ -368,8 +374,12 @@ export function SahabatWondrScreen({ navigation, route }: Props) {
                             sourceAccountNumber: p.sourceAccount.accountNumber,
                             sourceBalance: p.sourceAccount.effectiveBalance,
                             amount: p.amount,
-                            transferMethod: 'BI_FAST',
-                            transferMethodLabel: 'Transfer BI Fast (Rp2.500)',
+                            transferMethod: defaultMethod?.code ?? 'BI_FAST',
+                            transferMethodLabel:
+                              defaultMethod?.label ??
+                              (p.adminFee === 0
+                                ? 'Transfer Sesama BNI (Rp0)'
+                                : `Transfer BI Fast (${formatIDR(p.adminFee)})`),
                             adminFee: p.adminFee,
                             purposeCode: 'OTHERS',
                             purposeLabel: 'Lainnya',

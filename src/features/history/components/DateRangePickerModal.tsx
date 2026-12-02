@@ -3,7 +3,15 @@ import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-nati
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ChevronLeft, ChevronRight, X } from 'lucide-react-native';
 import { PrimaryButton } from '@/components';
+import { ENV } from '@/config/env';
 import { colors, radius, spacing, typography } from '@/theme';
+import {
+  getCurrentWibDateIso,
+  getCurrentWibYearMonth,
+  getDaysAgoWibIso,
+  getDefaultActivePeriod,
+  MONTH_NAMES_FULL_ID,
+} from '@/utils/periodUtils';
 
 interface DateRangePickerModalProps {
   visible: boolean;
@@ -13,23 +21,28 @@ interface DateRangePickerModalProps {
   onSave: (startDate: string, endDate: string) => void;
 }
 
-const MONTH_NAMES = [
-  'Januari',
-  'Februari',
-  'Maret',
-  'April',
-  'Mei',
-  'Juni',
-  'Juli',
-  'Agustus',
-  'September',
-  'Oktober',
-  'November',
-  'Desember',
-] as const;
-
 const WEEKDAYS = ['M', 'S', 'S', 'R', 'K', 'J', 'S'] as const;
-const TODAY_ISO = '2026-11-27';
+
+function resolveDefaultRangeAndAnchor() {
+  if (ENV.USE_MOCK_API) {
+    const period = getDefaultActivePeriod(true);
+    const [y, m] = period.split('-').map(Number);
+    return {
+      todayIso: `${period}-27`,
+      defaultStart: `${period}-25`,
+      defaultEnd: `${period}-27`,
+      viewMonth: { year: y, month: m - 1 },
+    };
+  }
+  const { year, monthIndex } = getCurrentWibYearMonth();
+  const todayIso = getCurrentWibDateIso();
+  return {
+    todayIso,
+    defaultStart: getDaysAgoWibIso(2),
+    defaultEnd: todayIso,
+    viewMonth: { year, month: monthIndex },
+  };
+}
 
 function buildMonthGrid(year: number, monthIndex: number): (string | null)[] {
   const firstDay = new Date(Date.UTC(year, monthIndex, 1)).getUTCDay();
@@ -50,7 +63,7 @@ function formatRangeSummary(start: string | null, end: string | null): string {
   if (!start) return 'Pilih tanggal awal dan akhir';
   const formatPart = (iso: string) => {
     const [y, m, d] = iso.split('-');
-    const monthName = MONTH_NAMES[Number(m) - 1] ?? m;
+    const monthName = MONTH_NAMES_FULL_ID[Number(m) - 1] ?? m;
     return `${Number(d)} ${monthName} ${y}`;
   };
   if (!end || start === end) return formatPart(start);
@@ -68,15 +81,17 @@ export function DateRangePickerModal({
   onSave,
 }: DateRangePickerModalProps) {
   const insets = useSafeAreaInsets();
-  const [viewMonth, setViewMonth] = useState({ year: 2026, month: 10 }); // Nov 2026 (0-indexed)
+  const defaults = useMemo(() => resolveDefaultRangeAndAnchor(), []);
+  const [viewMonth, setViewMonth] = useState(defaults.viewMonth);
   const [startDate, setStartDate] = useState<string | null>(initialStartDate);
   const [endDate, setEndDate] = useState<string | null>(initialEndDate);
 
   useEffect(() => {
     if (visible) {
-      setStartDate(initialStartDate ?? '2026-11-25');
-      setEndDate(initialEndDate ?? '2026-11-27');
-      setViewMonth({ year: 2026, month: 10 });
+      const fresh = resolveDefaultRangeAndAnchor();
+      setStartDate(initialStartDate ?? fresh.defaultStart);
+      setEndDate(initialEndDate ?? fresh.defaultEnd);
+      setViewMonth(fresh.viewMonth);
     }
   }, [visible, initialStartDate, initialEndDate]);
 
@@ -109,8 +124,9 @@ export function DateRangePickerModal({
   };
 
   const handleReset = () => {
-    setStartDate('2026-11-25');
-    setEndDate('2026-11-27');
+    const fresh = resolveDefaultRangeAndAnchor();
+    setStartDate(fresh.defaultStart);
+    setEndDate(fresh.defaultEnd);
   };
 
   const handleSave = () => {
@@ -132,7 +148,7 @@ export function DateRangePickerModal({
             <ChevronLeft size={20} color={colors.textPrimary} />
           </Pressable>
           <Text style={styles.monthHeader}>
-            {MONTH_NAMES[viewMonth.month]} {viewMonth.year}
+            {MONTH_NAMES_FULL_ID[viewMonth.month]} {viewMonth.year}
           </Text>
           <View style={styles.topRight}>
             <Pressable
@@ -179,7 +195,7 @@ export function DateRangePickerModal({
                 Boolean(startDate && endDate) &&
                 iso > (startDate ?? '') &&
                 iso < (endDate ?? '');
-              const isToday = iso === TODAY_ISO;
+              const isToday = iso === defaults.todayIso;
 
               return (
                 <Pressable

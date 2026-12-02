@@ -1,5 +1,6 @@
 import axios, { AxiosError, type InternalAxiosRequestConfig } from 'axios';
 import { ENV } from '@/config/env';
+import { secureStorage } from '@/utils/secureStorage';
 import { ApiClientError, type ApiErrorCode, type ApiResponse } from './types';
 
 type TokenProvider = {
@@ -25,6 +26,10 @@ export const httpClient = axios.create({
 });
 
 httpClient.interceptors.request.use(async (config: InternalAxiosRequestConfig) => {
+  const deviceId = await secureStorage.getOrCreateDeviceId();
+  if (!config.headers['X-Device-Id']) {
+    config.headers['X-Device-Id'] = deviceId;
+  }
   if (tokenProvider) {
     const token = await tokenProvider.getAccessToken();
     if (token) {
@@ -49,7 +54,25 @@ function normalizeAxiosError(err: AxiosError<ApiResponse<unknown>>): ApiClientEr
   return new ApiClientError(message, status, code, body?.error?.details);
 }
 
+const AUTH_NO_RETRY_PATHS = [
+  '/auth/login',
+  '/auth/biometric',
+  '/auth/refresh',
+  '/auth/logout',
+] as const;
+
 let refreshPromise: Promise<string | null> | null = null;
+let unauthorizedPromise: Promise<void> | null = null;
+
+async function handleUnauthorizedOnce(): Promise<void> {
+  if (!tokenProvider) return;
+  if (!unauthorizedPromise) {
+    unauthorizedPromise = Promise.resolve(tokenProvider.onUnauthorized()).finally(() => {
+      unauthorizedPromise = null;
+    });
+  }
+  await unauthorizedPromise;
+}
 
 httpClient.interceptors.response.use(
   (response) => response,
@@ -59,12 +82,15 @@ httpClient.interceptors.response.use(
       | undefined;
 
     const apiCode = error.response?.data?.error?.code;
+    const isAuthEndpoint = AUTH_NO_RETRY_PATHS.some((path) =>
+      originalRequest?.url?.includes(path)
+    );
     const isTokenExpired =
       error.response?.status === 401 &&
       (apiCode === 'TOKEN_EXPIRED' || apiCode === 'UNAUTHORIZED') &&
       originalRequest &&
       !originalRequest._retry &&
-      !originalRequest.url?.includes('/auth/refresh');
+      !isAuthEndpoint;
 
     if (isTokenExpired && tokenProvider) {
       originalRequest._retry = true;
@@ -73,9 +99,19 @@ httpClient.interceptors.response.use(
           refreshPromise = (async () => {
             const rt = await tokenProvider?.getRefreshToken();
             if (!rt) return null;
+            const deviceId = await secureStorage.getOrCreateDeviceId();
             const res = await axios.post<
               ApiResponse<{ accessToken: string; refreshToken: string }>
-            >(`${ENV.API_BASE_URL}/auth/refresh`, { refreshToken: rt });
+            >(
+              `${ENV.API_BASE_URL}/auth/refresh`,
+              { refreshToken: rt },
+              {
+                headers: {
+                  'X-App-Version': ENV.APP_VERSION,
+                  'X-Device-Id': deviceId,
+                },
+              }
+            );
             const { accessToken, refreshToken } = res.data.data;
             await tokenProvider?.onTokensRefreshed(accessToken, refreshToken);
             return accessToken;
@@ -89,8 +125,9 @@ httpClient.interceptors.response.use(
           originalRequest.headers.Authorization = `Bearer ${newToken}`;
           return httpClient(originalRequest);
         }
+        await handleUnauthorizedOnce();
       } catch {
-        await tokenProvider.onUnauthorized();
+        await handleUnauthorizedOnce();
       }
     }
 

@@ -4,6 +4,7 @@ import { PieChart } from 'lucide-react-native';
 import { SkeletonShimmer } from '@/components';
 import { useUiStore } from '@/store/uiStore';
 import { colors, radius, spacing, typography } from '@/theme';
+import { formatShortPeriodMonthYear } from '@/utils/periodUtils';
 import { useTransaksiData } from '../hooks/useTransaksiData';
 import { AccountCard } from './AccountCard';
 import { PromoCarousel } from './PromoCarousel';
@@ -26,6 +27,7 @@ export function TransaksiTabView({
   onPressWrapped,
 }: TransaksiTabViewProps) {
   const openComingSoon = useUiStore((s) => s.openComingSoon);
+  const selectedPeriod = useUiStore((s) => s.selectedInsightPeriod);
   const { accounts, promos, ewallets, isLoading } = useTransaksiData();
 
   if (isLoading && accounts.length === 0) {
@@ -108,7 +110,7 @@ export function TransaksiTabView({
           promos={[
             {
               id: 'prm_wrapped',
-              periodLabel: 'Baru · Nov 2026',
+              periodLabel: `Baru · ${formatShortPeriodMonthYear(selectedPeriod)}`,
               title: 'wondr Wrapped & Badge RPG Kamu Sudah Siap!',
               subtitle: 'Kilas Finansial',
               tag: 'Wrapped',

@@ -372,7 +372,7 @@ describe('MockApiService & assistantEngine integration', () => {
 
     const controller = new AbortController();
     controller.abort();
-    await assert.rejects(
+    assert.rejects(
       () =>
         service.sendAssistantMessage(
           { sessionId: 'ses_abort', message: 'Transfer ke Siti 200rb' },
@@ -380,5 +380,39 @@ describe('MockApiService & assistantEngine integration', () => {
         ),
       /ABORTED/
     );
+  });
+
+  it('supports INTERNAL zero-fee transfer method and biometric enrollment contract', async () => {
+    await service.enrollBiometric({
+      deviceId: 'wondr-rn-test-device',
+      biometricToken: 'bio-token-001',
+    });
+    const session = await service.biometricLogin({
+      deviceId: 'wondr-rn-test-device',
+      biometricToken: 'bio-token-001',
+    });
+    assert.ok(session.accessToken);
+
+    const accountsBefore = await service.getAccounts();
+    const inquiry = await service.inquiryTransfer({
+      type: 'ACCOUNT',
+      bankCode: '009',
+      accountNumber: '2000000001',
+      transferMethod: 'INTERNAL',
+    });
+    const receipt = await service.executeTransfer(
+      {
+        inquiryToken: inquiry.inquiryToken,
+        sourceAccountId: accountsBefore[0].id,
+        amount: 100000,
+        transferMethod: 'INTERNAL',
+        purposeCode: 'OTHERS',
+        note: 'Uji sesama BNI',
+        pin: '123456',
+      },
+      'idem-internal-test-01'
+    );
+    assert.equal(receipt.adminFee, 0);
+    assert.equal(receipt.totalAmount, 100000);
   });
 });

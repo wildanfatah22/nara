@@ -8,7 +8,6 @@ import { useUiStore } from '@/store/uiStore';
 import { secureStorage } from '@/utils/secureStorage';
 import { PIN_LENGTH, validatePin } from '@/utils/validators';
 
-const DEVICE_ID = 'wondr-rn-device-001';
 const BIOMETRIC_COOLDOWN_MS = 2500;
 
 let activeBiometricPromise: Promise<void> | null = null;
@@ -45,12 +44,31 @@ export function useAuthActions(onSuccess?: () => void) {
       setIsLoading(true);
       setErrorMsg(null);
       try {
+        const deviceId = await secureStorage.getOrCreateDeviceId();
+        const identifier =
+          (await secureStorage.getLastIdentifier()) ?? ENV.DEFAULT_LOGIN_IDENTIFIER;
         const session = await apiService.login({
-          identifier: 'nara.demo@example.com',
+          identifier,
           pin: enteredPin,
-          deviceId: DEVICE_ID,
+          deviceId,
         });
+        await secureStorage.setLastIdentifier(identifier);
         await setSession(session);
+        if (!ENV.USE_MOCK_API && biometricAvailable) {
+          try {
+            let bioToken = await secureStorage.getBiometricToken();
+            if (!bioToken) {
+              bioToken = `bio-bound-${deviceId}-${Date.now()}`;
+              await secureStorage.setBiometricToken(bioToken);
+            }
+            await apiService.enrollBiometric({
+              deviceId,
+              biometricToken: bioToken,
+            });
+          } catch {
+            // Non-blocking: PIN login succeeds even if biometric enrollment is deferred
+          }
+        }
         setPin('');
         onSuccess?.();
       } catch (err) {
@@ -64,7 +82,7 @@ export function useAuthActions(onSuccess?: () => void) {
         setIsLoading(false);
       }
     },
-    [onSuccess, setSession]
+    [biometricAvailable, onSuccess, setSession]
   );
 
   const handleDigit = useCallback(
@@ -111,6 +129,13 @@ export function useAuthActions(onSuccess?: () => void) {
           return;
         }
 
+        const deviceId = await secureStorage.getOrCreateDeviceId();
+        let bioToken = await secureStorage.getBiometricToken();
+        if (!bioToken && !ENV.USE_MOCK_API) {
+          setErrorMsg('Masuk dengan PIN 1× dulu untuk mengaktifkan biometrik perangkat.');
+          return;
+        }
+
         if (biometricAvailable) {
           setBiometricActive(true);
           const result = await LocalAuthentication.authenticateAsync({
@@ -127,15 +152,14 @@ export function useAuthActions(onSuccess?: () => void) {
         }
 
         setIsLoading(true);
-        // Retrieve or provision device-bound biometric token in hardware-backed SecureStore
-        let bioToken = await secureStorage.getBiometricToken();
+        // Provision mock biometric token when running in local mock mode
         if (!bioToken) {
-          bioToken = `bio-bound-${DEVICE_ID}-${Date.now()}`;
+          bioToken = `bio-bound-${deviceId}-${Date.now()}`;
           await secureStorage.setBiometricToken(bioToken);
         }
 
         const session = await apiService.biometricLogin({
-          deviceId: DEVICE_ID,
+          deviceId,
           biometricToken: bioToken,
         });
         await setSession(session);

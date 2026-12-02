@@ -19,8 +19,15 @@ export function QuestCard({
   onAccept,
   onClaim,
 }: QuestCardProps) {
-  const ratio = Math.min(1, quest.currentSpend / Math.max(quest.targetLimit, 1));
-  const withinBudget = quest.currentSpend <= quest.targetLimit;
+  const isActionCount = quest.questType === 'ACTION_COUNT';
+  const targetCount = Math.max(quest.targetCount ?? 1, 1);
+  const currentCount = quest.currentCount ?? 0;
+  const ratio = isActionCount
+    ? Math.min(1, currentCount / targetCount)
+    : Math.min(1, quest.currentSpend / Math.max(quest.targetLimit, 1));
+  const canClaim = isActionCount
+    ? currentCount >= targetCount
+    : quest.currentSpend <= quest.targetLimit;
 
   return (
     <View style={styles.card}>
@@ -44,10 +51,14 @@ export function QuestCard({
       <View style={styles.progressSection}>
         <View style={styles.progressLabels}>
           <Text style={styles.progressText}>
-            Terpakai {formatIDR(quest.currentSpend)}
+            {isActionCount
+              ? `Progres ${currentCount} aktivitas`
+              : `Terpakai ${formatIDR(quest.currentSpend)}`}
           </Text>
           <Text style={styles.progressLimit}>
-            Batas {formatIDR(quest.targetLimit)}
+            {isActionCount
+              ? `Target ${targetCount} aktivitas`
+              : `Batas ${formatIDR(quest.targetLimit)}`}
           </Text>
         </View>
         <View style={styles.progressTrack}>
@@ -56,7 +67,7 @@ export function QuestCard({
               styles.progressFill,
               {
                 width: `${Math.round(ratio * 100)}%`,
-                backgroundColor: withinBudget ? colors.incomeGreen : colors.expenseCoral,
+                backgroundColor: canClaim ? colors.incomeGreen : colors.expenseCoral,
               },
             ]}
           />
@@ -84,10 +95,16 @@ export function QuestCard({
         />
       ) : quest.status === 'ACTIVE' || quest.status === 'COMPLETED' ? (
         <PrimaryButton
-          label={withinBudget ? 'Klaim Reward' : 'Target Terlampaui'}
-          disabled={isBusy || !withinBudget}
+          label={
+            canClaim
+              ? 'Klaim Reward'
+              : isActionCount
+                ? 'Target Belum Tercapai'
+                : 'Target Terlampaui'
+          }
+          disabled={isBusy || !canClaim}
           onPress={() => onClaim(quest.id)}
-          style={[styles.cta, withinBudget && styles.claimBtn]}
+          style={[styles.cta, canClaim && styles.claimBtn]}
         />
       ) : (
         <View style={styles.claimedPill}>

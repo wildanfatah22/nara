@@ -6,6 +6,7 @@ import { useTransaksiData } from '@/features/transaksi/hooks/useTransaksiData';
 import type { FinancialRecapCategory, RecapType } from '@/services/api/types';
 import { useUiStore } from '@/store/uiStore';
 import { colors, radius, spacing, typography } from '@/theme';
+import { formatPeriodMonthYear } from '@/utils/periodUtils';
 import { useFinancialRecap, useInsightHighlight } from '../hooks/useInsightData';
 import { AccountFilterSheet } from './AccountFilterSheet';
 import { FinancialRecapCard } from './FinancialRecapCard';
@@ -49,7 +50,9 @@ export function InsightTabView({
             <NaraMascot variant="head" size={34} backdrop="white" />
           </View>
           <View style={styles.wrappedTextWrap}>
-            <Text style={styles.wrappedTitle}>wondr Wrapped · November 2026</Text>
+            <Text style={styles.wrappedTitle}>
+              wondr Wrapped · {formatPeriodMonthYear(selectedPeriod)}
+            </Text>
             <Text style={styles.wrappedSub}>
               Lihat kilas finansial & kartu RPG kamu bulan ini
             </Text>

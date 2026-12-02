@@ -20,23 +20,18 @@ import {
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { RootStackParamList } from '@/app/navigation/types';
 import { SkeletonShimmer } from '@/components';
+import { ENV } from '@/config/env';
 import type { TransactionHistoryItem } from '@/services/api/types';
 import { DEFAULT_HISTORY_FILTER, useUiStore } from '@/store/uiStore';
 import { colors, radius, spacing, typography } from '@/theme';
 import { formatIDR } from '@/utils/formatters';
+import { getDefaultActivePeriod, getRecentMonthPills } from '@/utils/periodUtils';
 import { AboutProofBottomSheet } from '../components/AboutProofBottomSheet';
 import { useTransactionHistory } from '../hooks/useHistoryData';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'TransactionHistory'>;
 
-const MONTH_PILLS = [
-  { key: '2026-06', label: 'Jun' },
-  { key: '2026-07', label: 'Jul' },
-  { key: '2026-08', label: 'Agu' },
-  { key: '2026-09', label: 'Sep' },
-  { key: '2026-10', label: 'Okt' },
-  { key: '2026-11', label: 'Nov' },
-] as const;
+const MONTH_PILLS = getRecentMonthPills(getDefaultActivePeriod(ENV.USE_MOCK_API), 6);
 
 type RowEntry =
   | { kind: 'date'; key: string; label: string }

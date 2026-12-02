@@ -20,6 +20,7 @@ import { useTransaksiData } from '@/features/transaksi/hooks/useTransaksiData';
 import { useUiStore } from '@/store/uiStore';
 import { colors, radius, spacing, typography } from '@/theme';
 import { formatIDR, formatIDRMasked } from '@/utils/formatters';
+import { formatWibDateLabel } from '@/utils/periodUtils';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Portfolio'>;
 type PortfolioTab = 'ASET' | 'PINJAMAN';
@@ -45,9 +46,11 @@ export function PortfolioScreen({ navigation }: Props) {
     () => accounts.reduce((sum, acc) => sum + acc.effectiveBalance, 0),
     [accounts]
   );
-  const dplkTotal = growthData?.portfolio.totalValue ?? 2500000;
+  const dplkTotal = growthData?.portfolio.totalValue ?? 0;
   const totalAssets = savingsTotal + dplkTotal;
   const totalLoans = 0;
+  const asOfDateTime = useMemo(() => formatWibDateLabel(new Date(), true), []);
+  const asOfDateOnly = useMemo(() => formatWibDateLabel(new Date(), false), []);
 
   const displayAmount = (value: number) =>
     isPortfolioHidden ? formatIDRMasked() : formatIDR(value);
@@ -185,7 +188,7 @@ export function PortfolioScreen({ navigation }: Props) {
                     <View style={styles.folderFooter}>
                       <View>
                         <Text style={styles.metaText}>
-                          Data per: 28 Nov 2026 · 09:02 WIB
+                          Data per: {asOfDateTime}
                         </Text>
                         <Text style={styles.metaText}>Termasuk saldo tertahan</Text>
                       </View>
@@ -229,7 +232,7 @@ export function PortfolioScreen({ navigation }: Props) {
                       <Text style={styles.bodyAmount}>{displayAmount(dplkTotal)}</Text>
                     </View>
                     <View style={styles.folderFooter}>
-                      <Text style={styles.metaText}>Data per: 28 Nov 2026</Text>
+                      <Text style={styles.metaText}>Data per: {asOfDateOnly}</Text>
                       <Pressable onPress={() => navigation.navigate('PensionDetail')}>
                         <Text style={styles.detailLink}>Lihat Detail</Text>
                       </Pressable>
@@ -275,7 +278,7 @@ export function PortfolioScreen({ navigation }: Props) {
                       <Text style={styles.bodyAmount}>{displayAmount(totalLoans)}</Text>
                     </View>
                     <View style={styles.folderFooter}>
-                      <Text style={styles.metaText}>Data per: 28 Nov 2026 · 09:01 WIB</Text>
+                      <Text style={styles.metaText}>Data per: {asOfDateTime}</Text>
                       <Pressable
                         onPress={() =>
                           navigation.navigate('AllAccounts', { initialTab: 'CREDIT_CARD' })
