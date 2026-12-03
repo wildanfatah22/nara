@@ -1,6 +1,24 @@
+import { resolveApiBaseUrl } from '@/utils/apiBaseUrl';
+
+declare const require:
+  | ((id: string) => {
+      NativeModules?: { SourceCode?: { scriptURL?: string } };
+    })
+  | undefined;
+
+function readMetroScriptUrl(): string | undefined {
+  if (typeof require !== 'function') {
+    return undefined;
+  }
+  try {
+    return require('react-native')?.NativeModules?.SourceCode?.scriptURL;
+  } catch {
+    return undefined;
+  }
+}
+
 export const ENV = {
-  API_BASE_URL:
-    process.env.EXPO_PUBLIC_API_BASE_URL?.trim() || 'http://localhost:8080/api/v1',
+  API_BASE_URL: resolveApiBaseUrl(process.env.EXPO_PUBLIC_API_BASE_URL, readMetroScriptUrl()),
   /**
    * Default true until backend is ready. Set EXPO_PUBLIC_USE_MOCK_API=false to hit live API.
    */

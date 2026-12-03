@@ -1,6 +1,7 @@
 import axios, { AxiosError, type InternalAxiosRequestConfig } from 'axios';
 import { ENV } from '@/config/env';
 import { stripContentTypeForFormData } from '@/features/assistant/utils/voiceErrorMapper';
+import { createRequestId } from '@/utils/apiBaseUrl';
 import { secureStorage } from '@/utils/secureStorage';
 import { ApiClientError, type ApiErrorCode, type ApiResponse } from './types';
 
@@ -34,6 +35,9 @@ httpClient.interceptors.request.use(async (config: InternalAxiosRequestConfig) =
   const deviceId = await secureStorage.getOrCreateDeviceId();
   if (!config.headers['X-Device-Id']) {
     config.headers['X-Device-Id'] = deviceId;
+  }
+  if (!config.headers['X-Request-Id']) {
+    config.headers['X-Request-Id'] = createRequestId();
   }
   if (tokenProvider) {
     const token = await tokenProvider.getAccessToken();
