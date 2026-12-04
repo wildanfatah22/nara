@@ -25,6 +25,7 @@ import { colors, naraColors, radius, spacing, typography } from '@/theme';
 import { formatPeriodMonthYear } from '@/utils/periodUtils';
 import { BadgeIcon } from '../components/BadgeIcon';
 import { useSahabatWondr } from '../hooks/useSahabatWondr';
+import { resolveRpgPropByLevel } from '../utils/naraCompanionHelpers';
 import { getNaraReactionForScreen } from '../utils/naraStateMapper';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'SahabatProfile'>;
@@ -200,9 +201,12 @@ export function SahabatProfileScreen({ navigation }: Props) {
                     variant="full"
                     mood={getNaraReactionForScreen('profile_rpg').mood}
                     pose={getNaraReactionForScreen('profile_rpg').pose}
+                    prop={resolveRpgPropByLevel(profile.level)}
                     size={96}
                     backdrop="ivory"
                     animated
+                    interactive
+                    accessibilityLabel="Karakter NARA interaktif di Profil RPG"
                   />
                   <View style={styles.naraCompanionTextWrap}>
                     <Text style={styles.naraCompanionTitle}>Pendamping Perjalanan RPG</Text>

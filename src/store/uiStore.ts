@@ -40,6 +40,7 @@ interface UiState {
   selectedVoucherId: string | null;
   hasSeenProfileHint: boolean;
   hasViewedWrapped: boolean;
+  hasDismissedDockNudge: boolean;
 
   setHasSeenSplash: () => void;
   setActiveDashboardTab: (tab: DashboardTab) => void;
@@ -60,6 +61,7 @@ interface UiState {
   setSelectedVoucherId: (id: string | null) => void;
   dismissProfileHint: () => void;
   markWrappedViewed: () => void;
+  dismissDockNudge: () => void;
   resetPrivacyMasks: () => void;
 }
 
@@ -84,6 +86,7 @@ export const useUiStore = create<UiState>((set) => ({
   selectedVoucherId: null,
   hasSeenProfileHint: false,
   hasViewedWrapped: false,
+  hasDismissedDockNudge: false,
 
   setHasSeenSplash: () => set({ hasSeenSplash: true }),
   setActiveDashboardTab: (tab) => set({ activeDashboardTab: tab }),
@@ -106,6 +109,7 @@ export const useUiStore = create<UiState>((set) => ({
   setSelectedVoucherId: (id) => set({ selectedVoucherId: id }),
   dismissProfileHint: () => set({ hasSeenProfileHint: true }),
   markWrappedViewed: () => set({ hasViewedWrapped: true }),
+  dismissDockNudge: () => set({ hasDismissedDockNudge: true }),
   resetPrivacyMasks: () =>
     set({
       isBalanceHidden: true,

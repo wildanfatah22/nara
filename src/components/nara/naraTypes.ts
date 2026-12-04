@@ -34,6 +34,12 @@ export interface NaraMascotProps {
   animated?: boolean;
   /** Contrast container behind NARA (required on teal/dark surfaces per Style Guide). */
   backdrop?: NaraBackdrop;
+  /** Enables tap-to-react spring bounce, momentary expression shift, and micro-tip tooltip. */
+  interactive?: boolean;
+  /** Optional custom micro-tip phrases shown when tapped (requires interactive=true). */
+  pokeLines?: readonly string[];
+  /** Optional callback fired when NARA is tapped in interactive mode. */
+  onPoke?: () => void;
   accessibilityLabel?: string;
 }
 

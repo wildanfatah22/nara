@@ -4,15 +4,16 @@ import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 import {
   Bookmark,
   Check,
+  ChevronRight,
   Receipt,
-  Send,
   Share2,
+  Trophy,
 } from 'lucide-react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { RootStackParamList } from '@/app/navigation/types';
-import { PrimaryButton } from '@/components';
+import { NaraMascot, PrimaryButton } from '@/components';
 import { useUiStore } from '@/store/uiStore';
-import { colors, radius, spacing, typography } from '@/theme';
+import { colors, naraColors, radius, spacing, typography } from '@/theme';
 import { formatIDR } from '@/utils/formatters';
 import {
   SaveRecipientSheet,
@@ -81,9 +82,16 @@ export function TransferSuccessScreen({ navigation, route }: Props) {
         {/* Hero Confirmation */}
         <View style={styles.hero}>
           <View style={styles.illustrationWrap}>
-            <View style={styles.planeBox}>
-              <Send size={34} color={colors.brandOrangeDark} />
-            </View>
+            <NaraMascot
+              variant="full"
+              mood="confident"
+              pose="celebrating"
+              prop="shield"
+              size={88}
+              backdrop="ivory"
+              animated
+              accessibilityLabel="NARA merayakan transaksi berhasil"
+            />
             <View style={styles.checkBadge}>
               <Check size={16} color={colors.bgPrimary} strokeWidth={3} />
             </View>
@@ -146,6 +154,26 @@ export function TransferSuccessScreen({ navigation, route }: Props) {
               {receipt.sourceAccount.maskedAccountNumber}
             </Text>
           </View>
+
+          <Pressable
+            onPress={() => navigation.navigate('RewardsWallet')}
+            style={({ pressed }) => [styles.questProgressCard, pressed && styles.pressed]}
+            accessibilityRole="button"
+            accessibilityLabel="Cek progres Quest dan Reward"
+          >
+            <View style={styles.questBadgeIcon}>
+              <Trophy size={18} color={naraColors.orangeTextOnIvory} />
+            </View>
+            <View style={styles.questCardCopy}>
+              <Text style={styles.questCardTitle}>
+                Misi Hemat & Rekapmu otomatis terupdate
+              </Text>
+              <Text style={styles.questCardSub}>
+                Cek progres Quest & klaim Badge atau Voucher rewardmu
+              </Text>
+            </View>
+            <ChevronRight size={18} color={naraColors.navy} />
+          </Pressable>
         </View>
       </ScrollView>
 
@@ -185,14 +213,6 @@ const styles = StyleSheet.create({
   illustrationWrap: {
     position: 'relative',
     marginBottom: spacing.sm,
-  },
-  planeBox: {
-    width: 84,
-    height: 84,
-    borderRadius: radius.lg,
-    backgroundColor: colors.tileBlue,
-    alignItems: 'center',
-    justifyContent: 'center',
   },
   checkBadge: {
     position: 'absolute',
@@ -267,6 +287,40 @@ const styles = StyleSheet.create({
   cardSub: {
     ...typography.caption,
     color: colors.textSecondary,
+  },
+  questProgressCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
+    backgroundColor: naraColors.ivory,
+    borderRadius: radius.lg,
+    padding: spacing.md,
+    borderWidth: 1,
+    borderColor: naraColors.ivorySand,
+  },
+  questBadgeIcon: {
+    width: 38,
+    height: 38,
+    borderRadius: 19,
+    backgroundColor: colors.bgPrimary,
+    borderWidth: 1,
+    borderColor: naraColors.ivorySand,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  questCardCopy: {
+    flex: 1,
+    gap: 2,
+  },
+  questCardTitle: {
+    ...typography.captionMedium,
+    color: naraColors.navy,
+    fontWeight: '700',
+  },
+  questCardSub: {
+    ...typography.micro,
+    color: colors.textSecondary,
+    lineHeight: 15,
   },
   footer: {
     position: 'absolute',

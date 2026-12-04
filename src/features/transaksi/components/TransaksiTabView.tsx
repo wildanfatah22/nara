@@ -7,6 +7,7 @@ import { colors, radius, spacing, typography } from '@/theme';
 import { formatShortPeriodMonthYear } from '@/utils/periodUtils';
 import { useTransaksiData } from '../hooks/useTransaksiData';
 import { AccountCard } from './AccountCard';
+import { NaraCompanionCard } from './NaraCompanionCard';
 import { PromoCarousel } from './PromoCarousel';
 import { QuickFeatureGrid } from './QuickFeatureGrid';
 import { TopUpSection } from './TopUpSection';
@@ -17,6 +18,9 @@ interface TransaksiTabViewProps {
   onPressPortfolio: () => void;
   onPressAllAccounts: () => void;
   onPressWrapped: () => void;
+  onPressAskNara: (prompt?: string) => void;
+  onPressVoiceNara: () => void;
+  onPressRewards: () => void;
 }
 
 export function TransaksiTabView({
@@ -25,6 +29,9 @@ export function TransaksiTabView({
   onPressPortfolio,
   onPressAllAccounts,
   onPressWrapped,
+  onPressAskNara,
+  onPressVoiceNara,
+  onPressRewards,
 }: TransaksiTabViewProps) {
   const openComingSoon = useUiStore((s) => s.openComingSoon);
   const selectedPeriod = useUiStore((s) => s.selectedInsightPeriod);
@@ -97,6 +104,13 @@ export function TransaksiTabView({
         </View>
         <QuickFeatureGrid onSelectFeature={handleFeatureSelect} />
       </View>
+
+      {/* NARA Active Companion Card */}
+      <NaraCompanionCard
+        onPressAskChat={onPressAskNara}
+        onPressVoice={onPressVoiceNara}
+        onPressRewards={onPressRewards}
+      />
 
       {/* Promo buat kamu */}
       <View style={styles.section}>

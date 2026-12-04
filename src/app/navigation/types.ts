@@ -43,7 +43,7 @@ export type RootStackParamList = {
   Portfolio: undefined;
   AllAccounts: { initialTab?: 'SAVINGS' | 'CREDIT_CARD' } | undefined;
   PensionDetail: undefined;
-  SahabatWondr: { initialPrompt?: string } | undefined;
+  SahabatWondr: { initialPrompt?: string; autoStartVoice?: boolean } | undefined;
   SahabatProfile: undefined;
   PrivacyVault: undefined;
   RewardsWallet: undefined;

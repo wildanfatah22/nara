@@ -31,6 +31,7 @@ import { ChatComposer } from '../components/ChatComposer';
 import { ReceiptSplitModal } from '../components/ReceiptSplitModal';
 import { VoiceRecorderModal } from '../components/VoiceRecorderModal';
 import { useSahabatWondr, type ChatMessageItem } from '../hooks/useSahabatWondr';
+import { getFollowUpChipsForIntent } from '../utils/naraCompanionHelpers';
 import { mapAssistantPayloadToNara } from '../utils/naraStateMapper';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'SahabatWondr'>;
@@ -58,6 +59,8 @@ const WelcomeHeroHeader = React.memo(function WelcomeHeroHeader() {
         size={96}
         backdrop="ivory"
         animated
+        interactive
+        accessibilityLabel="Maskot NARA interaktif di chat"
       />
       <View style={styles.welcomeHeroTextWrap}>
         <Text style={styles.welcomeHeroBadge}>SAHABAT AI · NARA</Text>
@@ -75,6 +78,7 @@ export function SahabatWondrScreen({ navigation, route }: Props) {
   const insets = useSafeAreaInsets();
   const listRef = useRef<FlatList<ChatMessageItem>>(null);
   const initialPromptHandledRef = useRef(false);
+  const autoStartVoiceHandledRef = useRef(false);
   const {
     messages,
     schedules,
@@ -97,6 +101,8 @@ export function SahabatWondrScreen({ navigation, route }: Props) {
   const [receiptModalVisible, setReceiptModalVisible] = useState(false);
 
   const initialPrompt = route.params?.initialPrompt;
+  const autoStartVoice = route.params?.autoStartVoice;
+
   useEffect(() => {
     if (initialPrompt && !initialPromptHandledRef.current) {
       initialPromptHandledRef.current = true;
@@ -104,8 +110,28 @@ export function SahabatWondrScreen({ navigation, route }: Props) {
     }
   }, [initialPrompt, sendMessage]);
 
+  useEffect(() => {
+    if (autoStartVoice && !autoStartVoiceHandledRef.current) {
+      autoStartVoiceHandledRef.current = true;
+      setVoiceModalVisible(true);
+    }
+  }, [autoStartVoice]);
+
   const lastUserCommand =
     [...messages].reverse().find((m) => m.sender === 'USER')?.text ?? '';
+  const lastAssistantMsg = [...messages]
+    .reverse()
+    .find((m) => m.sender === 'ASSISTANT');
+  const latestAssistantReaction = mapAssistantPayloadToNara(
+    lastAssistantMsg?.response?.payload,
+    { intentType: lastAssistantMsg?.response?.intentType }
+  );
+  const headerMood = isThinking ? thinkingReaction.mood : latestAssistantReaction.mood;
+  const headerStatusText = isThinking
+    ? thinkingReaction.captionHint
+    : lastAssistantMsg?.response
+      ? latestAssistantReaction.captionHint
+      : 'NARA · Siap bantu transaksi';
 
   const handleOpenVoice = useCallback(() => setVoiceModalVisible(true), []);
   const handleOpenReceipt = useCallback(() => setReceiptModalVisible(true), []);
@@ -114,12 +140,23 @@ export function SahabatWondrScreen({ navigation, route }: Props) {
     [sendMessage]
   );
 
-  const renderBubble = ({ item }: { item: ChatMessageItem }) => {
+  const renderBubble = ({
+    item,
+    index,
+  }: {
+    item: ChatMessageItem;
+    index: number;
+  }) => {
     const isUser = item.sender === 'USER';
     const hasPayload = !isUser && Boolean(item.response?.payload);
     const reaction = mapAssistantPayloadToNara(item.response?.payload, {
       intentType: item.response?.intentType,
     });
+    const isLatestMessage = index === messages.length - 1;
+    const followUpChips =
+      !isUser && isLatestMessage && !isThinking
+        ? getFollowUpChipsForIntent(item.response?.intentType)
+        : [];
 
     return (
       <View style={[styles.msgRow, isUser ? styles.msgRowUser : styles.msgRowBot]}>
@@ -278,6 +315,35 @@ export function SahabatWondrScreen({ navigation, route }: Props) {
               isActionBusy={isMutatingAction}
             />
           ) : null}
+
+          {followUpChips.length > 0 ? (
+            <View style={styles.followUpWrap}>
+              {followUpChips.map((chip) => (
+                <Pressable
+                  key={chip.id}
+                  onPress={() => {
+                    if (chip.target === 'REWARDS') {
+                      navigation.navigate('RewardsWallet');
+                      return;
+                    }
+                    if (chip.target === 'WRAPPED') {
+                      navigation.navigate('WondrWrapped');
+                      return;
+                    }
+                    if (chip.prompt) {
+                      sendMessage(chip.prompt, { source: 'QUICK_PROMPT' });
+                    }
+                  }}
+                  style={({ pressed }) => [
+                    styles.followUpChip,
+                    pressed && styles.pressed,
+                  ]}
+                >
+                  <Text style={styles.followUpChipText}>{chip.label}</Text>
+                </Pressable>
+              ))}
+            </View>
+          ) : null}
         </View>
       </View>
     );
@@ -300,12 +366,22 @@ export function SahabatWondrScreen({ navigation, route }: Props) {
           style={styles.headerCenter}
         >
           <View style={styles.titleRow}>
-            <NaraMascot variant="head" size={24} />
-            <Text style={styles.headerTitle}>Sahabat Wondr</Text>
-          </View>
-          <View style={styles.titleRow}>
-            <ShieldCheck size={12} color={colors.brandTealPressed} />
-            <Text style={styles.headerSub}>NARA · HITL Aman & UU PDP</Text>
+            <NaraMascot
+              variant="head"
+              mood={headerMood}
+              size={40}
+              backdrop="ivory"
+              animated={isThinking}
+            />
+            <View style={styles.headerTitleCol}>
+              <Text style={styles.headerTitle}>Sahabat Wondr</Text>
+              <View style={styles.titleRow}>
+                <ShieldCheck size={12} color={colors.brandTealPressed} />
+                <Text style={styles.headerSub} numberOfLines={1}>
+                  {headerStatusText}
+                </Text>
+              </View>
+            </View>
           </View>
         </Pressable>
 
@@ -510,7 +586,13 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   headerCenter: {
+    flex: 1,
     alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: spacing.xs,
+  },
+  headerTitleCol: {
+    flexShrink: 1,
     gap: 1,
   },
   headerRight: {
@@ -521,7 +603,7 @@ const styles = StyleSheet.create({
   titleRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 5,
+    gap: 6,
   },
   headerTitle: {
     ...typography.h3,
@@ -530,6 +612,26 @@ const styles = StyleSheet.create({
   headerSub: {
     ...typography.micro,
     color: colors.textSecondary,
+    flexShrink: 1,
+  },
+  followUpWrap: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: spacing.xs + 2,
+    marginTop: 2,
+  },
+  followUpChip: {
+    backgroundColor: naraColors.ivory,
+    borderWidth: 1,
+    borderColor: naraColors.ivorySand,
+    borderRadius: radius.pill,
+    paddingHorizontal: spacing.sm + 4,
+    paddingVertical: spacing.xs + 1,
+  },
+  followUpChipText: {
+    ...typography.captionMedium,
+    color: naraColors.navy,
+    fontWeight: '700',
   },
   chatContent: {
     padding: spacing.lg,

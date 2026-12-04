@@ -79,6 +79,8 @@ export function RewardsWalletScreen({ navigation }: Props) {
                 size={96}
                 backdrop="ivory"
                 animated
+                interactive
+                accessibilityLabel="NARA merayakan progres Quest dan Reward"
               />
               <View style={styles.naraQuestTextWrap}>
                 <Text style={styles.naraQuestTitle}>
