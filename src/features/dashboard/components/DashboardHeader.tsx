@@ -1,6 +1,13 @@
 import React from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { Award, Bell, ChevronRight, LogOut, Receipt } from 'lucide-react-native';
+import {
+  Bell,
+  ChevronRight,
+  CircleStar,
+  CircleUserRound,
+  LogOut,
+  ReceiptText,
+} from 'lucide-react-native';
 import { NaraMascot, WondrLogo } from '@/components';
 import { BadgeIcon } from '@/features/assistant/components/BadgeIcon';
 import { useRewardsWallet } from '@/features/assistant/hooks/useSahabatWondr';
@@ -44,18 +51,21 @@ export function DashboardHeader({
         <View style={styles.topActions}>
           <Pressable
             onPress={() => openComingSoon('wondr Poin')}
-            style={({ pressed }) => [styles.pillBtn, pressed && styles.pressed]}
+            style={({ pressed }) => [styles.pillBtn, styles.poinBtn, pressed && styles.pressed]}
+            accessibilityRole="button"
+            accessibilityLabel="wondr Poin"
           >
-            <Award size={15} color={colors.brandOrange} />
+            <CircleStar size={18} color={colors.textPrimary} />
             <Text style={styles.pillText}>Poin</Text>
           </Pressable>
 
           <Pressable
             onPress={() => void logout()}
-            style={({ pressed }) => [styles.pillBtn, pressed && styles.pressed]}
+            style={({ pressed }) => [styles.pillBtn, styles.logoutBtn, pressed && styles.pressed]}
+            accessibilityRole="button"
+            accessibilityLabel="Keluar"
           >
-            <LogOut size={15} color={colors.textPrimary} />
-            <Text style={styles.pillText}>Keluar</Text>
+            <LogOut size={18} color={colors.textPrimary} />
           </Pressable>
         </View>
       </View>
@@ -76,7 +86,7 @@ export function DashboardHeader({
               !hasViewedWrapped && styles.avatarStoryRing,
             ]}
           >
-            <Text style={styles.avatarText}>{user?.initials ?? 'NP'}</Text>
+            <CircleUserRound size={34} color={colors.textPrimary} strokeWidth={1.9} />
             {!hasViewedWrapped ? <View style={styles.storyNewDot} /> : null}
             {profile ? (
               <View style={styles.miniLvPill}>
@@ -112,7 +122,7 @@ export function DashboardHeader({
             style={({ pressed }) => [styles.iconBtn, pressed && styles.pressed]}
           >
             <View style={styles.bellWrap}>
-              <Bell size={18} color={colors.textPrimary} />
+              <Bell size={24} color={colors.textPrimary} />
               {hasUnreadNotifications ? <View style={styles.unreadDot} /> : null}
             </View>
             <Text style={styles.iconLabel}>Notifikasi</Text>
@@ -122,7 +132,7 @@ export function DashboardHeader({
             onPress={onPressHistory}
             style={({ pressed }) => [styles.iconBtn, pressed && styles.pressed]}
           >
-            <Receipt size={18} color={colors.textPrimary} />
+            <ReceiptText size={24} color={colors.textPrimary} />
             <Text style={styles.iconLabel}>Bukti Transaksi</Text>
           </Pressable>
         </View>
@@ -153,9 +163,9 @@ const styles = StyleSheet.create({
   container: {
     gap: spacing.lg,
     paddingHorizontal: spacing.lg,
-    paddingTop: spacing.sm,
-    paddingBottom: spacing.md,
-    backgroundColor: colors.bgPrimary,
+    paddingTop: spacing.md,
+    paddingBottom: spacing.lg,
+    backgroundColor: colors.headerGray,
   },
   topRow: {
     flexDirection: 'row',
@@ -170,18 +180,25 @@ const styles = StyleSheet.create({
   pillBtn: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 5,
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.xs + 2,
+    justifyContent: 'center',
+    gap: 6,
+    height: 38,
+    paddingHorizontal: spacing.lg,
     borderRadius: radius.pill,
-    borderWidth: 1,
+    borderWidth: 1.5,
     borderColor: colors.borderLight,
     backgroundColor: colors.bgPrimary,
   },
+  poinBtn: {
+    borderColor: colors.brandOrangeSoft,
+  },
+  logoutBtn: {
+    paddingHorizontal: spacing.md + 2,
+  },
   pillText: {
-    ...typography.captionMedium,
+    ...typography.h3,
     color: colors.textPrimary,
-    fontWeight: '600',
+    fontWeight: '500',
   },
   greetingRow: {
     flexDirection: 'row',
@@ -197,9 +214,8 @@ const styles = StyleSheet.create({
     width: 40,
     height: 40,
     borderRadius: 20,
-    backgroundColor: colors.surfaceMuted,
     borderWidth: 2,
-    borderColor: colors.brandTeal,
+    borderColor: 'transparent',
     alignItems: 'center',
     justifyContent: 'center',
     position: 'relative',
@@ -217,7 +233,7 @@ const styles = StyleSheet.create({
     borderRadius: 5,
     backgroundColor: colors.brandOrange,
     borderWidth: 1.5,
-    borderColor: colors.bgPrimary,
+    borderColor: colors.headerGray,
   },
   miniLvPill: {
     position: 'absolute',
@@ -229,17 +245,13 @@ const styles = StyleSheet.create({
     paddingHorizontal: 3,
     backgroundColor: colors.brandLime,
     borderWidth: 1,
-    borderColor: colors.bgPrimary,
+    borderColor: colors.headerGray,
     alignItems: 'center',
     justifyContent: 'center',
   },
   miniLvText: {
     fontSize: 9,
     fontWeight: '800',
-    color: colors.textPrimary,
-  },
-  avatarText: {
-    ...typography.bodyBold,
     color: colors.textPrimary,
   },
   greetingStack: {
@@ -252,7 +264,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.sm,
     paddingVertical: 3,
     borderRadius: radius.pill,
-    backgroundColor: colors.bgSecondary,
+    backgroundColor: colors.bgPrimary,
     borderWidth: 1,
     borderColor: colors.borderLight,
   },
@@ -267,8 +279,9 @@ const styles = StyleSheet.create({
     gap: 3,
   },
   greetingText: {
-    ...typography.h2,
+    ...typography.h1,
     color: colors.textPrimary,
+    fontWeight: '800',
   },
   coachmarkCard: {
     flexDirection: 'row',
@@ -305,30 +318,30 @@ const styles = StyleSheet.create({
   },
   iconActions: {
     flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.md,
+    alignItems: 'flex-start',
+    gap: spacing.lg,
   },
   iconBtn: {
     alignItems: 'center',
-    gap: 2,
+    gap: spacing.xs + 2,
   },
   bellWrap: {
     position: 'relative',
   },
   unreadDot: {
     position: 'absolute',
-    top: -1,
-    right: -1,
-    width: 7,
-    height: 7,
-    borderRadius: 3.5,
-    backgroundColor: colors.expenseCoral,
-    borderWidth: 1,
-    borderColor: colors.bgPrimary,
+    top: -2,
+    right: -3,
+    width: 10,
+    height: 10,
+    borderRadius: 5,
+    backgroundColor: colors.brandOrangeBright,
+    borderWidth: 1.5,
+    borderColor: colors.headerGray,
   },
   iconLabel: {
-    ...typography.micro,
-    color: colors.textSecondary,
+    ...typography.caption,
+    color: colors.textPrimary,
   },
   pressed: {
     opacity: 0.72,

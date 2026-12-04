@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import * as LocalAuthentication from 'expo-local-authentication';
 import { ENV } from '@/config/env';
 import { apiService } from '@/services';
@@ -7,11 +7,34 @@ import { useAuthStore } from '@/store/authStore';
 import { useUiStore } from '@/store/uiStore';
 import { secureStorage } from '@/utils/secureStorage';
 import { PIN_LENGTH, validatePin } from '@/utils/validators';
+import { markBiometricDeclined } from '../utils/biometricSession';
 
 const BIOMETRIC_COOLDOWN_MS = 2500;
+/**
+ * How long the "OS prompt active" flag outlives the prompt. On Android the prompt can report
+ * `background` / focus changes slightly after `authenticateAsync` resolves; clearing the flag
+ * immediately let the privacy cover pop up and cancel / re-trigger the prompt.
+ */
+const BIOMETRIC_FLAG_RELEASE_MS = 1500;
 
 let activeBiometricPromise: Promise<void> | null = null;
 let lastBiometricSuccessAt = 0;
+let flagReleaseTimer: ReturnType<typeof setTimeout> | null = null;
+
+function cancelBiometricFlagRelease() {
+  if (flagReleaseTimer) {
+    clearTimeout(flagReleaseTimer);
+    flagReleaseTimer = null;
+  }
+}
+
+function scheduleBiometricFlagRelease() {
+  cancelBiometricFlagRelease();
+  flagReleaseTimer = setTimeout(() => {
+    flagReleaseTimer = null;
+    useUiStore.getState().setIsBiometricPromptActive(false);
+  }, BIOMETRIC_FLAG_RELEASE_MS);
+}
 
 export function useAuthActions(onSuccess?: () => void) {
   const setSession = useAuthStore((s) => s.setSession);
@@ -21,6 +44,22 @@ export function useAuthActions(onSuccess?: () => void) {
   const [isLoading, setIsLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [biometricAvailable, setBiometricAvailable] = useState(false);
+  const [isPrompting, setIsPrompting] = useState(false);
+  const mountedRef = useRef(true);
+  const promptOpenRef = useRef(false);
+
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+      // Do not leave a stale OS dialog behind when the login screen goes away
+      // (e.g. it would otherwise appear over the Dashboard after PIN login).
+      if (promptOpenRef.current) {
+        promptOpenRef.current = false;
+        void LocalAuthentication.cancelAuthenticate().catch(() => undefined);
+      }
+    };
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -137,15 +176,34 @@ export function useAuthActions(onSuccess?: () => void) {
         }
 
         if (biometricAvailable) {
+          // Re-check after the awaits above: the screen may be gone or the user already logged in.
+          if (!mountedRef.current || useAuthStore.getState().isAuthenticated) {
+            return;
+          }
+
+          cancelBiometricFlagRelease();
           setBiometricActive(true);
-          const result = await LocalAuthentication.authenticateAsync({
-            promptMessage: 'Login ke wondr by BNI',
-            cancelLabel: 'Gunakan PIN',
-            disableDeviceFallback: true,
-          });
-          setBiometricActive(false);
+          promptOpenRef.current = true;
+          setIsPrompting(true);
+          let result: LocalAuthentication.LocalAuthenticationResult;
+          try {
+            result = await LocalAuthentication.authenticateAsync({
+              promptMessage: 'Login ke wondr by BNI',
+              cancelLabel: 'Gunakan PIN',
+              disableDeviceFallback: true,
+            });
+          } finally {
+            promptOpenRef.current = false;
+            if (mountedRef.current) setIsPrompting(false);
+            scheduleBiometricFlagRelease();
+          }
 
           if (!result.success) {
+            // Cancelled / system-cancelled / failed: from now on only the button may re-open it.
+            markBiometricDeclined();
+            return;
+          }
+          if (!mountedRef.current || useAuthStore.getState().isAuthenticated) {
             return;
           }
           lastBiometricSuccessAt = Date.now();
@@ -172,8 +230,8 @@ export function useAuthActions(onSuccess?: () => void) {
             : 'Autentikasi biometrik gagal. Silakan masukkan PIN.';
         showToast(msg, 'error');
       } finally {
-        setBiometricActive(false);
-        setIsLoading(false);
+        scheduleBiometricFlagRelease();
+        if (mountedRef.current) setIsLoading(false);
         activeBiometricPromise = null;
       }
     };
@@ -189,6 +247,7 @@ export function useAuthActions(onSuccess?: () => void) {
     isLoading,
     errorMsg,
     biometricAvailable,
+    isPrompting,
     handleDigit,
     handleBackspace,
     triggerBiometric,

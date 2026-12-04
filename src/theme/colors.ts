@@ -2,10 +2,30 @@ export const colors = {
   // Brand & Primary Accents
   brandOrange: '#FF6B18',
   brandOrangeDark: '#E85A0C',
-  brandTeal: '#71D4C5',
-  brandTealPressed: '#58BFB0',
-  brandLime: '#D9ED51',
+  brandTeal: '#3CDDD5',
+  brandTealPressed: '#2CC7BF',
+  brandLime: '#DBF02F',
   brandPurple: '#8F7CE8',
+
+  // wondr by BNI app palette (sampled from reference screenshots in docs/)
+  brandOrangeBright: '#FE7A00',
+  brandOrangeSoft: '#FFA15C',
+  brandPeach: '#FFDAC0',
+  brandYellow: '#FEC200',
+  brandPink: '#FFA5FF',
+  brandPeriwinkle: '#92B6FF',
+  brandLavender: '#BFA5EC',
+  logoTealBar: '#00DDD4',
+  tealMint: '#7FE8E1',
+  tealMintLight: '#B5F2ED',
+  promoLime: '#E9F879',
+  promoLavender: '#DCCDF4',
+  promoArtTeal: '#0A9AA8',
+  gopayBlue: '#00B1DA',
+  linkajaRed: '#E82529',
+  linkOrange: '#F0792B',
+  headerGray: '#F7F7F7',
+  dotInactive: '#C6C6C6',
 
   // Semantic & Feedback
   incomeGreen: '#22B573',

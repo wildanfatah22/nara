@@ -1,17 +1,34 @@
 const DEFAULT_API_BASE_URL = 'http://localhost:8080/api/v1';
 
 /**
- * Extracts hostname from Expo Metro scriptURL (e.g. "http://192.168.0.156:8081/index.bundle" -> "192.168.0.156").
+ * Extracts hostname from Expo Metro scriptURL or Expo Constants hostUri
+ * (e.g. "http://192.168.0.156:8081/index.bundle", "exp://10.241.142.18:8081", or "10.241.142.18:8081").
  */
 export function extractHostFromScriptUrl(scriptUrl?: string | null): string | null {
   if (!scriptUrl || typeof scriptUrl !== 'string') {
     return null;
   }
-  const match = scriptUrl.trim().match(/^https?:\/\/\[?([^\]/:]+)\]?/i);
-  if (!match?.[1]) {
+  const trimmed = scriptUrl.trim();
+  if (!trimmed || trimmed.startsWith('/') || /^file:/i.test(trimmed)) {
     return null;
   }
-  return match[1];
+
+  const withSchemeMatch = trimmed.match(/^(?:https?|exps?):\/\/(\[[^\]]+\]|[^/:?#]+)/i);
+  if (withSchemeMatch?.[1]) {
+    const host = withSchemeMatch[1];
+    return host.startsWith('[') && host.endsWith(']') ? host.slice(1, -1) : host;
+  }
+
+  // Bare host or host:port from Constants.expoConfig?.hostUri / debuggerHost (e.g. "10.241.142.18:8081")
+  if (!trimmed.includes('://')) {
+    const bareMatch = trimmed.match(/^(\[[^\]]+\]|[^/:?#]+)(?::\d+)?(?:\/.*)?$/);
+    if (bareMatch?.[1]) {
+      const host = bareMatch[1];
+      return host.startsWith('[') && host.endsWith(']') ? host.slice(1, -1) : host;
+    }
+  }
+
+  return null;
 }
 
 /**

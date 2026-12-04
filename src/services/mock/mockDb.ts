@@ -154,13 +154,22 @@ export function createInitialMockDb(): MockDbState {
     ],
     preloginPromos: [
       {
+        id: 'prm_pre_00',
+        periodLabel: 'E-Bulletin wondr',
+        title: 'Temukan informasi fitur unggulan disini!',
+        subtitle: 'wondr by BNI',
+        tag: 'E-Bulletin',
+        imageUrl: null,
+        bgColor: colors.brandPeach,
+      },
+      {
         id: 'prm_pre_01',
         periodLabel: '25 Nov - 10 Jan',
         title: 'Selalu Ada Cara Baru Rayain Akhir Tahunmu',
         subtitle: 'QRIS & Kartu BNI',
         tag: 'Promo',
         imageUrl: null,
-        bgColor: colors.tileLime,
+        bgColor: colors.promoLime,
       },
       {
         id: 'prm_pre_02',
@@ -169,10 +178,19 @@ export function createInitialMockDb(): MockDbState {
         subtitle: 'Merchant Pilihan',
         tag: 'QRIS',
         imageUrl: null,
-        bgColor: colors.tileMint,
+        bgColor: colors.tealMintLight,
       },
     ],
     dashboardPromos: [
+      {
+        id: 'prm_dash_00',
+        periodLabel: '25 Nov - 10 Jan',
+        title: 'Selalu Ada Cara Baru Rayain Akhir Tahunmu',
+        subtitle: 'QRIS & Kartu BNI',
+        tag: 'Hemat s.d Rp2,6 Juta',
+        imageUrl: null,
+        bgColor: colors.promoLime,
+      },
       {
         id: 'prm_dash_01',
         periodLabel: '6 Nov - 2 Des',
@@ -180,7 +198,7 @@ export function createInitialMockDb(): MockDbState {
         subtitle: 'Investasi aman dijamin negara',
         tag: 'ST017',
         imageUrl: null,
-        bgColor: colors.bgSecondary,
+        bgColor: colors.promoLavender,
       },
       {
         id: 'prm_dash_02',
@@ -189,7 +207,7 @@ export function createInitialMockDb(): MockDbState {
         subtitle: 'Nikmati layanan bandara eksklusif',
         tag: 'Lifestyle',
         imageUrl: null,
-        bgColor: colors.tileLavender,
+        bgColor: colors.tealMintLight,
       },
     ],
     ewallets: [

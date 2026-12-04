@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import {
+  Dimensions,
   FlatList,
   Pressable,
   StyleSheet,
@@ -16,7 +17,9 @@ interface PromoCarouselProps {
   onPressPromo: (promo: PromoItem) => void;
 }
 
-const CARD_WIDTH = 276;
+const { width: SCREEN_WIDTH } = Dimensions.get('window');
+const CARD_WIDTH = Math.min(Math.round(SCREEN_WIDTH * 0.73), 300);
+const CARD_HEIGHT = 150;
 const CARD_GAP = spacing.md;
 
 export function PromoCarousel({ promos, onPressPromo }: PromoCarouselProps) {
@@ -36,6 +39,7 @@ export function PromoCarousel({ promos, onPressPromo }: PromoCarouselProps) {
         showsHorizontalScrollIndicator={false}
         snapToInterval={CARD_WIDTH + CARD_GAP}
         decelerationRate="fast"
+        style={styles.bleed}
         contentContainerStyle={styles.listContent}
         onMomentumScrollEnd={handleScrollEnd}
         renderItem={({ item }) => (
@@ -43,21 +47,27 @@ export function PromoCarousel({ promos, onPressPromo }: PromoCarouselProps) {
             onPress={() => onPressPromo(item)}
             style={({ pressed }) => [
               styles.card,
-              { backgroundColor: item.bgColor || colors.bgPrimary },
+              { backgroundColor: item.bgColor || colors.promoLime },
               pressed && styles.pressed,
             ]}
+            accessibilityRole="button"
+            accessibilityLabel={item.title}
           >
+            <View style={styles.artArea}>
+              <Text style={styles.artLabel} numberOfLines={3}>
+                {item.tag}
+              </Text>
+            </View>
             <View style={styles.left}>
               <View style={styles.datePill}>
                 <Text style={styles.dateText}>{item.periodLabel}</Text>
               </View>
-              <Text style={styles.title} numberOfLines={2}>
+              <Text style={styles.title} numberOfLines={3}>
                 {item.title}
               </Text>
-              <Text style={styles.tag}>{item.tag}</Text>
-            </View>
-            <View style={styles.artBox}>
-              <Text style={styles.artLabel}>{item.tag}</Text>
+              <Text style={styles.subtitle} numberOfLines={1}>
+                {item.subtitle}
+              </Text>
             </View>
           </Pressable>
         )}
@@ -76,75 +86,83 @@ export function PromoCarousel({ promos, onPressPromo }: PromoCarouselProps) {
 
 const styles = StyleSheet.create({
   wrapper: {
-    gap: spacing.sm,
+    gap: spacing.lg,
+  },
+  bleed: {
+    marginHorizontal: -spacing.lg,
   },
   listContent: {
     gap: CARD_GAP,
+    paddingHorizontal: spacing.lg,
   },
   card: {
     width: CARD_WIDTH,
-    borderRadius: radius.lg,
-    padding: spacing.md,
-    borderWidth: 1,
-    borderColor: colors.borderLight,
-    flexDirection: 'row',
+    height: CARD_HEIGHT,
+    borderRadius: radius.sm,
+    overflow: 'hidden',
+    justifyContent: 'center',
+    paddingHorizontal: spacing.lg,
+  },
+  artArea: {
+    position: 'absolute',
+    top: -30,
+    bottom: -30,
+    right: -20,
+    width: CARD_WIDTH * 0.5,
+    borderTopLeftRadius: CARD_HEIGHT,
+    borderBottomLeftRadius: CARD_HEIGHT,
+    backgroundColor: colors.promoArtTeal,
     alignItems: 'center',
-    gap: spacing.sm,
+    justifyContent: 'center',
+    paddingLeft: spacing.xl,
+    paddingRight: spacing.xxl + 4,
+  },
+  artLabel: {
+    ...typography.h3,
+    color: colors.bgPrimary,
+    fontWeight: '800',
+    textAlign: 'center',
   },
   left: {
-    flex: 1,
-    gap: spacing.xs + 2,
+    width: CARD_WIDTH * 0.52,
+    gap: spacing.sm,
   },
   datePill: {
     alignSelf: 'flex-start',
-    backgroundColor: colors.brandOrange,
-    paddingHorizontal: spacing.sm,
-    paddingVertical: 3,
+    backgroundColor: 'rgba(28, 29, 33, 0.08)',
+    paddingHorizontal: spacing.md,
+    paddingVertical: 4,
     borderRadius: radius.pill,
   },
   dateText: {
-    ...typography.micro,
-    color: colors.bgPrimary,
-    fontWeight: '700',
-  },
-  title: {
-    ...typography.bodyBold,
-    color: colors.textPrimary,
-  },
-  tag: {
-    ...typography.caption,
-    color: colors.textSecondary,
-  },
-  artBox: {
-    width: 78,
-    height: 82,
-    borderRadius: radius.md,
-    backgroundColor: colors.tileBlue,
-    alignItems: 'center',
-    justifyContent: 'center',
-    padding: spacing.xs,
-  },
-  artLabel: {
     ...typography.captionMedium,
     color: colors.textPrimary,
-    fontWeight: '700',
+  },
+  title: {
+    ...typography.h3,
+    color: colors.textPrimary,
+    fontWeight: '800',
+    lineHeight: 20,
+  },
+  subtitle: {
+    ...typography.caption,
+    color: colors.textPrimary,
   },
   dotsRow: {
     flexDirection: 'row',
     justifyContent: 'center',
-    gap: 5,
+    gap: 7,
   },
   dot: {
-    width: 5,
-    height: 5,
-    borderRadius: 3,
-    backgroundColor: colors.borderLight,
+    width: 7,
+    height: 7,
+    borderRadius: 3.5,
+    backgroundColor: colors.dotInactive,
   },
   dotActive: {
-    width: 12,
     backgroundColor: colors.textPrimary,
   },
   pressed: {
-    opacity: 0.82,
+    opacity: 0.85,
   },
 });

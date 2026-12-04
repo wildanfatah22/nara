@@ -17,8 +17,11 @@ export default function App() {
 
   useEffect(() => {
     const subscription = AppState.addEventListener('change', (nextState: AppStateStatus) => {
+      // While the OS biometric prompt is up, ignore every non-active transition. iOS reports
+      // `inactive`, but Android reports `background` (it has no `inactive`); showing the privacy
+      // cover then steals focus and makes Android cancel the prompt.
       const { isBiometricPromptActive } = useUiStore.getState();
-      if (isBiometricPromptActive && nextState === 'inactive') {
+      if (isBiometricPromptActive && nextState !== 'active') {
         return;
       }
 

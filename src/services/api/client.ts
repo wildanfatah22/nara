@@ -1,9 +1,11 @@
 import axios, { AxiosError, type InternalAxiosRequestConfig } from 'axios';
-import { ENV } from '@/config/env';
+import { ENV, resolveRuntimeApiBaseUrl } from '@/config/env';
 import { stripContentTypeForFormData } from '@/features/assistant/utils/voiceErrorMapper';
 import { createRequestId } from '@/utils/apiBaseUrl';
 import { secureStorage } from '@/utils/secureStorage';
 import { ApiClientError, type ApiErrorCode, type ApiResponse } from './types';
+
+declare const __DEV__: boolean | undefined;
 
 type TokenProvider = {
   getAccessToken: () => Promise<string | null>;
@@ -28,6 +30,14 @@ export const httpClient = axios.create({
 });
 
 httpClient.interceptors.request.use(async (config: InternalAxiosRequestConfig) => {
+  // Re-evaluate runtime Metro host if initial boot fell back to localhost
+  if (!config.baseURL || config.baseURL.includes('localhost')) {
+    const resolved = resolveRuntimeApiBaseUrl();
+    if (!resolved.includes('localhost')) {
+      config.baseURL = resolved;
+      httpClient.defaults.baseURL = resolved;
+    }
+  }
   stripContentTypeForFormData(
     config.data,
     config.headers as { delete?: (name: string) => unknown; [key: string]: unknown }
@@ -50,6 +60,14 @@ httpClient.interceptors.request.use(async (config: InternalAxiosRequestConfig) =
 
 function normalizeAxiosError(err: AxiosError<ApiResponse<unknown>>): ApiClientError {
   if (!err.response) {
+    if (typeof __DEV__ !== 'undefined' && __DEV__) {
+      console.warn(
+        '[NARA Network Error]',
+        err.config?.baseURL ?? ENV.API_BASE_URL,
+        err.config?.url ?? '',
+        err.message
+      );
+    }
     return new ApiClientError(
       'Koneksi terputus. Periksa jaringan internet kamu.',
       0,
@@ -109,10 +127,11 @@ httpClient.interceptors.response.use(
             const rt = await tokenProvider?.getRefreshToken();
             if (!rt) return null;
             const deviceId = await secureStorage.getOrCreateDeviceId();
+            const baseUrl = resolveRuntimeApiBaseUrl();
             const res = await axios.post<
               ApiResponse<{ accessToken: string; refreshToken: string }>
             >(
-              `${ENV.API_BASE_URL}/auth/refresh`,
+              `${baseUrl}/auth/refresh`,
               { refreshToken: rt },
               {
                 headers: {

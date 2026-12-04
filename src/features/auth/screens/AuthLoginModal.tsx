@@ -1,5 +1,5 @@
 import React, { useEffect, useRef } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { AppState, Pressable, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { usePreventScreenCapture } from 'expo-screen-capture';
 import { ArrowLeft, Fingerprint } from 'lucide-react-native';
@@ -12,6 +12,7 @@ import { colors, radius, spacing, typography } from '@/theme';
 import { PIN_LENGTH } from '@/utils/validators';
 import { secureStorage } from '@/utils/secureStorage';
 import { useAuthActions } from '../hooks/useAuthActions';
+import { consumeAutoBiometricPrompt } from '../utils/biometricSession';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'AuthLogin'>;
 
@@ -25,25 +26,55 @@ export function AuthLoginModal({ navigation }: Props) {
     isLoading,
     errorMsg,
     biometricAvailable,
+    isPrompting,
     handleDigit,
     handleBackspace,
     triggerBiometric,
     clearPin,
   } = useAuthActions();
 
-  const hasAutoTriggeredRef = useRef(false);
-
+  // Always call the latest triggerBiometric without re-running the auto-prompt effect when its
+  // identity changes (it changes whenever isLoading flips).
+  const triggerBiometricRef = useRef(triggerBiometric);
   useEffect(() => {
-    if (!biometricAvailable || hasAutoTriggeredRef.current) return;
-    hasAutoTriggeredRef.current = true;
-    void (async () => {
+    triggerBiometricRef.current = triggerBiometric;
+  }, [triggerBiometric]);
+
+  // Auto-prompt at most once per login session, only while this screen is focused and the app
+  // is in the foreground (a prompt opened during an AppState transition gets cancelled by the OS
+  // and used to re-open repeatedly).
+  useEffect(() => {
+    if (!biometricAvailable) return;
+
+    let cancelled = false;
+    let appStateSub: { remove: () => void } | null = null;
+
+    const run = async () => {
+      if (cancelled || !navigation.isFocused()) return;
       if (!ENV.USE_MOCK_API) {
         const existingBio = await secureStorage.getBiometricToken();
-        if (!existingBio) return;
+        if (cancelled || !existingBio) return;
       }
-      void triggerBiometric();
-    })();
-  }, [biometricAvailable, triggerBiometric]);
+      if (!consumeAutoBiometricPrompt()) return;
+      void triggerBiometricRef.current();
+    };
+
+    if (AppState.currentState === 'active') {
+      void run();
+    } else {
+      appStateSub = AppState.addEventListener('change', (next) => {
+        if (next !== 'active') return;
+        appStateSub?.remove();
+        appStateSub = null;
+        void run();
+      });
+    }
+
+    return () => {
+      cancelled = true;
+      appStateSub?.remove();
+    };
+  }, [biometricAvailable, navigation]);
 
   useEffect(() => {
     return () => {
@@ -98,7 +129,7 @@ export function AuthLoginModal({ navigation }: Props) {
         <View style={styles.actionsRow}>
           <Pressable
             onPress={() => void triggerBiometric()}
-            disabled={isLoading}
+            disabled={isLoading || isPrompting}
             style={({ pressed }) => [styles.bioBtn, pressed && styles.pressed]}
           >
             <Fingerprint size={18} color={colors.textPrimary} />

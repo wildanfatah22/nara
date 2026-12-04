@@ -15,6 +15,16 @@ describe('apiBaseUrl & queryRetry', () => {
       'http://10.0.2.2:8080/api/v1'
     );
     assert.equal(resolveApiBaseUrl('auto', null), 'http://localhost:8080/api/v1');
+    assert.equal(extractHostFromScriptUrl('10.241.142.18:8081'), '10.241.142.18');
+    assert.equal(
+      resolveApiBaseUrl('auto', '10.241.142.18:8081'),
+      'http://10.241.142.18:8080/api/v1'
+    );
+    assert.equal(
+      resolveApiBaseUrl('auto', 'exp://10.241.142.18:8081'),
+      'http://10.241.142.18:8080/api/v1'
+    );
+    assert.equal(extractHostFromScriptUrl('file:///var/containers/main.jsbundle'), null);
     assert.match(createRequestId(), /^mob_[a-z0-9]+$/);
   });
 

@@ -1,11 +1,13 @@
 import React from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import * as Clipboard from 'expo-clipboard';
-import { Copy, Eye, EyeOff } from 'lucide-react-native';
+import { Eye, EyeOff } from 'lucide-react-native';
 import type { AccountItem } from '@/services/api/types';
 import { useUiStore } from '@/store/uiStore';
 import { colors, radius, spacing, typography } from '@/theme';
 import { formatIDR, formatIDRMasked } from '@/utils/formatters';
+
+export const ACCOUNT_CARD_HEIGHT = 156;
 
 interface AccountCardProps {
   account: AccountItem;
@@ -24,9 +26,8 @@ export function AccountCard({ account, width = 276 }: AccountCardProps) {
 
   return (
     <View style={[styles.card, { width }]}>
-      {/* Geometric diagonal corner accents matching wondr.mp4 */}
-      <View style={styles.patternCircleLarge} />
-      <View style={styles.patternCircleSmall} />
+      {/* Lighter orange arc on the right side of the card */}
+      <View style={styles.arc} />
 
       <View style={styles.topRow}>
         <Text style={styles.productName} numberOfLines={1}>
@@ -42,9 +43,10 @@ export function AccountCard({ account, width = 276 }: AccountCardProps) {
       <Pressable
         onPress={() => void handleCopy()}
         style={({ pressed }) => [styles.accountNoRow, pressed && styles.pressed]}
+        accessibilityRole="button"
+        accessibilityHint="Ketuk untuk menyalin nomor rekening"
       >
         <Text style={styles.accountNo}>{account.accountNumber}</Text>
-        <Copy size={14} color={colors.textPrimary} />
       </Pressable>
 
       <View style={styles.balanceSection}>
@@ -60,9 +62,9 @@ export function AccountCard({ account, width = 276 }: AccountCardProps) {
             accessibilityLabel={isBalanceHidden ? 'Tampilkan saldo' : 'Sembunyikan saldo'}
           >
             {isBalanceHidden ? (
-              <EyeOff size={18} color={colors.textPrimary} />
+              <Eye size={20} color={colors.textPrimary} />
             ) : (
-              <Eye size={18} color={colors.textPrimary} />
+              <EyeOff size={20} color={colors.textPrimary} />
             )}
           </Pressable>
         </View>
@@ -73,32 +75,21 @@ export function AccountCard({ account, width = 276 }: AccountCardProps) {
 
 const styles = StyleSheet.create({
   card: {
-    backgroundColor: colors.brandOrange,
-    borderRadius: radius.lg,
+    backgroundColor: colors.brandOrangeBright,
+    borderRadius: radius.md,
     padding: spacing.lg,
     overflow: 'hidden',
     justifyContent: 'space-between',
-    minHeight: 148,
+    minHeight: ACCOUNT_CARD_HEIGHT,
   },
-  patternCircleLarge: {
+  arc: {
     position: 'absolute',
-    right: -32,
-    bottom: -42,
-    width: 120,
-    height: 120,
-    borderRadius: 60,
-    backgroundColor: colors.brandOrangeDark,
-    opacity: 0.75,
-  },
-  patternCircleSmall: {
-    position: 'absolute',
-    right: 36,
-    top: -34,
-    width: 72,
-    height: 72,
-    borderRadius: 36,
-    backgroundColor: '#FF833D',
-    opacity: 0.45,
+    right: -184,
+    top: -205,
+    width: 310,
+    height: 310,
+    borderRadius: 155,
+    backgroundColor: colors.brandOrangeSoft,
   },
   topRow: {
     flexDirection: 'row',
@@ -107,50 +98,47 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
   },
   productName: {
-    ...typography.captionMedium,
+    ...typography.body,
     color: colors.textPrimary,
-    fontWeight: '700',
+    textTransform: 'uppercase',
     flex: 1,
   },
   primaryBadge: {
     backgroundColor: colors.bgPrimary,
-    paddingHorizontal: spacing.sm + 2,
-    paddingVertical: 3,
+    paddingHorizontal: spacing.md,
+    paddingVertical: 5,
     borderRadius: radius.pill,
   },
   primaryBadgeText: {
-    ...typography.micro,
+    ...typography.captionMedium,
     color: colors.textPrimary,
-    fontWeight: '700',
   },
   accountNoRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.xs + 2,
     marginTop: spacing.xs,
     alignSelf: 'flex-start',
   },
   accountNo: {
-    ...typography.bodyBold,
+    ...typography.h1,
     color: colors.textPrimary,
+    fontWeight: '800',
   },
   balanceSection: {
-    marginTop: spacing.lg,
+    marginTop: spacing.md,
     gap: 2,
   },
   balanceLabel: {
-    ...typography.caption,
+    ...typography.body,
     color: colors.textPrimary,
-    opacity: 0.85,
   },
   balanceRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: spacing.sm,
+    gap: spacing.md,
   },
   balanceValue: {
     ...typography.h1,
     color: colors.textPrimary,
+    fontWeight: '800',
   },
   eyeBtn: {
     padding: 2,

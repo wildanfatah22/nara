@@ -133,6 +133,9 @@ export function DashboardScreen({ navigation }: Props) {
           options={DASHBOARD_TABS}
           value={activeDashboardTab}
           onChange={handleTabChange}
+          activeVariant="lime"
+          trackColor={colors.bgPrimary}
+          inactiveLabelColor={colors.textPrimary}
         />
       </View>
 
@@ -177,19 +180,20 @@ export function DashboardScreen({ navigation }: Props) {
 const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
-    backgroundColor: colors.bgPrimary,
+    backgroundColor: colors.headerGray,
   },
   tabBarWrap: {
     paddingHorizontal: spacing.lg,
-    paddingBottom: spacing.md,
-    backgroundColor: colors.bgPrimary,
+    paddingBottom: spacing.lg,
+    backgroundColor: colors.headerGray,
   },
   scroll: {
     flex: 1,
-    backgroundColor: colors.bgSecondary,
+    backgroundColor: colors.bgPrimary,
   },
   scrollContent: {
-    padding: spacing.lg,
+    paddingHorizontal: spacing.lg,
+    paddingTop: spacing.xl,
   },
   skeletonWrap: {
     gap: spacing.lg,
