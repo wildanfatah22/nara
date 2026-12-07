@@ -3,7 +3,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 import { Flame, Mic, Trophy } from 'lucide-react-native';
 import { NaraMascot } from '@/components';
-import { useRewardsWallet } from '@/features/assistant/hooks/useSahabatWondr';
+import { useRewardsWallet } from '@/features/assistant/hooks/useRewards';
 import { resolveCompanionSummary } from '@/features/assistant/utils/naraCompanionHelpers';
 import { useAuthStore } from '@/store/authStore';
 import { colors, radius, spacing } from '@/theme';

@@ -8,7 +8,8 @@ import { PrimaryButton, SkeletonShimmer } from '@/components';
 import { useAuthStore } from '@/store/authStore';
 import { useUiStore } from '@/store/uiStore';
 import { colors, radius } from '@/theme';
-import { usePrivacyVault, useWondrWrapped } from '../hooks/useSahabatWondr';
+import { usePrivacyVault } from '../hooks/usePrivacyVault';
+import { useWondrWrapped } from '../hooks/useWondrWrapped';
 import { useWrappedStoryController } from '../hooks/useWrappedStoryController';
 import {
   ActivitySlide,
@@ -53,8 +54,21 @@ export function WondrWrappedScreen({ navigation }: Props) {
   // Slide whose story card is open in the share sheet (null = closed). Pauses the story.
   const [shareKey, setShareKey] = useState<WrappedSlideKey | null>(null);
 
-  const story = useWrappedStoryController(Boolean(wrapped) && !isLoading, shareKey !== null);
-  const activeKey = WRAPPED_SLIDE_KEYS[story.slideIdx] ?? WRAPPED_SLIDE_KEYS[0];
+  const {
+    slideIdx,
+    isManualPaused,
+    isPaused,
+    flatListRef,
+    scrollX,
+    progressAnim,
+    setIsHolding,
+    toggleManualPause,
+    goNext,
+    goPrev,
+    scrollToSlide,
+    handleMomentumScrollEnd,
+  } = useWrappedStoryController(Boolean(wrapped) && !isLoading, shareKey !== null);
+  const activeKey = WRAPPED_SLIDE_KEYS[slideIdx] ?? WRAPPED_SLIDE_KEYS[0];
   const accent = WRAPPED_SLIDE_THEMES[activeKey].accent;
 
   const partnerFirstName = useMemo(() => {
@@ -69,12 +83,12 @@ export function WondrWrappedScreen({ navigation }: Props) {
     return (
       <WrappedSlideFrame
         slideKey={key}
-        scrollX={story.scrollX}
-        isActive={index === story.slideIdx}
-        isPaused={story.isPaused}
-        onHoldChange={story.setIsHolding}
-        onPrev={story.goPrev}
-        onNext={story.goNext}
+        scrollX={scrollX}
+        isActive={index === slideIdx}
+        isPaused={isPaused}
+        onHoldChange={setIsHolding}
+        onPrev={goPrev}
+        onNext={goNext}
       >
         {(beat, theme) => {
           const shared = { data: wrapped, beat, theme };
@@ -180,7 +194,7 @@ export function WondrWrappedScreen({ navigation }: Props) {
   return (
     <View style={styles.root}>
       <Animated.FlatList
-        ref={story.flatListRef}
+        ref={flatListRef}
         data={[...WRAPPED_SLIDE_KEYS]}
         keyExtractor={(item) => `wrapped-${item}`}
         renderItem={renderSlide}
@@ -190,9 +204,9 @@ export function WondrWrappedScreen({ navigation }: Props) {
         showsHorizontalScrollIndicator={false}
         initialNumToRender={1}
         windowSize={3}
-        onScrollBeginDrag={() => story.setIsHolding(true)}
-        onMomentumScrollEnd={story.handleMomentumScrollEnd}
-        onScroll={Animated.event([{ nativeEvent: { contentOffset: { x: story.scrollX } } }], {
+        onScrollBeginDrag={() => setIsHolding(true)}
+        onMomentumScrollEnd={handleMomentumScrollEnd}
+        onScroll={Animated.event([{ nativeEvent: { contentOffset: { x: scrollX } } }], {
           useNativeDriver: true,
         })}
         scrollEventThrottle={16}
@@ -204,15 +218,15 @@ export function WondrWrappedScreen({ navigation }: Props) {
       />
 
       <WrappedStoryChrome
-        slideIdx={story.slideIdx}
+        slideIdx={slideIdx}
         accent={accent}
-        progressAnim={story.progressAnim}
-        isManualPaused={story.isManualPaused}
-        isPaused={story.isPaused}
-        onSelectSlide={story.scrollToSlide}
-        onTogglePause={story.toggleManualPause}
+        progressAnim={progressAnim}
+        isManualPaused={isManualPaused}
+        isPaused={isPaused}
+        onSelectSlide={scrollToSlide}
+        onTogglePause={toggleManualPause}
         onClose={() => navigation.goBack()}
-        onNext={story.goNext}
+        onNext={goNext}
         onShare={() => setShareKey(activeKey)}
       />
 

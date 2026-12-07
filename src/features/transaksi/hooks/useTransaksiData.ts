@@ -1,19 +1,29 @@
 import { useQuery } from '@tanstack/react-query';
 import { apiService } from '@/services';
+import { queryKeys } from '@/services/api/queryKeys';
+import type { PromoPlacement } from '@/services/api/types';
+
+/** Promo banners for a placement (public endpoint, works before login). */
+export function usePromos(placement: PromoPlacement) {
+  return useQuery({
+    queryKey: queryKeys.promos(placement),
+    queryFn: () => apiService.getPromos(placement),
+  });
+}
 
 export function useTransaksiData() {
   const accountsQuery = useQuery({
-    queryKey: ['accounts'],
+    queryKey: queryKeys.accounts,
     queryFn: () => apiService.getAccounts(),
   });
 
   const promosQuery = useQuery({
-    queryKey: ['promos', 'dashboard'],
+    queryKey: queryKeys.promos('dashboard'),
     queryFn: () => apiService.getPromos('dashboard'),
   });
 
   const ewalletsQuery = useQuery({
-    queryKey: ['ewallets', 'summary'],
+    queryKey: queryKeys.ewalletSummary,
     queryFn: () => apiService.getEwalletSummaries(),
   });
 

@@ -84,14 +84,14 @@ export function useAuthActions(onSuccess?: () => void) {
       setErrorMsg(null);
       try {
         const deviceId = await secureStorage.getOrCreateDeviceId();
-        const identifier =
+        const email =
           (await secureStorage.getLastIdentifier()) ?? ENV.DEFAULT_LOGIN_IDENTIFIER;
         const session = await apiService.login({
-          identifier,
+          email,
           pin: enteredPin,
           deviceId,
         });
-        await secureStorage.setLastIdentifier(identifier);
+        await secureStorage.setLastIdentifier(email);
         await setSession(session);
         if (!ENV.USE_MOCK_API && biometricAvailable) {
           try {

@@ -1,6 +1,6 @@
 import type { TextStyle } from 'react-native';
 
-export const typography: Record<string, TextStyle> = {
+export const typography = {
   displayAmount: {
     fontSize: 32,
     lineHeight: 40,
@@ -26,6 +26,11 @@ export const typography: Record<string, TextStyle> = {
     lineHeight: 20,
     fontWeight: '600',
   },
+  bodyMedium: {
+    fontSize: 14,
+    lineHeight: 20,
+    fontWeight: '500',
+  },
   body: {
     fontSize: 14,
     lineHeight: 20,
@@ -46,4 +51,4 @@ export const typography: Record<string, TextStyle> = {
     lineHeight: 14,
     fontWeight: '500',
   },
-};
+} satisfies Record<string, TextStyle>;

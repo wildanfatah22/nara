@@ -81,10 +81,13 @@ export function VoiceRecorderModal({
   const [capturedDurationSec, setCapturedDurationSec] = useState<number>(1);
   const [draftTranscript, setDraftTranscript] = useState<string>('');
 
+  // Async recorder steps check this to bail out if the modal closed meanwhile.
   const visibleRef = useRef(visible);
-  visibleRef.current = visible;
+  useEffect(() => {
+    visibleRef.current = visible;
+  }, [visible]);
   const isStoppingRef = useRef(false);
-  const pulseAnim = useRef(new Animated.Value(1)).current;
+  const [pulseAnim] = useState(() => new Animated.Value(1));
 
   useEffect(() => {
     if (step !== 'RECORDING') {
@@ -168,8 +171,11 @@ export function VoiceRecorderModal({
     }
   }, [audioRecorder]);
 
+  // Opening/closing the modal starts/stops the native recorder (an external system), and
+  // startRecording resets the step UI before its first await.
   useEffect(() => {
     if (visible) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       void startRecording();
     } else {
       void safeStopRecorder();

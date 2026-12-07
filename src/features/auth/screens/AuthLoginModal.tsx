@@ -2,10 +2,10 @@ import React, { useEffect, useRef } from 'react';
 import { AppState, Pressable, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { usePreventScreenCapture } from 'expo-screen-capture';
-import { ArrowLeft, Fingerprint } from 'lucide-react-native';
+import { Fingerprint } from 'lucide-react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { RootStackParamList } from '@/app/navigation/types';
-import { BrandedLoader, CustomNumpad } from '@/components';
+import { BrandedLoader, CustomNumpad, ScreenHeader } from '@/components';
 import { ENV } from '@/config/env';
 import { useUiStore } from '@/store/uiStore';
 import { colors, radius, spacing, typography } from '@/theme';
@@ -84,17 +84,7 @@ export function AuthLoginModal({ navigation }: Props) {
 
   return (
     <SafeAreaView style={styles.safeArea}>
-      <View style={styles.header}>
-        <Pressable
-          onPress={() => navigation.goBack()}
-          style={({ pressed }) => [styles.backBtn, pressed && styles.pressed]}
-          accessibilityLabel="Kembali"
-        >
-          <ArrowLeft size={22} color={colors.textPrimary} />
-        </Pressable>
-        <Text style={styles.headerTitle}>Login wondr</Text>
-        <View style={styles.headerSpacer} />
-      </View>
+      <ScreenHeader title="Login wondr" />
 
       <View style={styles.body}>
         <Text style={styles.title}>Masukkan PIN wondr</Text>
@@ -160,27 +150,6 @@ const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
     backgroundColor: colors.bgPrimary,
-  },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: spacing.lg,
-    paddingVertical: spacing.md,
-  },
-  backBtn: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  headerTitle: {
-    ...typography.h3,
-    color: colors.textPrimary,
-  },
-  headerSpacer: {
-    width: 36,
   },
   body: {
     flex: 1,

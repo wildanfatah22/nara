@@ -84,7 +84,7 @@ export const intentCardStyles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'flex-start',
     gap: spacing.sm,
-    backgroundColor: '#FFF1F0',
+    backgroundColor: colors.dangerSurface,
     borderRadius: radius.md,
     padding: spacing.sm + 2,
     marginTop: spacing.xs,
@@ -122,7 +122,7 @@ export const intentCardStyles = StyleSheet.create({
   },
   avatarText: {
     ...typography.captionMedium,
-    color: '#1E7A6D',
+    color: colors.tealInk,
     fontWeight: '700',
   },
   candName: {
@@ -284,7 +284,7 @@ export const intentCardStyles = StyleSheet.create({
     gap: spacing.sm,
   },
   spikeBadge: {
-    backgroundColor: '#FFF1F0',
+    backgroundColor: colors.dangerSurface,
     paddingHorizontal: spacing.sm,
     paddingVertical: 2,
     borderRadius: radius.pill,

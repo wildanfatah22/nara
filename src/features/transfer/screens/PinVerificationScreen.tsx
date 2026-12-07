@@ -1,13 +1,13 @@
-import React, { useCallback, useEffect, useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import React, { useCallback, useState } from 'react';
+import { StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { usePreventScreenCapture } from 'expo-screen-capture';
-import { ArrowLeft } from 'lucide-react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { RootStackParamList } from '@/app/navigation/types';
-import { BrandedLoader, CustomNumpad, MaintenanceBottomSheet } from '@/components';
+import { BrandedLoader, CustomNumpad, MaintenanceBottomSheet, ScreenHeader } from '@/components';
 import { ENV } from '@/config/env';
-import { ApiClientError, type TransferReceiptData } from '@/services/api/types';
+import type { TransferReceiptData } from '@/services/api/types';
+import { useAuthStore } from '@/store/authStore';
 import { useUiStore } from '@/store/uiStore';
 import { colors, radius, spacing, typography } from '@/theme';
 import { PIN_LENGTH, validatePin } from '@/utils/validators';
@@ -16,6 +16,7 @@ import {
   useExecuteQrisMutation,
   useExecuteTransferMutation,
 } from '../hooks/useTransferData';
+import { describePinError } from '../utils/pinErrorMessages';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'PinVerification'>;
 
@@ -37,13 +38,6 @@ export function PinVerificationScreen({ navigation, route }: Props) {
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [lockedMessage, setLockedMessage] = useState<string | null>(null);
 
-  useEffect(() => {
-    return () => {
-      // Clear sensitive PIN state from memory on unmount
-      setPin('');
-    };
-  }, []);
-
   const submitPin = useCallback(
     (enteredPin: string) => {
       if (!validatePin(enteredPin) || isSubmitting) return;
@@ -58,15 +52,12 @@ export function PinVerificationScreen({ navigation, route }: Props) {
       };
 
       const onError = (err: unknown) => {
-        if (err instanceof ApiClientError && err.code === 'PIN_LOCKED') {
-          setLockedMessage(err.message);
-          return;
+        const { locked, message } = describePinError(err);
+        if (locked) {
+          setLockedMessage(message);
+        } else {
+          setErrorMsg(message);
         }
-        setErrorMsg(
-          err instanceof ApiClientError
-            ? err.message
-            : 'Transaksi gagal diproses. Silakan coba kembali.'
-        );
       };
 
       if (
@@ -150,6 +141,18 @@ export function PinVerificationScreen({ navigation, route }: Props) {
     ]
   );
 
+  const clearLocalSession = useAuthStore((s) => s.clearLocalSession);
+
+  const handleCloseLockedSheet = useCallback(() => {
+    setLockedMessage(null);
+    if (ENV.USE_MOCK_API) {
+      navigation.popToTop();
+      return;
+    }
+    // nara-services revokes every session on PIN lock, so the user must log in again.
+    void clearLocalSession();
+  }, [clearLocalSession, navigation]);
+
   const handleDigit = (digit: string) => {
     if (isSubmitting || lockedMessage) return;
     setErrorMsg(null);
@@ -171,17 +174,7 @@ export function PinVerificationScreen({ navigation, route }: Props) {
 
   return (
     <SafeAreaView style={styles.safeArea}>
-      <View style={styles.header}>
-        <Pressable
-          onPress={() => navigation.goBack()}
-          style={({ pressed }) => [styles.backBtn, pressed && styles.pressed]}
-          accessibilityLabel="Kembali"
-        >
-          <ArrowLeft size={22} color={colors.textPrimary} />
-        </Pressable>
-        <Text style={styles.headerTitle}>Masukkan PIN</Text>
-        <View style={styles.headerSpacer} />
-      </View>
+      <ScreenHeader title="Masukkan PIN" />
 
       <View style={styles.body}>
         <Text style={styles.title}>Konfirmasi Transaksi</Text>
@@ -224,10 +217,7 @@ export function PinVerificationScreen({ navigation, route }: Props) {
         visible={lockedMessage !== null}
         title="PIN Terblokir Sementara"
         message={lockedMessage ?? ''}
-        onClose={() => {
-          setLockedMessage(null);
-          navigation.popToTop();
-        }}
+        onClose={handleCloseLockedSheet}
       />
 
       <BrandedLoader visible={isSubmitting} variant="overlay" />
@@ -239,27 +229,6 @@ const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
     backgroundColor: colors.bgPrimary,
-  },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: spacing.lg,
-    paddingVertical: spacing.md,
-  },
-  backBtn: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  headerTitle: {
-    ...typography.h3,
-    color: colors.textPrimary,
-  },
-  headerSpacer: {
-    width: 36,
   },
   body: {
     flex: 1,
@@ -313,8 +282,5 @@ const styles = StyleSheet.create({
   demoHintText: {
     ...typography.captionMedium,
     color: colors.textPrimary,
-  },
-  pressed: {
-    opacity: 0.72,
   },
 });

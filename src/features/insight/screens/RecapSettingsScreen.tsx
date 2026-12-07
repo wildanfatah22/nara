@@ -1,12 +1,12 @@
 import React, { useState } from 'react';
-import { Pressable, StyleSheet, Switch, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { ArrowLeft, Bell, Calendar, Check, ChevronRight } from 'lucide-react-native';
+import { Bell, Calendar, Check, ChevronRight } from 'lucide-react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { RootStackParamList } from '@/app/navigation/types';
-import { BottomSheetModal } from '@/components';
+import { BottomSheetModal, ScreenHeader, SettingToggleRow } from '@/components';
 import { useUiStore } from '@/store/uiStore';
-import { colors, radius, spacing, typography } from '@/theme';
+import { colors, spacing, typography } from '@/theme';
 import {
   useRecapSettings,
   useUpdateRecapSettingsMutation,
@@ -38,20 +38,15 @@ export function RecapSettingsScreen({ navigation }: Props) {
     );
   };
 
+  const bellTile = (
+    <View style={styles.rowIcon}>
+      <Bell size={20} color={colors.brandOrangeDark} />
+    </View>
+  );
+
   return (
     <SafeAreaView style={styles.safeArea}>
-      {/* AppBar */}
-      <View style={styles.header}>
-        <Pressable
-          onPress={() => navigation.goBack()}
-          style={({ pressed }) => [styles.backBtn, pressed && styles.pressed]}
-          accessibilityLabel="Kembali"
-        >
-          <ArrowLeft size={22} color={colors.textPrimary} />
-        </Pressable>
-        <Text style={styles.headerTitle}>Pengaturan</Text>
-        <View style={styles.headerSpacer} />
-      </View>
+      <ScreenHeader title="Pengaturan" />
 
       <View style={styles.body}>
         {/* Periode rekap */}
@@ -79,37 +74,25 @@ export function RecapSettingsScreen({ navigation }: Props) {
         <View style={styles.section}>
           <Text style={styles.sectionTitle}>Notifikasi</Text>
 
-          <View style={styles.rowCard}>
-            <View style={styles.rowIcon}>
-              <Bell size={20} color={colors.brandOrangeDark} />
-            </View>
-            <View style={styles.rowInfo}>
-              <Text style={styles.rowTitle}>Highlight mingguan</Text>
-              <Text style={styles.rowSub}>Kategori pengeluaran tertinggi</Text>
-            </View>
-            <Switch
-              value={currentSettings.weeklyHighlightEnabled}
-              onValueChange={(val) => handleUpdate({ weeklyHighlightEnabled: val })}
-              trackColor={{ false: colors.borderLight, true: colors.brandTeal }}
-              thumbColor={colors.bgPrimary}
-            />
-          </View>
+          <SettingToggleRow
+            icon={bellTile}
+            title="Highlight mingguan"
+            subtitle="Kategori pengeluaran tertinggi"
+            value={currentSettings.weeklyHighlightEnabled}
+            onValueChange={(value) => handleUpdate({ weeklyHighlightEnabled: value })}
+            disabled={updateMutation.isPending}
+            style={styles.toggleRow}
+          />
 
-          <View style={styles.rowCard}>
-            <View style={styles.rowIcon}>
-              <Bell size={20} color={colors.brandOrangeDark} />
-            </View>
-            <View style={styles.rowInfo}>
-              <Text style={styles.rowTitle}>Highlight bulanan</Text>
-              <Text style={styles.rowSub}>Analisis periode sebelumnya</Text>
-            </View>
-            <Switch
-              value={currentSettings.monthlyHighlightEnabled}
-              onValueChange={(val) => handleUpdate({ monthlyHighlightEnabled: val })}
-              trackColor={{ false: colors.borderLight, true: colors.brandTeal }}
-              thumbColor={colors.bgPrimary}
-            />
-          </View>
+          <SettingToggleRow
+            icon={bellTile}
+            title="Highlight bulanan"
+            subtitle="Analisis periode sebelumnya"
+            value={currentSettings.monthlyHighlightEnabled}
+            onValueChange={(value) => handleUpdate({ monthlyHighlightEnabled: value })}
+            disabled={updateMutation.isPending}
+            style={styles.toggleRow}
+          />
         </View>
       </View>
 
@@ -148,29 +131,6 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: colors.bgPrimary,
   },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: spacing.lg,
-    paddingVertical: spacing.md,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.bgSecondary,
-  },
-  backBtn: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  headerTitle: {
-    ...typography.h3,
-    color: colors.textPrimary,
-  },
-  headerSpacer: {
-    width: 36,
-  },
   body: {
     padding: spacing.lg,
     gap: spacing.xxl,
@@ -186,6 +146,9 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.md,
+    paddingVertical: spacing.sm,
+  },
+  toggleRow: {
     paddingVertical: spacing.sm,
   },
   rowIcon: {

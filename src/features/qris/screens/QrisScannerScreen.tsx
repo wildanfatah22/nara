@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   Animated,
   Pressable,
@@ -66,7 +66,7 @@ export function QrisScannerScreen({ navigation }: Props) {
 
   const [flashOn, setFlashOn] = useState(false);
   const [galleryOpen, setGalleryOpen] = useState(false);
-  const scanLineAnim = useRef(new Animated.Value(0)).current;
+  const [scanLineAnim] = useState(() => new Animated.Value(0));
 
   useEffect(() => {
     const loop = Animated.loop(

@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Check, X } from 'lucide-react-native';
 import { BottomSheetModal, PrimaryButton } from '@/components';
@@ -25,11 +25,12 @@ export function AccountFilterSheet({
 }: AccountFilterSheetProps) {
   const [draftIds, setDraftIds] = useState<string[]>(selectedAccountIds);
 
-  useEffect(() => {
-    if (visible) {
-      setDraftIds(selectedAccountIds);
-    }
-  }, [visible, selectedAccountIds]);
+  // Restart the draft from the applied selection each time the sheet opens.
+  const [wasVisible, setWasVisible] = useState(visible);
+  if (visible !== wasVisible) {
+    setWasVisible(visible);
+    if (visible) setDraftIds(selectedAccountIds);
+  }
 
   const toggleAccount = (id: string) => {
     setDraftIds((prev) =>

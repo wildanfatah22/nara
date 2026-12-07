@@ -10,7 +10,6 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import {
-  ArrowLeft,
   Bookmark,
   BookmarkCheck,
   CalendarClock,
@@ -22,7 +21,7 @@ import {
 } from 'lucide-react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { RootStackParamList } from '@/app/navigation/types';
-import { BrandedLoader, SegmentedPillTabs } from '@/components';
+import { BrandedLoader, SegmentedPillTabs, ScreenHeader } from '@/components';
 import { ApiClientError, type RecipientItem, type RecipientTab } from '@/services/api/types';
 import { useUiStore } from '@/store/uiStore';
 import { colors, radius, spacing, typography } from '@/theme';
@@ -57,9 +56,10 @@ export function TransferHubScreen({ navigation }: Props) {
   const data = recipientsQuery.data;
   const savedCount = data?.savedCount ?? 0;
   const savedLimit = data?.savedLimit ?? 250;
-  const items = data?.items ?? [];
+  const items = data?.items;
 
   const rows: ListRow[] = useMemo(() => {
+    if (!items) return [];
     if (activeTab === 'recent') {
       return items.map((item) => ({ kind: 'item', key: item.id, item }));
     }
@@ -102,18 +102,7 @@ export function TransferHubScreen({ navigation }: Props) {
 
   return (
     <SafeAreaView style={styles.safeArea}>
-      {/* AppBar */}
-      <View style={styles.header}>
-        <Pressable
-          onPress={() => navigation.goBack()}
-          style={({ pressed }) => [styles.backBtn, pressed && styles.pressed]}
-          accessibilityLabel="Kembali"
-        >
-          <ArrowLeft size={22} color={colors.textPrimary} />
-        </Pressable>
-        <Text style={styles.headerTitle}>Transfer</Text>
-        <View style={styles.headerSpacer} />
-      </View>
+      <ScreenHeader title="Transfer" />
 
       <FlatList
         data={rows}
@@ -302,27 +291,6 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: colors.bgPrimary,
   },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: spacing.lg,
-    paddingVertical: spacing.md,
-  },
-  backBtn: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  headerTitle: {
-    ...typography.h3,
-    color: colors.textPrimary,
-  },
-  headerSpacer: {
-    width: 36,
-  },
   listContent: {
     paddingHorizontal: spacing.lg,
     paddingBottom: spacing.xxxl,
@@ -452,7 +420,7 @@ const styles = StyleSheet.create({
   },
   avatarText: {
     ...typography.bodyBold,
-    color: '#1E7A6D',
+    color: colors.tealInk,
   },
   recipientInfo: {
     flex: 1,

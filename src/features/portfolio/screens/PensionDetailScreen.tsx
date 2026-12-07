@@ -2,7 +2,6 @@ import React from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import {
-  ArrowLeft,
   ChevronRight,
   FileText,
   History,
@@ -11,7 +10,7 @@ import {
 } from 'lucide-react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { RootStackParamList } from '@/app/navigation/types';
-import { SkeletonShimmer } from '@/components';
+import { SkeletonShimmer, ScreenHeader } from '@/components';
 import { useGrowthOverview } from '@/features/growth/hooks/useGrowthData';
 import { useUiStore } from '@/store/uiStore';
 import { colors, radius, spacing, typography } from '@/theme';
@@ -32,26 +31,19 @@ export function PensionDetailScreen({ navigation }: Props) {
 
   return (
     <SafeAreaView style={styles.safeArea}>
-      <View style={styles.header}>
-        <View style={styles.headerLeft}>
+      <ScreenHeader
+        title="Dana Pensiun"
+        align="start"
+        right={
           <Pressable
-            onPress={() => navigation.goBack()}
-            style={({ pressed }) => [styles.backBtn, pressed && styles.pressed]}
-            accessibilityLabel="Kembali"
+            onPress={() => openComingSoon('Pengaturan Dana Pensiun')}
+            style={({ pressed }) => [styles.morePill, pressed && styles.pressed]}
           >
-            <ArrowLeft size={22} color={colors.textPrimary} />
+            <MoreVertical size={14} color={colors.textPrimary} />
+            <Text style={styles.moreText}>Lainnya</Text>
           </Pressable>
-          <Text style={styles.headerTitle}>Dana Pensiun</Text>
-        </View>
-
-        <Pressable
-          onPress={() => openComingSoon('Pengaturan Dana Pensiun')}
-          style={({ pressed }) => [styles.morePill, pressed && styles.pressed]}
-        >
-          <MoreVertical size={14} color={colors.textPrimary} />
-          <Text style={styles.moreText}>Lainnya</Text>
-        </Pressable>
-      </View>
+        }
+      />
 
       <ScrollView
         style={styles.scroll}
@@ -159,29 +151,6 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: colors.bgPrimary,
   },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: spacing.lg,
-    paddingVertical: spacing.md,
-  },
-  headerLeft: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.sm,
-  },
-  backBtn: {
-    width: 34,
-    height: 34,
-    borderRadius: 17,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  headerTitle: {
-    ...typography.h3,
-    color: colors.textPrimary,
-  },
   morePill: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -240,7 +209,7 @@ const styles = StyleSheet.create({
   },
   illustrationTag: {
     ...typography.captionMedium,
-    color: '#0D7D72',
+    color: colors.tealInkDeep,
     fontWeight: '800',
   },
   summaryFooter: {
@@ -365,7 +334,7 @@ const styles = StyleSheet.create({
   },
   managerBrand: {
     fontWeight: '700',
-    color: '#0D7D72',
+    color: colors.tealInkDeep,
   },
   pressed: {
     opacity: 0.78,

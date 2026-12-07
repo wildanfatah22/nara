@@ -9,7 +9,7 @@ import type {
 } from '@/services/api/types';
 import { colors, radius, spacing, typography } from '@/theme';
 import { formatIDR } from '@/utils/formatters';
-import { useScanReceiptMutation } from '../hooks/useSahabatWondr';
+import { useScanReceiptMutation } from '../hooks/useSplitBill';
 
 interface ReceiptSplitModalProps {
   visible: boolean;

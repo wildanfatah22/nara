@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, Switch, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Download, EyeOff, Lock, Share2 } from 'lucide-react-native';
-import { BottomSheetModal } from '@/components';
+import { BottomSheetModal, SettingToggleRow } from '@/components';
 import type { WondrWrappedData } from '@/services/api/types';
 import { colors, radius, spacing } from '@/theme';
 import { useWrappedCardExport } from '../../../hooks/useWrappedCardExport';
@@ -66,6 +66,12 @@ export function WrappedShareSheet({
     if (!isBusy) onClose();
   };
 
+  const privacyIcon = hideSensitive ? (
+    <EyeOff size={18} color={colors.brandTealPressed} />
+  ) : (
+    <Lock size={18} color={colors.warningAmber} />
+  );
+
   return (
     <BottomSheetModal visible={visible} onClose={handleClose}>
       {/* Full-size copy rendered off-screen; this one is captured, not the scaled preview. */}
@@ -88,27 +94,17 @@ export function WrappedShareSheet({
         </View>
       </View>
 
-      <View style={styles.privacyCard}>
-        <View style={styles.privacyLeft}>
-          {hideSensitive ? (
-            <EyeOff size={18} color={colors.brandTealPressed} />
-          ) : (
-            <Lock size={18} color={colors.warningAmber} />
-          )}
-          <View style={styles.privacyTextWrap}>
-            <Text style={styles.privacyTitle}>Sembunyikan nominal & nama</Text>
-            <Text style={styles.privacySub}>Aktif otomatis agar aman saat dibagikan (UU PDP)</Text>
-          </View>
-        </View>
-        <Switch
-          value={hideSensitive}
-          onValueChange={onToggleHideSensitive}
-          disabled={isBusy}
-          trackColor={{ false: colors.borderLight, true: colors.brandTealPressed }}
-          thumbColor={colors.bgPrimary}
-          accessibilityLabel="Sembunyikan nominal dan nama"
-        />
-      </View>
+      <SettingToggleRow
+        icon={privacyIcon}
+        title="Sembunyikan nominal & nama"
+        subtitle="Aktif otomatis agar aman saat dibagikan (UU PDP)"
+        value={hideSensitive}
+        onValueChange={onToggleHideSensitive}
+        disabled={isBusy}
+        size="compact"
+        activeTrackColor={colors.brandTealPressed}
+        style={styles.privacyCard}
+      />
 
       {status.kind !== 'idle' ? (
         <View style={styles.statusRow} accessibilityLiveRegion="polite">
@@ -212,25 +208,6 @@ const styles = StyleSheet.create({
     padding: spacing.md,
     borderRadius: radius.md,
     backgroundColor: colors.infoMint,
-  },
-  privacyLeft: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.sm,
-  },
-  privacyTextWrap: {
-    flex: 1,
-    gap: 2,
-  },
-  privacyTitle: {
-    fontSize: 13,
-    fontWeight: '700',
-    color: colors.textPrimary,
-  },
-  privacySub: {
-    fontSize: 11,
-    color: colors.textSecondary,
   },
   statusRow: {
     flexDirection: 'row',

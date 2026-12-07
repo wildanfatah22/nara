@@ -611,7 +611,7 @@ export class MockApiService implements WondrApiService {
       bankCode = payload.bankCode;
       const bank = this.db.banks.find((b) => b.bankCode === bankCode);
       if (!bank) {
-        throw new ApiClientError('Bank tujuan tidak ditemukan.', 404, 'RECIPIENT_NOT_FOUND');
+        throw new ApiClientError('Bank tujuan tidak ditemukan.', 404, 'NOT_FOUND');
       }
       bankName = bank.shortName;
 
@@ -877,7 +877,7 @@ export class MockApiService implements WondrApiService {
 
     const option = this.db.topupBillOptions.find((o) => o.id === payload.optionId);
     if (!option) {
-      throw new ApiClientError('Produk atau tagihan tidak ditemukan.', 404, 'RECIPIENT_NOT_FOUND');
+      throw new ApiClientError('Produk atau tagihan tidak ditemukan.', 404, 'NOT_FOUND');
     }
 
     const source = this.db.accounts.find((a) => a.id === payload.sourceAccountId);
@@ -1013,7 +1013,7 @@ export class MockApiService implements WondrApiService {
     await delay(250);
     const sched = this.db.recurringSchedules.find((s) => s.id === scheduleId);
     if (!sched) {
-      throw new ApiClientError('Jadwal rutin tidak ditemukan.', 404, 'RECIPIENT_NOT_FOUND');
+      throw new ApiClientError('Jadwal rutin tidak ditemukan.', 404, 'NOT_FOUND');
     }
     const sourceAccount = this.db.accounts[0];
     const inquiry = createTransferInquiryForDb(this.db, {
@@ -1050,7 +1050,7 @@ export class MockApiService implements WondrApiService {
     await delay(220);
     const quest = this.db.quests.find((q) => q.id === questId);
     if (!quest) {
-      throw new ApiClientError('Quest tidak ditemukan.', 404, 'RECIPIENT_NOT_FOUND');
+      throw new ApiClientError('Quest tidak ditemukan.', 404, 'NOT_FOUND');
     }
     quest.status = 'ACTIVE';
     this.persist();
@@ -1062,7 +1062,7 @@ export class MockApiService implements WondrApiService {
     await delay(260);
     const quest = this.db.quests.find((q) => q.id === questId);
     if (!quest) {
-      throw new ApiClientError('Quest tidak ditemukan.', 404, 'RECIPIENT_NOT_FOUND');
+      throw new ApiClientError('Quest tidak ditemukan.', 404, 'NOT_FOUND');
     }
     if (quest.currentSpend > quest.targetLimit) {
       throw new ApiClientError(
@@ -1105,7 +1105,7 @@ export class MockApiService implements WondrApiService {
     await delay(180);
     const voucher = this.db.vouchers.find((v) => v.id === voucherId);
     if (!voucher) {
-      throw new ApiClientError('Voucher tidak ditemukan.', 404, 'RECIPIENT_NOT_FOUND');
+      throw new ApiClientError('Voucher tidak ditemukan.', 404, 'NOT_FOUND');
     }
     voucher.status = 'USED';
     this.persist();

@@ -25,7 +25,6 @@ type Props = NativeStackScreenProps<RootStackParamList, 'TransferSuccess'>;
 export function TransferSuccessScreen({ navigation, route }: Props) {
   const { receipt, bankCode } = route.params;
   const insets = useSafeAreaInsets();
-  const openComingSoon = useUiStore((s) => s.openComingSoon);
   const showToast = useUiStore((s) => s.showToast);
   const setActiveDashboardTab = useUiStore((s) => s.setActiveDashboardTab);
   const setShouldShowDashboardSkeleton = useUiStore(

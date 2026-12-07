@@ -1,28 +1,53 @@
+/**
+ * Semantic error codes used across the app. The backend sends `NARA-xxxx` codes; they are
+ * translated in `services/api/errorCodes.ts`, and the mock throws these codes directly.
+ */
 export type ApiErrorCode =
   | 'VALIDATION_ERROR'
   | 'UNAUTHORIZED'
   | 'TOKEN_EXPIRED'
   | 'INVALID_PIN'
   | 'FORBIDDEN'
-  | 'RECIPIENT_NOT_FOUND'
+  | 'NOT_FOUND'
   | 'DUPLICATE_TRANSACTION'
   | 'INSUFFICIENT_BALANCE'
   | 'PIN_LOCKED'
   | 'RATE_LIMITED'
+  | 'INVALID_CREDENTIALS'
+  | 'ACCOUNT_INACTIVE'
+  | 'INVALID_BIOMETRIC_TOKEN'
+  | 'BIOMETRIC_DEVICE_NOT_ENROLLED'
+  | 'INVALID_REFRESH_TOKEN'
+  | 'SESSION_INVALID'
+  | 'REFRESH_TOKEN_EXPIRED'
   | 'FEATURE_MAINTENANCE'
   | 'NETWORK_ERROR'
   | 'UNKNOWN_ERROR';
 
-export interface ApiErrorDetail {
-  code: ApiErrorCode;
-  details?: Record<string, unknown>;
+export interface ApiValidationError {
+  field: string;
+  message: string;
+  rejectedValue?: unknown;
 }
 
+/** `error` object of the nara-services envelope. */
+export interface ApiErrorBody {
+  /** Backend code, e.g. "NARA-4003". */
+  errorCode: string;
+  message: string;
+  path?: string;
+  traceId?: string;
+  details?: Record<string, unknown>;
+  validationErrors?: ApiValidationError[];
+}
+
+/** nara-services response envelope. `data` is absent on void endpoints and on errors. */
 export interface ApiResponse<T> {
   success: boolean;
-  message: string;
-  data: T;
-  error?: ApiErrorDetail;
+  data?: T;
+  error?: ApiErrorBody;
+  timestamp?: string;
+  traceId?: string;
 }
 
 export class ApiClientError extends Error {
@@ -63,7 +88,8 @@ export interface AuthSessionData {
 }
 
 export interface LoginRequest {
-  identifier: string;
+  /** nara-services logs in by email (seed: nara.demo@example.com). */
+  email: string;
   pin: string;
   deviceId: string;
 }

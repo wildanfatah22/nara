@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useCallback, useMemo, useState } from 'react';
 import {
   Pressable,
   ScrollView,
@@ -8,7 +8,6 @@ import {
 } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
-  ArrowLeft,
   Check,
   ChevronRight,
   Eye,
@@ -16,21 +15,22 @@ import {
   Ticket,
 } from 'lucide-react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
-import type { RootStackParamList, TransferDraft } from '@/app/navigation/types';
-import { BottomSheetModal, CustomNumpad, SourceAccountPickerModal } from '@/components';
-import { useRewardsWallet } from '@/features/assistant/hooks/useSahabatWondr';
+import type { RootStackParamList } from '@/app/navigation/types';
+import { BottomSheetModal, CustomNumpad, SourceAccountPickerModal, ScreenHeader } from '@/components';
+import { useRewardsWallet } from '@/features/assistant/hooks/useRewards';
 import { useTransaksiData } from '@/features/transaksi/hooks/useTransaksiData';
+import { useNumpadAmount } from '@/features/transfer/hooks/useNumpadAmount';
+import { draftFromQris } from '@/features/transfer/utils/transferDraftBuilders';
 import { useUiStore } from '@/store/uiStore';
 import { colors, radius, spacing, typography } from '@/theme';
-import {
-  formatIDR,
-  formatIDRInput,
-  formatIDRMasked,
-  getInitials,
-} from '@/utils/formatters';
+import { formatIDR, formatIDRInput, formatIDRMasked, getInitials } from '@/utils/formatters';
 import { SYNTHETIC_QRIS_MERCHANTS } from './QrisScannerScreen';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'QrisPayment'>;
+
+/** Up to Rp999.999.999 per QRIS payment. */
+const QRIS_MAX_AMOUNT_DIGITS = 9;
+const QRIS_MIN_AMOUNT = 1000;
 
 export function QrisPaymentScreen({ navigation, route }: Props) {
   const insets = useSafeAreaInsets();
@@ -49,11 +49,15 @@ export function QrisPaymentScreen({ navigation, route }: Props) {
   const categoryCode = route.params?.categoryCode ?? defaultMerchant.categoryCode;
   const categoryName = route.params?.categoryName ?? defaultMerchant.categoryName;
 
-  const [rawDigits, setRawDigits] = useState('0');
   const [selectedSourceId, setSelectedSourceId] = useState<string | null>(null);
   const [sourcePickerVisible, setSourcePickerVisible] = useState(false);
   const [voucherPickerVisible, setVoucherPickerVisible] = useState(false);
   const [amountError, setAmountError] = useState<string | null>(null);
+  const clearAmountError = useCallback(() => setAmountError(null), []);
+  const { amount, appendDigits, backspace } = useNumpadAmount({
+    maxDigits: QRIS_MAX_AMOUNT_DIGITS,
+    onInput: clearAmountError,
+  });
 
   const sourceAccount =
     accounts.find((a) => a.id === selectedSourceId) ?? accounts[0];
@@ -66,7 +70,6 @@ export function QrisPaymentScreen({ navigation, route }: Props) {
     [availableVouchers, selectedVoucherId]
   );
 
-  const amount = Number(rawDigits || '0');
   const discountAmount = activeVoucher
     ? Math.min(amount, activeVoucher.discountAmount)
     : 0;
@@ -79,22 +82,8 @@ export function QrisPaymentScreen({ navigation, route }: Props) {
       ? '0'
       : formatIDRInput(amount).replace(/^Rp\s*/, '');
 
-  const handleDigit = (digits: string) => {
-    setAmountError(null);
-    setRawDigits((prev) => {
-      const base = prev === '0' ? '' : prev;
-      const next = `${base}${digits}`.replace(/^0+/, '') || '0';
-      return next.length > 9 ? prev : next;
-    });
-  };
-
-  const handleBackspace = () => {
-    setAmountError(null);
-    setRawDigits((prev) => (prev.length <= 1 ? '0' : prev.slice(0, -1)));
-  };
-
   const handleContinue = () => {
-    if (amount < 1000) {
+    if (amount < QRIS_MIN_AMOUNT) {
       setAmountError('Masukkan nominal minimal Rp1.000');
       return;
     }
@@ -103,62 +92,21 @@ export function QrisPaymentScreen({ navigation, route }: Props) {
       return;
     }
 
-    const draft: TransferDraft = {
-      inquiry: {
-        inquiryToken: `qris_${Date.now()}`,
-        expiresAt: new Date(Date.now() + 5 * 60 * 1000).toISOString(),
-        recipient: {
-          accountHolderName: merchantName,
-          bankCode: 'QRIS',
-          bankName: 'QRIS Merchant',
-          accountNumber: categoryName,
-          initials: getInitials(merchantName),
-        },
-        availableMethods: [
-          { code: 'BI_FAST', label: 'QRIS Instan (Rp0)', adminFee: 0 },
-        ],
-        purposes: [{ code: 'PURCHASE', label: 'Pembayaran Merchant QRIS' }],
-      },
-      sourceAccountId: sourceAccount.id,
-      sourceProductName: sourceAccount.productName,
-      sourceAccountNumber: sourceAccount.accountNumber,
-      sourceBalance: sourceAccount.effectiveBalance,
+    const draft = draftFromQris({
+      merchantName,
+      categoryCode,
+      categoryName,
+      sourceAccount,
       amount,
-      transferMethod: 'BI_FAST',
-      transferMethodLabel: 'QRIS Instan (Bebas Biaya)',
-      adminFee: 0,
-      purposeCode: 'PURCHASE',
-      purposeLabel: categoryName,
-      note: '',
-      assistantContext: {
-        intentId: `intent_qris_${Date.now()}`,
-        kind: 'QRIS',
-        qrisPayload: {
-          merchantName,
-          categoryCode,
-          categoryName,
-          voucherId: activeVoucher?.id ?? null,
-          originalAmount: amount,
-          discountAmount,
-        },
-      },
-    };
+      voucherId: activeVoucher?.id ?? null,
+      discountAmount,
+    });
     navigation.navigate('TransferConfirm', { draft });
   };
 
   return (
     <SafeAreaView style={styles.safeArea}>
-      {/* Left-aligned AppBar matching screenshot */}
-      <View style={styles.header}>
-        <Pressable
-          onPress={() => navigation.goBack()}
-          style={({ pressed }) => [styles.backBtn, pressed && styles.pressed]}
-          accessibilityLabel="Kembali"
-        >
-          <ArrowLeft size={22} color={colors.textPrimary} />
-        </Pressable>
-        <Text style={styles.headerTitle}>Pembayaran QRIS</Text>
-      </View>
+      <ScreenHeader title="Pembayaran QRIS" align="start" />
 
       <ScrollView
         style={styles.scroll}
@@ -261,8 +209,8 @@ export function QrisPaymentScreen({ navigation, route }: Props) {
         ]}
       >
         <CustomNumpad
-          onDigit={handleDigit}
-          onBackspace={handleBackspace}
+          onDigit={appendDigits}
+          onBackspace={backspace}
           onDone={handleContinue}
           doneLabel="Selesai"
           showTripleZero
@@ -334,24 +282,6 @@ const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
     backgroundColor: colors.bgPrimary,
-  },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.sm,
-    paddingHorizontal: spacing.lg,
-    paddingVertical: spacing.md,
-  },
-  backBtn: {
-    width: 34,
-    height: 34,
-    borderRadius: 17,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  headerTitle: {
-    ...typography.h3,
-    color: colors.textPrimary,
   },
   scroll: {
     flex: 1,

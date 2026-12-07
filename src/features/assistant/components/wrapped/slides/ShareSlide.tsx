@@ -1,12 +1,12 @@
 import React, { useMemo } from 'react';
-import { StyleSheet, Switch, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { EyeOff, Lock, Share2 } from 'lucide-react-native';
-import { PrimaryButton } from '@/components';
+import { PrimaryButton, SettingToggleRow } from '@/components';
 import { colors, radius, spacing } from '@/theme';
 import { buildShareCardContent } from '../../../utils/wrappedPresentation';
 import { WrappedSummaryPoster } from '../share/WrappedSummaryPoster';
 import { QuestionText, RevealBlock } from '../primitives';
-import { WRAPPED_TEXT_SUB, wrappedLayout } from '../wrappedTheme';
+import { wrappedLayout } from '../wrappedTheme';
 import type { WrappedSlideProps } from './types';
 
 interface ShareSlideProps extends WrappedSlideProps {
@@ -28,6 +28,12 @@ export function ShareSlide({
     [data, hideSensitiveOnShare]
   );
 
+  const privacyIcon = hideSensitiveOnShare ? (
+    <EyeOff size={18} color={colors.brandTeal} />
+  ) : (
+    <Lock size={18} color={colors.warningAmber} />
+  );
+
   return (
     <View style={wrappedLayout.column}>
       <QuestionText text="Wrapped-mu siap dibagikan!" beat={beat} color={theme.accent} />
@@ -37,25 +43,17 @@ export function ShareSlide({
       </RevealBlock>
 
       <RevealBlock show={beat >= 2} style={wrappedLayout.answerBlock}>
-        <View style={styles.privacyCard}>
-          <View style={styles.privacyLeft}>
-            {hideSensitiveOnShare ? (
-              <EyeOff size={18} color={colors.brandTeal} />
-            ) : (
-              <Lock size={18} color={colors.warningAmber} />
-            )}
-            <View style={styles.privacyTextWrap}>
-              <Text style={styles.privacyTitle}>Sembunyikan nominal & nama</Text>
-              <Text style={styles.privacySub}>Aktif otomatis agar aman saat dibagikan (UU PDP)</Text>
-            </View>
-          </View>
-          <Switch
-            value={hideSensitiveOnShare}
-            onValueChange={onToggleHideSensitive}
-            trackColor={{ false: '#4B5563', true: colors.brandTealPressed }}
-            thumbColor={colors.bgPrimary}
-          />
-        </View>
+        <SettingToggleRow
+          icon={privacyIcon}
+          title="Sembunyikan nominal & nama"
+          subtitle="Aktif otomatis agar aman saat dibagikan (UU PDP)"
+          value={hideSensitiveOnShare}
+          onValueChange={onToggleHideSensitive}
+          tone="dark"
+          size="compact"
+          activeTrackColor={colors.brandTealPressed}
+          style={styles.privacyCard}
+        />
         <PrimaryButton
           label="Bagikan ke Story / Unduh"
           leftIcon={<Share2 size={18} color={colors.textPrimary} />}
@@ -77,25 +75,6 @@ const styles = StyleSheet.create({
     padding: spacing.md,
     borderRadius: radius.md,
     backgroundColor: 'rgba(255, 255, 255, 0.08)',
-  },
-  privacyLeft: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.sm,
-  },
-  privacyTextWrap: {
-    flex: 1,
-    gap: 2,
-  },
-  privacyTitle: {
-    fontSize: 12,
-    fontWeight: '700',
-    color: colors.bgPrimary,
-  },
-  privacySub: {
-    fontSize: 10,
-    color: WRAPPED_TEXT_SUB,
   },
   shareBtn: {
     width: '100%',

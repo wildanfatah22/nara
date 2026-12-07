@@ -9,11 +9,9 @@ import {
   X,
 } from 'lucide-react-native';
 import { BottomSheetModal, NaraMascot } from '@/components';
-import {
-  usePrivacyVault,
-  useRecurringSchedules,
-  useRewardsWallet,
-} from '@/features/assistant/hooks/useSahabatWondr';
+import { usePrivacyVault } from '@/features/assistant/hooks/usePrivacyVault';
+import { useRecurringSchedules } from '@/features/assistant/hooks/useRecurringSchedules';
+import { useRewardsWallet } from '@/features/assistant/hooks/useRewards';
 import { useUiStore } from '@/store/uiStore';
 import { colors, radius, spacing, typography } from '@/theme';
 import { formatIDR } from '@/utils/formatters';

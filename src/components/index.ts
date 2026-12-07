@@ -16,6 +16,8 @@ export {
 } from './nara';
 export { PrimaryButton } from './PrimaryButton';
 export { PrivacyOverlay } from './PrivacyOverlay';
+export { ScreenHeader, type ScreenHeaderProps } from './ScreenHeader';
+export { SettingToggleRow, type SettingToggleRowProps } from './SettingToggleRow';
 export { SegmentedPillTabs, type SegmentOption } from './SegmentedPillTabs';
 export { SkeletonShimmer } from './SkeletonShimmer';
 export { SourceAccountPickerModal } from './SourceAccountPickerModal';

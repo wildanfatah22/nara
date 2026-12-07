@@ -1,17 +1,16 @@
 import React, { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import {
-  ArrowLeft,
   Clock,
   ShieldCheck,
   Trash2,
 } from 'lucide-react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { RootStackParamList } from '@/app/navigation/types';
-import { BottomSheetModal, NaraMascot, PrimaryButton, SkeletonShimmer } from '@/components';
+import { BottomSheetModal, NaraMascot, PrimaryButton, SkeletonShimmer, ScreenHeader, SettingToggleRow } from '@/components';
 import { colors, radius, spacing, typography } from '@/theme';
-import { usePrivacyVault } from '../hooks/useSahabatWondr';
+import { usePrivacyVault } from '../hooks/usePrivacyVault';
 import { getNaraReactionForScreen } from '../utils/naraStateMapper';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'PrivacyVault'>;
@@ -30,17 +29,7 @@ export function PrivacyVaultScreen({ navigation }: Props) {
 
   return (
     <SafeAreaView style={styles.safeArea}>
-      <View style={styles.header}>
-        <Pressable
-          onPress={() => navigation.goBack()}
-          style={({ pressed }) => [styles.backBtn, pressed && styles.pressed]}
-          accessibilityLabel="Kembali"
-        >
-          <ArrowLeft size={22} color={colors.textPrimary} />
-        </Pressable>
-        <Text style={styles.headerTitle}>AI Privacy Vault (UU PDP)</Text>
-        <View style={styles.headerSpacer} />
-      </View>
+      <ScreenHeader title="AI Privacy Vault (UU PDP)" />
 
       <ScrollView
         style={styles.scroll}
@@ -74,67 +63,33 @@ export function PrivacyVaultScreen({ navigation }: Props) {
             <View style={styles.sectionCard}>
               <Text style={styles.sectionTitle}>Izin Pemrosesan Data AI</Text>
 
-              <View style={styles.toggleRow}>
-                <View style={styles.toggleInfo}>
-                  <Text style={styles.toggleTitle}>Analisis Anomali Pengeluaran</Text>
-                  <Text style={styles.toggleSub}>
-                    Membandingkan pengeluaran bulan berjalan dengan baseline untuk mendeteksi kebocoran.
-                  </Text>
-                </View>
-                <Switch
-                  value={privacySettings.allowAnomalyAnalysis}
-                  disabled={isMutating}
-                  onValueChange={(val) =>
-                    updateConsent({ allowAnomalyAnalysis: val })
-                  }
-                  trackColor={{ false: colors.surfaceMuted, true: colors.brandTeal }}
-                  thumbColor={colors.bgPrimary}
-                />
-              </View>
+              <SettingToggleRow
+                title="Analisis Anomali Pengeluaran"
+                subtitle="Membandingkan pengeluaran bulan berjalan dengan baseline untuk mendeteksi kebocoran."
+                value={privacySettings.allowAnomalyAnalysis}
+                disabled={isMutating}
+                onValueChange={(value) => updateConsent({ allowAnomalyAnalysis: value })}
+              />
 
               <View style={styles.divider} />
 
-              <View style={styles.toggleRow}>
-                <View style={styles.toggleInfo}>
-                  <Text style={styles.toggleTitle}>
-                    Agregasi Kebiasaan & wondr Wrapped
-                  </Text>
-                  <Text style={styles.toggleSub}>
-                    Menyusun kilas transaksi bulanan, pola jam aktif WIB, dan kartu persona RPG.
-                  </Text>
-                </View>
-                <Switch
-                  value={privacySettings.allowWrappedAnalytics}
-                  disabled={isMutating}
-                  onValueChange={(val) =>
-                    updateConsent({ allowWrappedAnalytics: val })
-                  }
-                  trackColor={{ false: colors.surfaceMuted, true: colors.brandTeal }}
-                  thumbColor={colors.bgPrimary}
-                />
-              </View>
+              <SettingToggleRow
+                title="Agregasi Kebiasaan & wondr Wrapped"
+                subtitle="Menyusun kilas transaksi bulanan, pola jam aktif WIB, dan kartu persona RPG."
+                value={privacySettings.allowWrappedAnalytics}
+                disabled={isMutating}
+                onValueChange={(value) => updateConsent({ allowWrappedAnalytics: value })}
+              />
 
               <View style={styles.divider} />
 
-              <View style={styles.toggleRow}>
-                <View style={styles.toggleInfo}>
-                  <Text style={styles.toggleTitle}>
-                    Personalisasi Quest & Voucher Hemat
-                  </Text>
-                  <Text style={styles.toggleSub}>
-                    Menawarkan tantangan hemat berdasarkan kategori belanja tertinggi kamu.
-                  </Text>
-                </View>
-                <Switch
-                  value={privacySettings.allowQuestPersonalization}
-                  disabled={isMutating}
-                  onValueChange={(val) =>
-                    updateConsent({ allowQuestPersonalization: val })
-                  }
-                  trackColor={{ false: colors.surfaceMuted, true: colors.brandTeal }}
-                  thumbColor={colors.bgPrimary}
-                />
-              </View>
+              <SettingToggleRow
+                title="Personalisasi Quest & Voucher Hemat"
+                subtitle="Menawarkan tantangan hemat berdasarkan kategori belanja tertinggi kamu."
+                value={privacySettings.allowQuestPersonalization}
+                disabled={isMutating}
+                onValueChange={(value) => updateConsent({ allowQuestPersonalization: value })}
+              />
             </View>
 
             {/* Clear Memory Danger-Safe Card */}
@@ -210,27 +165,6 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: colors.bgPrimary,
   },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: spacing.lg,
-    paddingVertical: spacing.md,
-  },
-  backBtn: {
-    width: 34,
-    height: 34,
-    borderRadius: 17,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  headerTitle: {
-    ...typography.h3,
-    color: colors.textPrimary,
-  },
-  headerSpacer: {
-    width: 34,
-  },
   scroll: {
     flex: 1,
     backgroundColor: colors.bgSecondary,
@@ -276,20 +210,6 @@ const styles = StyleSheet.create({
   },
   sectionTitle: {
     ...typography.bodyBold,
-    color: colors.textPrimary,
-  },
-  toggleRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: spacing.md,
-  },
-  toggleInfo: {
-    flex: 1,
-    gap: 3,
-  },
-  toggleTitle: {
-    ...typography.bodyMedium,
     color: colors.textPrimary,
   },
   toggleSub: {
@@ -349,8 +269,5 @@ const styles = StyleSheet.create({
     ...typography.body,
     color: colors.textSecondary,
     lineHeight: 21,
-  },
-  pressed: {
-    opacity: 0.78,
   },
 });

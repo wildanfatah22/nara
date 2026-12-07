@@ -8,7 +8,6 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import {
-  ArrowLeft,
   Check,
   Flame,
   Plus,
@@ -17,14 +16,14 @@ import {
 } from 'lucide-react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { RootStackParamList } from '@/app/navigation/types';
-import { BottomSheetModal, NaraMascot, PrimaryButton, SkeletonShimmer } from '@/components';
+import { BottomSheetModal, NaraMascot, PrimaryButton, SkeletonShimmer, ScreenHeader } from '@/components';
 import type { BadgeCategory, BadgeItem, BadgeTier } from '@/services/api/types';
 import { useAuthStore } from '@/store/authStore';
 import { useUiStore } from '@/store/uiStore';
 import { colors, naraColors, radius, spacing, typography } from '@/theme';
 import { formatPeriodMonthYear } from '@/utils/periodUtils';
 import { BadgeIcon } from '../components/BadgeIcon';
-import { useSahabatWondr } from '../hooks/useSahabatWondr';
+import { useRewardsActions, useRewardsWallet } from '../hooks/useRewards';
 import { resolveRpgPropByLevel } from '../utils/naraCompanionHelpers';
 import { getNaraReactionForScreen } from '../utils/naraStateMapper';
 
@@ -48,12 +47,8 @@ const TIER_LABEL: Record<BadgeTier, string> = {
 export function SahabatProfileScreen({ navigation }: Props) {
   const user = useAuthStore((s) => s.user);
   const selectedPeriod = useUiStore((s) => s.selectedInsightPeriod);
-  const {
-    rewardsWallet,
-    isRewardsLoading,
-    isMutatingAction,
-    updatePinnedBadges,
-  } = useSahabatWondr();
+  const { data: rewardsWallet, isLoading: isRewardsLoading } = useRewardsWallet();
+  const { updatePinnedBadges, isBadgeUpdatePending } = useRewardsActions();
 
   const [activeSlotIdx, setActiveSlotIdx] = useState<number | null>(null);
   const [categoryFilter, setCategoryFilter] = useState<CategoryFilter>('ALL');
@@ -110,27 +105,19 @@ export function SahabatProfileScreen({ navigation }: Props) {
 
   return (
     <SafeAreaView style={styles.safeArea}>
-      {/* AppBar */}
-      <View style={styles.header}>
-        <View style={styles.headerLeft}>
+      <ScreenHeader
+        title="Profil Sahabat"
+        align="start"
+        right={
           <Pressable
-            onPress={() => navigation.goBack()}
-            style={({ pressed }) => [styles.backBtn, pressed && styles.pressed]}
-            accessibilityLabel="Kembali"
+            onPress={() => navigation.navigate('RewardsWallet')}
+            style={({ pressed }) => [styles.walletBtn, pressed && styles.pressed]}
           >
-            <ArrowLeft size={22} color={colors.textPrimary} />
+            <Trophy size={15} color={colors.brandOrangeDark} />
+            <Text style={styles.walletBtnText}>Quest & Voucher</Text>
           </Pressable>
-          <Text style={styles.headerTitle}>Profil Sahabat</Text>
-        </View>
-
-        <Pressable
-          onPress={() => navigation.navigate('RewardsWallet')}
-          style={({ pressed }) => [styles.walletBtn, pressed && styles.pressed]}
-        >
-          <Trophy size={15} color={colors.brandOrangeDark} />
-          <Text style={styles.walletBtnText}>Quest & Voucher</Text>
-        </Pressable>
-      </View>
+        }
+      />
 
       <ScrollView
         style={styles.scroll}
@@ -234,7 +221,7 @@ export function SahabatProfileScreen({ navigation }: Props) {
                   <Pressable
                     key={`slot-${idx}`}
                     onPress={() => setActiveSlotIdx(idx)}
-                    disabled={isMutatingAction}
+                    disabled={isBadgeUpdatePending}
                     style={({ pressed }) => [styles.slotBox, pressed && styles.pressed]}
                   >
                     {badge ? (
@@ -447,29 +434,6 @@ const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
     backgroundColor: colors.bgPrimary,
-  },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: spacing.lg,
-    paddingVertical: spacing.md,
-  },
-  headerLeft: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.sm,
-  },
-  backBtn: {
-    width: 34,
-    height: 34,
-    borderRadius: 17,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  headerTitle: {
-    ...typography.h3,
-    color: colors.textPrimary,
   },
   walletBtn: {
     flexDirection: 'row',

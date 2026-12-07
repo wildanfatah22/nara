@@ -2,7 +2,6 @@ import React, { useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import {
-  ArrowLeft,
   CreditCard,
   Eye,
   EyeOff,
@@ -14,7 +13,7 @@ import {
 } from 'lucide-react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { RootStackParamList } from '@/app/navigation/types';
-import { SegmentedPillTabs, SkeletonShimmer } from '@/components';
+import { SegmentedPillTabs, SkeletonShimmer, ScreenHeader } from '@/components';
 import { useGrowthOverview } from '@/features/growth/hooks/useGrowthData';
 import { useTransaksiData } from '@/features/transaksi/hooks/useTransaksiData';
 import { useUiStore } from '@/store/uiStore';
@@ -68,27 +67,19 @@ export function PortfolioScreen({ navigation }: Props) {
       </View>
 
       <SafeAreaView style={styles.safeArea} edges={['top']}>
-        {/* AppBar */}
-        <View style={styles.header}>
-          <View style={styles.headerLeft}>
+        <ScreenHeader
+          title="Portfolio kamu"
+          align="start"
+          right={
             <Pressable
-              onPress={() => navigation.goBack()}
+              onPress={() => navigation.navigate('TransactionHistory')}
               style={({ pressed }) => [styles.iconBtn, pressed && styles.pressed]}
-              accessibilityLabel="Kembali"
+              accessibilityLabel="Bukti Transaksi"
             >
-              <ArrowLeft size={22} color={colors.textPrimary} />
+              <Receipt size={20} color={colors.textPrimary} />
             </Pressable>
-            <Text style={styles.headerTitle}>Portfolio kamu</Text>
-          </View>
-
-          <Pressable
-            onPress={() => navigation.navigate('TransactionHistory')}
-            style={({ pressed }) => [styles.iconBtn, pressed && styles.pressed]}
-            accessibilityLabel="Bukti Transaksi"
-          >
-            <Receipt size={20} color={colors.textPrimary} />
-          </Pressable>
-        </View>
+          }
+        />
 
         {/* Segmented Switch: Aset | Pinjaman */}
         <View style={styles.tabsWrap}>
@@ -344,28 +335,12 @@ const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
   },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: spacing.lg,
-    paddingVertical: spacing.md,
-  },
-  headerLeft: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.sm,
-  },
   iconBtn: {
     width: 34,
     height: 34,
     borderRadius: 17,
     alignItems: 'center',
     justifyContent: 'center',
-  },
-  headerTitle: {
-    ...typography.h3,
-    color: colors.textPrimary,
   },
   tabsWrap: {
     paddingHorizontal: spacing.lg,
@@ -496,7 +471,7 @@ const styles = StyleSheet.create({
   },
   flagWhite: {
     flex: 1,
-    backgroundColor: '#FFFFFF',
+    backgroundColor: colors.bgPrimary,
   },
   currencyCode: {
     ...typography.bodyMedium,
@@ -531,7 +506,7 @@ const styles = StyleSheet.create({
   },
   managerBrand: {
     fontWeight: '700',
-    color: '#0D7D72',
+    color: colors.tealInkDeep,
   },
   bottomSheetSurface: {
     marginTop: spacing.xl,

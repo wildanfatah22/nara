@@ -108,7 +108,7 @@ const styles = StyleSheet.create({
   },
   eyebrowText: {
     ...typography.micro,
-    color: '#1E7A6D',
+    color: colors.tealInk,
     fontWeight: '700',
   },
   bodyRow: {

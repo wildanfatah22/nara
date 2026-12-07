@@ -1,16 +1,16 @@
 import React, { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { ArrowLeft, Ticket } from 'lucide-react-native';
+import { Ticket } from 'lucide-react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { RootStackParamList } from '@/app/navigation/types';
-import { NaraMascot, PrimaryButton, SegmentedPillTabs, SkeletonShimmer } from '@/components';
+import { NaraMascot, PrimaryButton, SegmentedPillTabs, SkeletonShimmer, ScreenHeader } from '@/components';
 import { useUiStore } from '@/store/uiStore';
 import { colors, naraColors, radius, spacing, typography } from '@/theme';
 import { formatIDR } from '@/utils/formatters';
 import { BadgeIcon } from '../components/BadgeIcon';
 import { QuestCard } from '../components/QuestCard';
-import { useSahabatWondr } from '../hooks/useSahabatWondr';
+import { useRewardsActions, useRewardsWallet } from '../hooks/useRewards';
 import { getNaraReactionForScreen } from '../utils/naraStateMapper';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'RewardsWallet'>;
@@ -26,28 +26,12 @@ const TAB_OPTIONS = [
 export function RewardsWalletScreen({ navigation }: Props) {
   const [activeTab, setActiveTab] = useState<RewardTab>('QUESTS');
   const setSelectedVoucherId = useUiStore((s) => s.setSelectedVoucherId);
-  const {
-    rewardsWallet,
-    isRewardsLoading,
-    isMutatingAction,
-    acceptQuest,
-    claimQuestReward,
-  } = useSahabatWondr();
+  const { data: rewardsWallet, isLoading: isRewardsLoading } = useRewardsWallet();
+  const { acceptQuest, claimQuestReward, isQuestActionPending } = useRewardsActions();
 
   return (
     <SafeAreaView style={styles.safeArea}>
-      {/* AppBar */}
-      <View style={styles.header}>
-        <Pressable
-          onPress={() => navigation.goBack()}
-          style={({ pressed }) => [styles.backBtn, pressed && styles.pressed]}
-          accessibilityLabel="Kembali"
-        >
-          <ArrowLeft size={22} color={colors.textPrimary} />
-        </Pressable>
-        <Text style={styles.headerTitle}>Quest &amp; Reward</Text>
-        <View style={styles.headerSpacer} />
-      </View>
+      <ScreenHeader title="Quest & Reward" />
 
       <View style={styles.tabsWrap}>
         <SegmentedPillTabs<RewardTab>
@@ -95,7 +79,7 @@ export function RewardsWalletScreen({ navigation }: Props) {
               <QuestCard
                 key={q.id}
                 quest={q}
-                isBusy={isMutatingAction}
+                isBusy={isQuestActionPending}
                 onAccept={acceptQuest}
                 onClaim={claimQuestReward}
               />
@@ -158,7 +142,7 @@ export function RewardsWalletScreen({ navigation }: Props) {
                 <PrimaryButton
                   label={isAvailable ? 'Pakai Saat Bayar QRIS' : 'Sudah Digunakan'}
                   variant={isAvailable ? 'primary' : 'secondary'}
-                  disabled={!isAvailable || isMutatingAction}
+                  disabled={!isAvailable || isQuestActionPending}
                   onPress={() => {
                     setSelectedVoucherId(v.id);
                     navigation.navigate('QrisPayment');
@@ -178,27 +162,6 @@ const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
     backgroundColor: colors.bgPrimary,
-  },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: spacing.lg,
-    paddingVertical: spacing.md,
-  },
-  backBtn: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  headerTitle: {
-    ...typography.h3,
-    color: colors.textPrimary,
-  },
-  headerSpacer: {
-    width: 36,
   },
   tabsWrap: {
     paddingHorizontal: spacing.lg,
@@ -317,8 +280,5 @@ const styles = StyleSheet.create({
     ...typography.caption,
     color: colors.textSecondary,
     lineHeight: 18,
-  },
-  pressed: {
-    opacity: 0.72,
   },
 });

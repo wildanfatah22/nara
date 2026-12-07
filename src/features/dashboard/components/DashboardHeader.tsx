@@ -10,7 +10,7 @@ import {
 } from 'lucide-react-native';
 import { NaraMascot, WondrLogo } from '@/components';
 import { BadgeIcon } from '@/features/assistant/components/BadgeIcon';
-import { useRewardsWallet } from '@/features/assistant/hooks/useSahabatWondr';
+import { useRewardsWallet } from '@/features/assistant/hooks/useRewards';
 import { useAuthStore } from '@/store/authStore';
 import { useUiStore } from '@/store/uiStore';
 import { colors, radius, spacing, typography } from '@/theme';

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { AccessibilityInfo } from 'react-native';
 import { easeOutCubic } from '../utils/wrappedPresentation';
 
@@ -18,13 +18,13 @@ export function useCountUp(
   { durationMs = 1100, decimals = 0 }: CountUpOptions = {}
 ): number {
   const [value, setValue] = useState(0);
-  const reduceMotionRef = useRef(false);
+  const [reduceMotion, setReduceMotion] = useState(false);
 
   useEffect(() => {
     let active = true;
     AccessibilityInfo.isReduceMotionEnabled()
       .then((enabledFlag) => {
-        if (active) reduceMotionRef.current = enabledFlag;
+        if (active) setReduceMotion(enabledFlag);
       })
       .catch(() => undefined);
     return () => {
@@ -32,15 +32,17 @@ export function useCountUp(
     };
   }, []);
 
+  // Rewind while hidden so the count replays on the next reveal.
+  const [wasEnabled, setWasEnabled] = useState(enabled);
+  if (enabled !== wasEnabled) {
+    setWasEnabled(enabled);
+    if (!enabled) setValue(0);
+  }
+
+  const skipAnimation = reduceMotion || durationMs <= 0;
+
   useEffect(() => {
-    if (!enabled) {
-      setValue(0);
-      return;
-    }
-    if (reduceMotionRef.current || durationMs <= 0) {
-      setValue(target);
-      return;
-    }
+    if (!enabled || skipAnimation) return;
 
     const factor = Math.pow(10, decimals);
     const startedAt = Date.now();
@@ -58,7 +60,8 @@ export function useCountUp(
     frame = requestAnimationFrame(tick);
 
     return () => cancelAnimationFrame(frame);
-  }, [decimals, durationMs, enabled, target]);
+  }, [decimals, durationMs, enabled, skipAnimation, target]);
 
-  return value;
+  if (!enabled) return 0;
+  return skipAnimation ? target : value;
 }

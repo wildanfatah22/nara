@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   Animated,
   Easing,
@@ -41,14 +41,17 @@ export function BottomSheetModal({
   const insets = useSafeAreaInsets();
   const [rendered, setRendered] = useState(visible);
 
-  const backdropOpacity = useRef(new Animated.Value(visible ? 1 : 0)).current;
-  const sheetTranslateY = useRef(
-    new Animated.Value(visible ? 0 : SHEET_SLIDE_DISTANCE)
-  ).current;
+  const [backdropOpacity] = useState(() => new Animated.Value(visible ? 1 : 0));
+  const [sheetTranslateY] = useState(() => new Animated.Value(visible ? 0 : SHEET_SLIDE_DISTANCE));
+
+  // Mount as soon as the sheet opens (set during render so the open animation starts once);
+  // unmount only after the close animation finishes.
+  if (visible && !rendered) {
+    setRendered(true);
+  }
 
   useEffect(() => {
     if (visible) {
-      setRendered(true);
       backdropOpacity.stopAnimation();
       sheetTranslateY.stopAnimation();
       backdropOpacity.setValue(0);
@@ -71,30 +74,28 @@ export function BottomSheetModal({
       return;
     }
 
-    if (rendered) {
-      backdropOpacity.stopAnimation();
-      sheetTranslateY.stopAnimation();
+    backdropOpacity.stopAnimation();
+    sheetTranslateY.stopAnimation();
 
-      Animated.parallel([
-        Animated.timing(backdropOpacity, {
-          toValue: 0,
-          duration: 160,
-          easing: Easing.in(Easing.quad),
-          useNativeDriver: true,
-        }),
-        Animated.timing(sheetTranslateY, {
-          toValue: SHEET_SLIDE_DISTANCE,
-          duration: 190,
-          easing: Easing.in(Easing.cubic),
-          useNativeDriver: true,
-        }),
-      ]).start(({ finished }) => {
-        if (finished) {
-          setRendered(false);
-        }
-      });
-    }
-  }, [backdropOpacity, rendered, sheetTranslateY, visible]);
+    Animated.parallel([
+      Animated.timing(backdropOpacity, {
+        toValue: 0,
+        duration: 160,
+        easing: Easing.in(Easing.quad),
+        useNativeDriver: true,
+      }),
+      Animated.timing(sheetTranslateY, {
+        toValue: SHEET_SLIDE_DISTANCE,
+        duration: 190,
+        easing: Easing.in(Easing.cubic),
+        useNativeDriver: true,
+      }),
+    ]).start(({ finished }) => {
+      if (finished) {
+        setRendered(false);
+      }
+    });
+  }, [backdropOpacity, sheetTranslateY, visible]);
 
   const content = (
     <View style={styles.root}>

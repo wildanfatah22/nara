@@ -11,6 +11,21 @@ describe('MockApiService & assistantEngine integration', () => {
     await service.reset();
   });
 
+  it('logs in with email + PIN like the backend, and rejects a wrong PIN', async () => {
+    const session = await service.login({
+      email: 'nara.demo@example.com',
+      pin: '123456',
+      deviceId: 'test-device',
+    });
+    assert.ok(session.accessToken);
+    assert.ok(session.refreshToken);
+
+    await assert.rejects(
+      service.login({ email: 'nara.demo@example.com', pin: '000000', deviceId: 'test-device' }),
+      (err) => err instanceof ApiClientError && err.code === 'INVALID_PIN'
+    );
+  });
+
   it('executes transfer, deducts balance, appends history, and enforces idempotency', async () => {
     const accountsBefore = await service.getAccounts();
     const initialBalance = accountsBefore[0].effectiveBalance;

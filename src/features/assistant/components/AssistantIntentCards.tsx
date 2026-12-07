@@ -24,7 +24,7 @@ import {
   TransferDraftCard,
 } from './cards/PaymentIntentCards';
 
-interface AssistantIntentCardsProps {
+export interface AssistantIntentCardsProps {
   payload: AssistantPayload;
   intentId: string;
   isActionBusy?: boolean;

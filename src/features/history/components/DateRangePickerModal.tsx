@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ChevronLeft, ChevronRight, X } from 'lucide-react-native';
@@ -86,14 +86,17 @@ export function DateRangePickerModal({
   const [startDate, setStartDate] = useState<string | null>(initialStartDate);
   const [endDate, setEndDate] = useState<string | null>(initialEndDate);
 
-  useEffect(() => {
+  // Reset the range to the applied filter (or this month) each time the picker opens.
+  const [wasVisible, setWasVisible] = useState(visible);
+  if (visible !== wasVisible) {
+    setWasVisible(visible);
     if (visible) {
       const fresh = resolveDefaultRangeAndAnchor();
       setStartDate(initialStartDate ?? fresh.defaultStart);
       setEndDate(initialEndDate ?? fresh.defaultEnd);
       setViewMonth(fresh.viewMonth);
     }
-  }, [visible, initialStartDate, initialEndDate]);
+  }
 
   const cells = useMemo(
     () => buildMonthGrid(viewMonth.year, viewMonth.month),
@@ -271,7 +274,7 @@ const styles = StyleSheet.create({
   },
   rangeText: {
     ...typography.bodyBold,
-    color: '#1E7A6D',
+    color: colors.tealInk,
   },
   resetText: {
     ...typography.bodyBold,
@@ -308,7 +311,7 @@ const styles = StyleSheet.create({
     borderRadius: 0,
   },
   selectedCell: {
-    backgroundColor: '#1E7A6D',
+    backgroundColor: colors.tealInk,
     borderRadius: radius.sm,
   },
   todayTag: {

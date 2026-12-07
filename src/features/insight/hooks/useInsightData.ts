@@ -1,14 +1,16 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiService } from '@/services';
+import { queryKeys } from '@/services/api/queryKeys';
 import type {
   InsightFeedbackType,
+  InsightHighlightData,
   RecapSettingsData,
   RecapType,
 } from '@/services/api/types';
 
 export function useInsightHighlight() {
   return useQuery({
-    queryKey: ['insights', 'highlight'],
+    queryKey: queryKeys.insights.highlight,
     queryFn: () => apiService.getInsightHighlight(),
   });
 }
@@ -20,10 +22,9 @@ export function useInsightFeedbackMutation() {
     mutationFn: ({ id, feedback }: { id: string; feedback: InsightFeedbackType }) =>
       apiService.submitInsightFeedback(id, { feedback }),
     onSuccess: (updated) => {
-      qc.setQueryData(['insights', 'highlight'], (prev: unknown) => {
-        if (!prev || typeof prev !== 'object') return prev;
-        return { ...(prev as Record<string, unknown>), userFeedback: updated.userFeedback };
-      });
+      qc.setQueryData<InsightHighlightData>(queryKeys.insights.highlight, (prev) =>
+        prev ? { ...prev, userFeedback: updated.userFeedback } : prev
+      );
     },
   });
 }
@@ -34,7 +35,7 @@ export function useFinancialRecap(
   type: RecapType
 ) {
   return useQuery({
-    queryKey: ['insights', 'recap', period, accountIds.join(',') || 'ALL', type],
+    queryKey: queryKeys.insights.recap(period, accountIds, type),
     queryFn: () =>
       apiService.getFinancialRecap({
         period,
@@ -51,14 +52,7 @@ export function useCategoryTransactions(
   type: RecapType
 ) {
   return useQuery({
-    queryKey: [
-      'insights',
-      'category-tx',
-      period,
-      accountIds.join(',') || 'ALL',
-      categoryCode,
-      type,
-    ],
+    queryKey: queryKeys.insights.categoryTx(period, accountIds, categoryCode, type),
     queryFn: () =>
       apiService.getRecapCategoryTransactions({
         period,
@@ -71,7 +65,7 @@ export function useCategoryTransactions(
 
 export function useRecapSettings() {
   return useQuery({
-    queryKey: ['insights', 'settings'],
+    queryKey: queryKeys.insights.settings,
     queryFn: () => apiService.getRecapSettings(),
   });
 }
@@ -82,7 +76,7 @@ export function useUpdateRecapSettingsMutation() {
   return useMutation({
     mutationFn: (payload: RecapSettingsData) => apiService.updateRecapSettings(payload),
     onSuccess: (updated) => {
-      qc.setQueryData(['insights', 'settings'], updated);
+      qc.setQueryData<RecapSettingsData>(queryKeys.insights.settings, updated);
     },
   });
 }

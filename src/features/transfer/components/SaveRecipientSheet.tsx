@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import { StyleSheet, Text, TextInput, View } from 'react-native';
 import { BottomSheetModal, PrimaryButton } from '@/components';
 import { ApiClientError } from '@/services/api/types';
@@ -27,12 +27,15 @@ export function SaveRecipientSheet({ target, onClose, onSaved }: SaveRecipientSh
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const saveMutation = useSaveRecipientMutation();
 
-  useEffect(() => {
+  // Prefill the alias whenever a new recipient is passed in.
+  const [prevTarget, setPrevTarget] = useState(target);
+  if (target !== prevTarget) {
+    setPrevTarget(target);
     if (target) {
       setAlias(target.defaultAlias.slice(0, MAX_RECIPIENT_ALIAS_LENGTH));
       setErrorMsg(null);
     }
-  }, [target]);
+  }
 
   const handleSave = () => {
     if (!target) return;

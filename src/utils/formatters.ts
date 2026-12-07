@@ -99,6 +99,18 @@ export function formatWIBTimestamp(input: Date | string): string {
 }
 
 /**
+ * Formats an ISO timestamp as a WIB clock time, e.g. "2026-12-07T14:05:00+07:00" -> "14.05 WIB".
+ */
+export function formatWIBClock(input: Date | string): string {
+  const date = typeof input === 'string' ? new Date(input) : input;
+  if (Number.isNaN(date.getTime())) return '';
+  const wib = new Date(date.getTime() + 7 * 60 * 60 * 1000);
+  const hh = String(wib.getUTCHours()).padStart(2, '0');
+  const mm = String(wib.getUTCMinutes()).padStart(2, '0');
+  return `${hh}.${mm} WIB`;
+}
+
+/**
  * Extracts up to 2 uppercase initials from a full name.
  */
 export function getInitials(fullName: string): string {

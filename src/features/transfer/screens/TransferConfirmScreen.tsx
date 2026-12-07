@@ -1,10 +1,10 @@
 import React, { useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
-import { AlertTriangle, ArrowLeft, ChevronDown, ChevronUp } from 'lucide-react-native';
+import { AlertTriangle, ChevronDown, ChevronUp } from 'lucide-react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { RootStackParamList } from '@/app/navigation/types';
-import { PrimaryButton } from '@/components';
+import { PrimaryButton, ScreenHeader } from '@/components';
 import { useAuthStore } from '@/store/authStore';
 import { colors, radius, spacing, typography } from '@/theme';
 import { formatIDR } from '@/utils/formatters';
@@ -31,25 +31,15 @@ export function TransferConfirmScreen({ navigation, route }: Props) {
 
   const senderFullName = (user?.fullName ?? '').toUpperCase();
 
+  const headerTitle = isQris
+    ? 'Konfirmasi QRIS'
+    : isBillOrTopup
+      ? 'Konfirmasi pembayaran'
+      : 'Konfirmasi transfer';
+
   return (
     <SafeAreaView style={styles.safeArea}>
-      {/* Left-aligned AppBar matching reference screenshot */}
-      <View style={styles.header}>
-        <Pressable
-          onPress={() => navigation.goBack()}
-          style={({ pressed }) => [styles.backBtn, pressed && styles.pressed]}
-          accessibilityLabel="Kembali"
-        >
-          <ArrowLeft size={22} color={colors.textPrimary} />
-        </Pressable>
-        <Text style={styles.headerTitle}>
-          {isQris
-            ? 'Konfirmasi QRIS'
-            : isBillOrTopup
-              ? 'Konfirmasi pembayaran'
-              : 'Konfirmasi transfer'}
-        </Text>
-      </View>
+      <ScreenHeader title={headerTitle} align="start" />
 
       <ScrollView
         style={styles.scroll}
@@ -181,25 +171,6 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: colors.bgPrimary,
   },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.sm,
-    paddingHorizontal: spacing.lg,
-    paddingVertical: spacing.md,
-    backgroundColor: colors.bgPrimary,
-  },
-  backBtn: {
-    width: 34,
-    height: 34,
-    borderRadius: 17,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  headerTitle: {
-    ...typography.h3,
-    color: colors.textPrimary,
-  },
   scroll: {
     flex: 1,
     backgroundColor: colors.bgPrimary,
@@ -303,14 +274,11 @@ const styles = StyleSheet.create({
     fontSize: 22,
     color: colors.textPrimary,
   },
-  pressed: {
-    opacity: 0.72,
-  },
   extremeWarningCard: {
     flexDirection: 'row',
     alignItems: 'flex-start',
     gap: spacing.sm + 2,
-    backgroundColor: '#FFF1F0',
+    backgroundColor: colors.dangerSurface,
     borderWidth: 1,
     borderColor: colors.expenseCoral,
     borderRadius: radius.lg,

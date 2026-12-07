@@ -2,10 +2,8 @@ import React, { useMemo } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Mic, X } from 'lucide-react-native';
 import { FloatingQRISButton, NaraMascot } from '@/components';
-import {
-  prefetchAssistantContext,
-  useRewardsWallet,
-} from '@/features/assistant/hooks/useSahabatWondr';
+import { prefetchAssistantContext } from '@/features/assistant/hooks/useAssistantChat';
+import { useRewardsWallet } from '@/features/assistant/hooks/useRewards';
 import {
   resolveDashboardNudge,
   type NaraDockNudgeAction,

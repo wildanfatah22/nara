@@ -32,6 +32,11 @@ export const colors = {
   expenseCoral: '#EE5A52',
   warningAmber: '#F5B731',
   infoMint: '#E6F8F5',
+  /** Readable teal for text/links on white (brandTeal is too light for text). */
+  tealInk: '#1E7A6D',
+  tealInkDeep: '#0D7D72',
+  /** Soft red surface behind warnings and destructive notes. */
+  dangerSurface: '#FFF1F0',
 
   // Neutrals & Surfaces
   bgPrimary: '#FFFFFF',

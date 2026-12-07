@@ -2,7 +2,6 @@ import React, { useMemo, useState } from 'react';
 import {
   Keyboard,
   KeyboardAvoidingView,
-  Modal,
   Platform,
   Pressable,
   ScrollView,
@@ -13,7 +12,6 @@ import {
 } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
-  ArrowLeft,
   Calendar,
   Check,
   ChevronDown,
@@ -23,14 +21,20 @@ import {
   XCircle,
 } from 'lucide-react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
-import type { RootStackParamList, TransferDraft } from '@/app/navigation/types';
-import { BottomSheetModal, CustomNumpad, PrimaryButton, SourceAccountPickerModal } from '@/components';
+import type { RootStackParamList } from '@/app/navigation/types';
+import { BottomSheetModal, CustomNumpad, PrimaryButton, SourceAccountPickerModal, ScreenHeader } from '@/components';
 import { useTransaksiData } from '@/features/transaksi/hooks/useTransaksiData';
 import type { TransferMethodOption, TransferPurposeOption } from '@/services/api/types';
 import { useUiStore } from '@/store/uiStore';
 import { colors, radius, spacing, typography } from '@/theme';
 import { formatIDR, formatIDRInput, formatIDRMasked } from '@/utils/formatters';
 import { MAX_TRANSFER_NOTE_LENGTH, validateTransferAmount } from '@/utils/validators';
+import { useNumpadAmount } from '../hooks/useNumpadAmount';
+import { draftFromManualTransfer } from '../utils/transferDraftBuilders';
+
+/** Up to Rp99.999.999.999 per transfer (the backend enforces the real per-method limits). */
+const TRANSFER_MAX_AMOUNT_DIGITS = 11;
+const DEFAULT_PURPOSE: TransferPurposeOption = { code: 'OTHERS', label: 'Lainnya' };
 
 type Props = NativeStackScreenProps<RootStackParamList, 'TransferDetail'>;
 
@@ -47,75 +51,49 @@ export function TransferDetailScreen({ navigation, route }: Props) {
   const sourceAccount =
     accounts.find((a) => a.id === selectedSourceId) ?? accounts[0];
 
-  const [rawDigits, setRawDigits] = useState('0');
+  const {
+    amount: numericAmount,
+    appendDigits,
+    backspace,
+    clear: clearAmount,
+  } = useNumpadAmount({ maxDigits: TRANSFER_MAX_AMOUNT_DIGITS });
   const [isNumpadVisible, setIsNumpadVisible] = useState(true);
   const [hideSourceBalance, setHideSourceBalance] = useState(false);
-  const [selectedMethod, setSelectedMethod] = useState<TransferMethodOption>(
-    inquiry.availableMethods[0] ?? {
-      code: 'BI_FAST',
-      label: `Transfer BI Fast (${formatIDR(2500)})`,
-      adminFee: 2500,
-    }
+  // Methods and fees come only from the inquiry (Zero-Hardcode); none means we can't continue.
+  const [selectedMethod, setSelectedMethod] = useState<TransferMethodOption | null>(
+    inquiry.availableMethods[0] ?? null
   );
   const [selectedPurpose, setSelectedPurpose] = useState<TransferPurposeOption>(
-    inquiry.purposes[0] ?? { code: 'OTHERS', label: 'Lainnya' }
+    inquiry.purposes[0] ?? DEFAULT_PURPOSE
   );
   const [note, setNote] = useState('');
   const [activePicker, setActivePicker] = useState<ActivePicker>(null);
 
-  const numericAmount = useMemo(() => Number(rawDigits || '0'), [rawDigits]);
   const sourceBalance = sourceAccount?.effectiveBalance ?? 0;
 
   const amountValidation = useMemo(
-    () => validateTransferAmount(numericAmount, sourceBalance, selectedMethod.adminFee),
-    [numericAmount, sourceBalance, selectedMethod.adminFee]
+    () => validateTransferAmount(numericAmount, sourceBalance, selectedMethod?.adminFee ?? 0),
+    [numericAmount, sourceBalance, selectedMethod?.adminFee]
   );
 
-  const handleDigit = (digits: string) => {
-    setRawDigits((prev) => {
-      const base = prev === '0' ? '' : prev;
-      const next = `${base}${digits}`.replace(/^0+/, '') || '0';
-      return next.length > 11 ? prev : next;
-    });
-  };
-
-  const handleBackspace = () => {
-    setRawDigits((prev) => (prev.length <= 1 ? '0' : prev.slice(0, -1)));
-  };
+  const canContinue = amountValidation.valid && selectedMethod !== null;
 
   const handleContinue = () => {
-    if (!sourceAccount || !amountValidation.valid) return;
-    const draft: TransferDraft = {
+    if (!sourceAccount || !selectedMethod || !amountValidation.valid) return;
+    const draft = draftFromManualTransfer({
       inquiry,
-      sourceAccountId: sourceAccount.id,
-      sourceProductName: sourceAccount.productName,
-      sourceAccountNumber: sourceAccount.accountNumber,
-      sourceBalance: sourceAccount.effectiveBalance,
+      sourceAccount,
       amount: numericAmount,
-      transferMethod: selectedMethod.code,
-      transferMethodLabel: selectedMethod.label,
-      adminFee: selectedMethod.adminFee,
-      purposeCode: selectedPurpose.code,
-      purposeLabel: selectedPurpose.label,
-      note: note.trim(),
-    };
+      method: selectedMethod,
+      purpose: selectedPurpose,
+      note,
+    });
     navigation.navigate('TransferConfirm', { draft });
   };
 
   return (
     <SafeAreaView style={styles.safeArea}>
-      {/* AppBar */}
-      <View style={styles.header}>
-        <Pressable
-          onPress={() => navigation.goBack()}
-          style={({ pressed }) => [styles.backBtn, pressed && styles.pressed]}
-          accessibilityLabel="Kembali"
-        >
-          <ArrowLeft size={22} color={colors.textPrimary} />
-        </Pressable>
-        <Text style={styles.headerTitle}>Detail transfer</Text>
-        <View style={styles.headerSpacer} />
-      </View>
+      <ScreenHeader title="Detail transfer" />
 
       <KeyboardAvoidingView
         style={styles.flex}
@@ -154,7 +132,7 @@ export function TransferDetailScreen({ navigation, route }: Props) {
               <Text style={styles.nominalText}>{formatIDRInput(numericAmount)}</Text>
               {numericAmount > 0 ? (
                 <Pressable
-                  onPress={() => setRawDigits('0')}
+                  onPress={clearAmount}
                   hitSlop={10}
                   accessibilityLabel="Hapus nominal"
                 >
@@ -213,9 +191,14 @@ export function TransferDetailScreen({ navigation, route }: Props) {
               }}
               style={({ pressed }) => [styles.selectBox, pressed && styles.pressed]}
             >
-              <Text style={styles.selectValue}>{selectedMethod.label}</Text>
+              <Text style={styles.selectValue}>{selectedMethod?.label ?? 'Metode belum tersedia'}</Text>
               <ChevronDown size={18} color={colors.textSecondary} />
             </Pressable>
+            {selectedMethod === null ? (
+              <Text style={styles.errorText}>
+                Metode transfer untuk rekening ini belum tersedia. Ulangi pengecekan rekening tujuan.
+              </Text>
+            ) : null}
           </View>
 
           {/* Tujuan Transaksi */}
@@ -253,8 +236,8 @@ export function TransferDetailScreen({ navigation, route }: Props) {
 
         {isNumpadVisible ? (
           <CustomNumpad
-            onDigit={handleDigit}
-            onBackspace={handleBackspace}
+            onDigit={appendDigits}
+            onBackspace={backspace}
             onDone={() => setIsNumpadVisible(false)}
           />
         ) : (
@@ -274,7 +257,7 @@ export function TransferDetailScreen({ navigation, route }: Props) {
 
             <PrimaryButton
               label="Lanjut"
-              disabled={!amountValidation.valid}
+              disabled={!canContinue}
               onPress={handleContinue}
               style={styles.continueBtn}
             />
@@ -307,7 +290,7 @@ export function TransferDetailScreen({ navigation, route }: Props) {
                 style={styles.optionRow}
               >
                 <Text style={styles.optionLabel}>{m.label}</Text>
-                {selectedMethod.code === m.code ? (
+                {selectedMethod?.code === m.code ? (
                   <Check size={18} color={colors.brandTealPressed} />
                 ) : null}
               </Pressable>
@@ -348,27 +331,6 @@ const styles = StyleSheet.create({
   flex: {
     flex: 1,
   },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: spacing.lg,
-    paddingVertical: spacing.md,
-  },
-  backBtn: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  headerTitle: {
-    ...typography.h3,
-    color: colors.textPrimary,
-  },
-  headerSpacer: {
-    width: 36,
-  },
   scrollContent: {
     padding: spacing.lg,
     gap: spacing.lg,
@@ -388,7 +350,7 @@ const styles = StyleSheet.create({
   },
   avatarText: {
     ...typography.bodyBold,
-    color: '#1E7A6D',
+    color: colors.tealInk,
   },
   recipientInfo: {
     flex: 1,

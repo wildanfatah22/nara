@@ -1,0 +1,176 @@
+import React, { memo } from 'react';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Mic } from 'lucide-react-native';
+import { NaraMascot } from '@/components';
+import type { QuestItem } from '@/services/api/types';
+import { colors, interaction, naraColors, radius, spacing, typography } from '@/theme';
+import type { ChatMessageItem } from '../../hooks/useAssistantChat';
+import type { AssistantCardActions } from '../../hooks/useAssistantCardActions';
+import {
+  getFollowUpChipsForIntent,
+  type NaraFollowUpChip,
+} from '../../utils/naraCompanionHelpers';
+import { mapAssistantPayloadToNara } from '../../utils/naraStateMapper';
+import { AssistantIntentCards } from '../AssistantIntentCards';
+
+interface ChatBubbleProps {
+  item: ChatMessageItem;
+  /** Follow-up chips only show under the latest assistant reply while idle. */
+  showFollowUps: boolean;
+  cardActions: AssistantCardActions;
+  liveQuests?: QuestItem[];
+  isActionBusy: boolean;
+  onFollowUpChip: (chip: NaraFollowUpChip) => void;
+}
+
+/** One chat message: NARA avatar + bubble, optional action card and follow-up chips. */
+export const ChatBubble = memo(function ChatBubble({
+  item,
+  showFollowUps,
+  cardActions,
+  liveQuests,
+  isActionBusy,
+  onFollowUpChip,
+}: ChatBubbleProps) {
+  const isUser = item.sender === 'USER';
+  const payload = isUser ? null : item.response?.payload ?? null;
+  const followUpChips =
+    !isUser && showFollowUps ? getFollowUpChipsForIntent(item.response?.intentType) : [];
+
+  return (
+    <View style={[styles.row, isUser ? styles.rowUser : styles.rowBot]}>
+      {!isUser ? (
+        <View style={styles.avatar}>
+          <NaraMascot
+            variant="head"
+            mood={
+              mapAssistantPayloadToNara(item.response?.payload, {
+                intentType: item.response?.intentType,
+              }).mood
+            }
+            size={payload ? 40 : 32}
+            backdrop="ivory"
+          />
+        </View>
+      ) : null}
+
+      <View style={[styles.wrap, isUser ? styles.wrapUser : styles.wrapBot]}>
+        <View style={[styles.bubble, isUser ? styles.bubbleUser : styles.bubbleBot]}>
+          {isUser && item.isVoice ? (
+            <View style={styles.voiceTag}>
+              <Mic size={12} color={colors.brandLime} />
+              <Text style={styles.voiceTagText}>
+                Pesan Suara{item.voiceDurationSec ? ` · ${item.voiceDurationSec} dtk` : ''}
+              </Text>
+            </View>
+          ) : null}
+          <Text style={[styles.text, isUser && styles.textUser]}>{item.text}</Text>
+        </View>
+
+        {payload && item.response ? (
+          <AssistantIntentCards
+            payload={payload}
+            intentId={item.response.intentId}
+            liveQuests={liveQuests}
+            isActionBusy={isActionBusy}
+            {...cardActions}
+          />
+        ) : null}
+
+        {followUpChips.length > 0 ? (
+          <View style={styles.followUps}>
+            {followUpChips.map((chip) => (
+              <Pressable
+                key={chip.id}
+                onPress={() => onFollowUpChip(chip)}
+                style={({ pressed }) => [styles.followUpChip, pressed && interaction.pressed]}
+              >
+                <Text style={styles.followUpText}>{chip.label}</Text>
+              </Pressable>
+            ))}
+          </View>
+        ) : null}
+      </View>
+    </View>
+  );
+});
+
+const styles = StyleSheet.create({
+  row: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: spacing.sm,
+  },
+  rowUser: {
+    justifyContent: 'flex-end',
+  },
+  rowBot: {
+    justifyContent: 'flex-start',
+  },
+  avatar: {
+    marginTop: 2,
+  },
+  wrap: {
+    maxWidth: '86%',
+    gap: spacing.xs,
+  },
+  wrapUser: {
+    alignItems: 'flex-end',
+  },
+  wrapBot: {
+    flex: 1,
+  },
+  bubble: {
+    borderRadius: radius.lg,
+    paddingHorizontal: spacing.md + 2,
+    paddingVertical: spacing.sm + 3,
+  },
+  bubbleUser: {
+    backgroundColor: colors.surfaceDark,
+    borderBottomRightRadius: 4,
+  },
+  bubbleBot: {
+    backgroundColor: colors.bgPrimary,
+    borderWidth: 1,
+    borderColor: colors.borderLight,
+    borderTopLeftRadius: 4,
+  },
+  text: {
+    ...typography.body,
+    color: colors.textPrimary,
+    lineHeight: 20,
+  },
+  textUser: {
+    color: colors.bgPrimary,
+  },
+  voiceTag: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    marginBottom: 4,
+  },
+  voiceTagText: {
+    ...typography.micro,
+    color: colors.brandLime,
+    fontWeight: '700',
+  },
+  followUps: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: spacing.xs + 2,
+    marginTop: 2,
+  },
+  followUpChip: {
+    backgroundColor: naraColors.ivory,
+    borderWidth: 1,
+    borderColor: naraColors.ivorySand,
+    borderRadius: radius.pill,
+    paddingHorizontal: spacing.sm + 4,
+    paddingVertical: spacing.xs + 1,
+  },
+  followUpText: {
+    ...typography.captionMedium,
+    color: naraColors.navy,
+    fontWeight: '700',
+  },
+});

@@ -175,10 +175,9 @@ export function processAssistantChat(
       .filter((tx) => tx.period === '2026-11' && tx.type === 'EXPENSE' && tx.methodLabel === 'QRIS')
       .sort((a, b) => b.date.localeCompare(a.date));
 
-    const matchedTx = parsed.merchantQuery
-      ? expenseTxs.find((tx) =>
-          tx.subtitle.toLowerCase().includes(parsed.merchantQuery!.toLowerCase())
-        )
+    const merchantQuery = parsed.merchantQuery?.toLowerCase();
+    const matchedTx = merchantQuery
+      ? expenseTxs.find((tx) => tx.subtitle.toLowerCase().includes(merchantQuery))
       : expenseTxs[0];
 
     if (!matchedTx) {

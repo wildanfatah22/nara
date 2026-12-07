@@ -2,10 +2,12 @@ import { ENV } from '@/config/env';
 import { realApiService } from './api/endpoints';
 import type { WondrApiService } from './api/types';
 
-function loadMockApiService(): WondrApiService {
-  // Lazy-require mock DB & rule engine only when USE_MOCK_API is enabled
+type MockApiService = WondrApiService & { reset: () => Promise<void> };
+
+/** Lazy-requires the mock DB & rule engine so real-API builds never load them. */
+function loadMockApiService(): MockApiService {
   // eslint-disable-next-line @typescript-eslint/no-require-imports
-  return (require('./mock/mockAdapter') as { mockApiService: WondrApiService }).mockApiService;
+  return (require('./mock/mockAdapter') as { mockApiService: MockApiService }).mockApiService;
 }
 
 /**
@@ -15,3 +17,9 @@ function loadMockApiService(): WondrApiService {
 export const apiService: WondrApiService = ENV.USE_MOCK_API
   ? loadMockApiService()
   : realApiService;
+
+/** Restores the mock demo data to its initial state. No-op against the real backend. */
+export async function resetMockDemoData(): Promise<void> {
+  if (!ENV.USE_MOCK_API) return;
+  await loadMockApiService().reset();
+}

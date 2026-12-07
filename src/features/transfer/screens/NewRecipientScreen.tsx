@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import {
   KeyboardAvoidingView,
   Platform,
@@ -10,10 +10,10 @@ import {
   View,
 } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
-import { ArrowLeft, Check, ChevronDown, Contact, Info } from 'lucide-react-native';
+import { Check, ChevronDown, Contact, Info } from 'lucide-react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { RootStackParamList } from '@/app/navigation/types';
-import { BottomSheetModal, BrandedLoader, PrimaryButton, SegmentedPillTabs } from '@/components';
+import { BottomSheetModal, BrandedLoader, PrimaryButton, SegmentedPillTabs, ScreenHeader } from '@/components';
 import { ApiClientError, type BankItem } from '@/services/api/types';
 import { useUiStore } from '@/store/uiStore';
 import { colors, radius, spacing, typography } from '@/theme';
@@ -34,7 +34,7 @@ export function NewRecipientScreen({ navigation }: Props) {
   const openComingSoon = useUiStore((s) => s.openComingSoon);
 
   const [mode, setMode] = useState<NewRecipientMode>('ACCOUNT');
-  const [selectedBank, setSelectedBank] = useState<BankItem | null>(null);
+  const [pickedBank, setPickedBank] = useState<BankItem | null>(null);
   const [accountNumber, setAccountNumber] = useState('');
   const [proxyValue, setProxyValue] = useState('');
   const [showBankPicker, setShowBankPicker] = useState(false);
@@ -43,12 +43,8 @@ export function NewRecipientScreen({ navigation }: Props) {
   const banksQuery = useBanks();
   const inquiryMutation = useInquiryMutation();
   const banks = banksQuery.data ?? [];
-
-  useEffect(() => {
-    if (!selectedBank && banks.length > 0) {
-      setSelectedBank(banks[0]);
-    }
-  }, [banks, selectedBank]);
+  // Default to the first bank from the backend until the user picks one.
+  const selectedBank = pickedBank ?? banks[0] ?? null;
 
   const canContinue =
     mode === 'ACCOUNT'
@@ -103,17 +99,7 @@ export function NewRecipientScreen({ navigation }: Props) {
 
   return (
     <SafeAreaView style={styles.safeArea}>
-      <View style={styles.header}>
-        <Pressable
-          onPress={() => navigation.goBack()}
-          style={({ pressed }) => [styles.backBtn, pressed && styles.pressed]}
-          accessibilityLabel="Kembali"
-        >
-          <ArrowLeft size={22} color={colors.textPrimary} />
-        </Pressable>
-        <Text style={styles.headerTitle}>Transfer ke penerima baru</Text>
-        <View style={styles.headerSpacer} />
-      </View>
+      <ScreenHeader title="Transfer ke penerima baru" />
 
       <KeyboardAvoidingView
         style={styles.flex}
@@ -228,7 +214,7 @@ export function NewRecipientScreen({ navigation }: Props) {
             <Pressable
               key={bank.bankCode}
               onPress={() => {
-                setSelectedBank(bank);
+                setPickedBank(bank);
                 setShowBankPicker(false);
               }}
               style={({ pressed }) => [styles.bankRow, pressed && styles.pressed]}
@@ -252,27 +238,6 @@ const styles = StyleSheet.create({
   },
   flex: {
     flex: 1,
-  },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: spacing.lg,
-    paddingVertical: spacing.md,
-  },
-  backBtn: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  headerTitle: {
-    ...typography.h3,
-    color: colors.textPrimary,
-  },
-  headerSpacer: {
-    width: 36,
   },
   body: {
     padding: spacing.lg,

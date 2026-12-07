@@ -15,14 +15,14 @@ import { colors, radius, spacing, typography } from '@/theme';
 import { formatShortPeriodMonthYear } from '@/utils/periodUtils';
 import { useTransaksiData } from '../hooks/useTransaksiData';
 import { ACCOUNT_CARD_HEIGHT, AccountCard } from './AccountCard';
-
-const ACCOUNT_CARD_WIDTH = 276;
-const PORTFOLIO_CARD_WIDTH = 112;
-const CAROUSEL_GAP = spacing.md;
 import { NaraCompanionCard } from './NaraCompanionCard';
 import { PromoCarousel } from './PromoCarousel';
 import { QuickFeatureGrid } from './QuickFeatureGrid';
 import { TopUpSection } from './TopUpSection';
+
+const ACCOUNT_CARD_WIDTH = 276;
+const PORTFOLIO_CARD_WIDTH = 112;
+const CAROUSEL_GAP = spacing.md;
 
 interface TransaksiTabViewProps {
   onPressTransfer: () => void;

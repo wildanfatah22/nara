@@ -40,7 +40,7 @@ cp .env.example .env
 EXPO_PUBLIC_USE_MOCK_API=true
 EXPO_PUBLIC_API_BASE_URL=http://localhost:8080/api/v1
 ```
-- Menggunakan stateful mock adapter (`src/services/mock/*`) yang identik dengan kontrak [../docs/03_API_CONTRACT.md](../docs/03_API_CONTRACT.md).
+- Menggunakan stateful mock adapter (`src/services/mock/*`) yang mengikuti kontrak [../nara-services/docs/API_CONTRACT.md](../nara-services/docs/API_CONTRACT.md).
 - Kredensial demo sintetis: `nara.demo@example.com` · PIN **`123456`**.
 
 ### B. Mode Live Backend (Java 25 + Spring Boot `4.2.0` + Oracle 23ai)
@@ -108,6 +108,6 @@ src/
 
 - Peta Dokumentasi Proyek: [../docs/README.md](../docs/README.md)
 - Arsitektur & Spesifikasi `MVP-01..06`: [../docs/02_ARCHITECTURE_AND_MVP_SPECS.md](../docs/02_ARCHITECTURE_AND_MVP_SPECS.md)
-- Kontrak API Mobile ↔ Backend: [../docs/03_API_CONTRACT.md](../docs/03_API_CONTRACT.md)
+- Kontrak API Mobile ↔ Backend: [../nara-services/docs/API_CONTRACT.md](../nara-services/docs/API_CONTRACT.md)
 - Panduan Maskot NARA: [../docs/05_MASCOT_IMPLEMENTATION_GUIDE.md](../docs/05_MASCOT_IMPLEMENTATION_GUIDE.md)
 - Aturan Engineering Mobile: [./AGENTS.md](./AGENTS.md) & [./.agents/rules/guardrails.md](./.agents/rules/guardrails.md)

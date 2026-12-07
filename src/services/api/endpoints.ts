@@ -1,4 +1,5 @@
 import { httpClient } from './client';
+import { ApiClientError } from './types';
 import type {
   AccountItem,
   ApiResponse,
@@ -51,9 +52,45 @@ import type {
   WondrWrappedData,
 } from './types';
 
+/** Returns `data` from the nara-services envelope (errors are thrown by the client interceptor). */
 async function unwrap<T>(promise: Promise<{ data: ApiResponse<T> }>): Promise<T> {
-  const response = await promise;
-  return response.data.data;
+  const { data: body } = await promise;
+  if (body.data === undefined) {
+    throw new ApiClientError(
+      'Respons server tidak lengkap. Coba lagi nanti.',
+      200,
+      'UNKNOWN_ERROR'
+    );
+  }
+  return body.data;
+}
+
+/** React Native's multipart file part (RN's FormData accepts this shape, DOM typings don't). */
+interface RNFormDataFile {
+  uri: string;
+  name: string;
+  type: string;
+}
+
+function appendRNFile(formData: FormData, field: string, file: RNFormDataFile): void {
+  formData.append(field, file as unknown as Blob);
+}
+
+function buildVoiceFormData(payload: AssistantVoiceRequest, includeSourceAccount: boolean): FormData {
+  const formData = new FormData();
+  formData.append('sessionId', payload.sessionId);
+  appendRNFile(formData, 'audio', {
+    uri: payload.audioUri,
+    name: 'voice-command.m4a',
+    type: 'audio/m4a',
+  });
+  if (typeof payload.durationSec === 'number') {
+    formData.append('durationSec', String(payload.durationSec));
+  }
+  if (includeSourceAccount && payload.preferredSourceAccountId) {
+    formData.append('preferredSourceAccountId', payload.preferredSourceAccountId);
+  }
+  return formData;
 }
 
 export const realApiService: WondrApiService = {
@@ -150,46 +187,23 @@ export const realApiService: WondrApiService = {
       })
     ),
 
-  transcribeAssistantVoice: (payload: AssistantVoiceRequest, signal?: AbortSignal) => {
-    const formData = new FormData();
-    formData.append('sessionId', payload.sessionId);
-    formData.append('audio', {
-      uri: payload.audioUri,
-      name: 'voice-command.m4a',
-      type: 'audio/m4a',
-    } as unknown as Blob);
-    if (typeof payload.durationSec === 'number') {
-      formData.append('durationSec', String(payload.durationSec));
-    }
-    return unwrap(
+  transcribeAssistantVoice: (payload: AssistantVoiceRequest, signal?: AbortSignal) =>
+    unwrap(
       httpClient.post<ApiResponse<AssistantVoiceTranscribeResponse>>(
         '/assistant/voice/transcribe',
-        formData,
+        buildVoiceFormData(payload, false),
         { signal }
       )
-    );
-  },
+    ),
 
-  sendAssistantVoice: (payload: AssistantVoiceRequest, signal?: AbortSignal) => {
-    const formData = new FormData();
-    formData.append('sessionId', payload.sessionId);
-    formData.append('audio', {
-      uri: payload.audioUri,
-      name: 'voice-command.m4a',
-      type: 'audio/m4a',
-    } as unknown as Blob);
-    if (typeof payload.durationSec === 'number') {
-      formData.append('durationSec', String(payload.durationSec));
-    }
-    if (payload.preferredSourceAccountId) {
-      formData.append('preferredSourceAccountId', payload.preferredSourceAccountId);
-    }
-    return unwrap(
-      httpClient.post<ApiResponse<AssistantVoiceResponse>>('/assistant/voice', formData, {
-        signal,
-      })
-    );
-  },
+  sendAssistantVoice: (payload: AssistantVoiceRequest, signal?: AbortSignal) =>
+    unwrap(
+      httpClient.post<ApiResponse<AssistantVoiceResponse>>(
+        '/assistant/voice',
+        buildVoiceFormData(payload, true),
+        { signal }
+      )
+    ),
 
   executeAssistantTopupBill: (
     payload: AssistantTopupBillExecuteRequest,

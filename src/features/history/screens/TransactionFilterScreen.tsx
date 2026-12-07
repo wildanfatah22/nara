@@ -1,8 +1,7 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
-  ArrowLeft,
   Calendar,
   Check,
   ChevronDown,
@@ -10,7 +9,7 @@ import {
 } from 'lucide-react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { RootStackParamList } from '@/app/navigation/types';
-import { BrandedLoader, PrimaryButton } from '@/components';
+import { PrimaryButton, ScreenHeader } from '@/components';
 import type {
   TransactionHistoryFilter,
   TransactionPeriodPreset,
@@ -31,20 +30,15 @@ const PERIOD_OPTIONS: readonly { key: TransactionPeriodPreset; label: string }[]
   { key: 'CUSTOM', label: 'Pilih tanggal' },
 ] as const;
 
+/** Method labels returned by the backend (`methodLabel`) and the mock; filtering matches them exactly. */
 const METHOD_OPTIONS = [
-  'Bayar & Beli',
-  'E-Wallet',
-  'QRIS',
-  'Transfer Luar Negeri',
-  'TapCash Top-up',
-  'Pencairan Deposito',
   'Transfer',
+  'QRIS',
+  'E-Wallet',
+  'Bayar & Beli',
   'Virtual Account',
-  'Reksa Dana',
-  'Pembelian Obligasi',
+  'TapCash Top-up',
   'Lifestyle',
-  'Pembukaan Deposito',
-  'Mobile Tunai',
 ] as const;
 
 const STATUS_OPTIONS: readonly { key: TransactionStatusType; label: string }[] = [
@@ -69,7 +63,6 @@ export function TransactionFilterScreen({ navigation }: Props) {
   );
 
   const [draft, setDraft] = useState<TransactionHistoryFilter>(storedFilter);
-  const [introLoading, setIntroLoading] = useState(true);
   const [calendarVisible, setCalendarVisible] = useState(false);
 
   const [openSections, setOpenSections] = useState({
@@ -83,11 +76,6 @@ export function TransactionFilterScreen({ navigation }: Props) {
   const sources = historyQuery.data?.availableSources ?? [];
   const savingsSources = sources.filter((s) => s.group === 'SAVINGS');
   const cardSources = sources.filter((s) => s.group === 'CREDIT_CARD');
-
-  useEffect(() => {
-    const timer = setTimeout(() => setIntroLoading(false), 320);
-    return () => clearTimeout(timer);
-  }, []);
 
   const selectedCategoryCount = useMemo(() => {
     let count = 0;
@@ -117,18 +105,7 @@ export function TransactionFilterScreen({ navigation }: Props) {
 
   return (
     <SafeAreaView style={styles.safeArea}>
-      {/* AppBar */}
-      <View style={styles.header}>
-        <Pressable
-          onPress={() => navigation.goBack()}
-          style={({ pressed }) => [styles.backBtn, pressed && styles.pressed]}
-          accessibilityLabel="Kembali"
-        >
-          <ArrowLeft size={22} color={colors.textPrimary} />
-        </Pressable>
-        <Text style={styles.headerTitle}>Filter transaksi</Text>
-        <View style={styles.headerSpacer} />
-      </View>
+      <ScreenHeader title="Filter transaksi" />
 
       {/* Filter Status Banner */}
       <View
@@ -398,7 +375,6 @@ export function TransactionFilterScreen({ navigation }: Props) {
         }
       />
 
-      <BrandedLoader visible={introLoading} variant="overlay" />
     </SafeAreaView>
   );
 }
@@ -407,27 +383,6 @@ const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
     backgroundColor: colors.bgPrimary,
-  },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: spacing.lg,
-    paddingVertical: spacing.md,
-  },
-  backBtn: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  headerTitle: {
-    ...typography.h3,
-    color: colors.textPrimary,
-  },
-  headerSpacer: {
-    width: 36,
   },
   statusBanner: {
     flexDirection: 'row',
@@ -560,8 +515,5 @@ const styles = StyleSheet.create({
     paddingTop: spacing.md,
     borderTopWidth: 1,
     borderTopColor: colors.borderLight,
-  },
-  pressed: {
-    opacity: 0.72,
   },
 });

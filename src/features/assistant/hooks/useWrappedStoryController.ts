@@ -24,8 +24,8 @@ export function useWrappedStoryController(isReady: boolean, isExternallyPaused =
   const [isHolding, setIsHolding] = useState(false);
 
   const flatListRef = useRef<FlatList<WrappedSlideKey>>(null);
-  const scrollX = useRef(new Animated.Value(0)).current;
-  const progressAnim = useRef(new Animated.Value(0)).current;
+  const [scrollX] = useState(() => new Animated.Value(0));
+  const [progressAnim] = useState(() => new Animated.Value(0));
   const progressValRef = useRef(0);
   const currentSlideRef = useRef(0);
 

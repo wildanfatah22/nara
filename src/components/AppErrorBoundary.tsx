@@ -1,5 +1,6 @@
 import React from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { colors } from '@/theme';
 
 interface AppErrorBoundaryState {
   hasError: boolean;
@@ -43,30 +44,30 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: 28,
-    backgroundColor: '#FFFFFF',
+    backgroundColor: colors.bgPrimary,
   },
   title: {
     fontSize: 18,
     fontWeight: '700',
-    color: '#171717',
+    color: colors.textPrimary,
     marginBottom: 8,
     textAlign: 'center',
   },
   subtitle: {
     fontSize: 14,
     lineHeight: 20,
-    color: '#525252',
+    color: colors.textSecondary,
     textAlign: 'center',
     marginBottom: 20,
   },
   button: {
-    backgroundColor: '#FF6B18',
+    backgroundColor: colors.brandOrange,
     paddingHorizontal: 20,
     paddingVertical: 12,
     borderRadius: 24,
   },
   buttonText: {
-    color: '#FFFFFF',
+    color: colors.bgPrimary,
     fontWeight: '700',
     fontSize: 14,
   },

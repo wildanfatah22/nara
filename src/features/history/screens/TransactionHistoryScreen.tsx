@@ -9,7 +9,6 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import {
-  ArrowLeft,
   Info,
   QrCode,
   ReceiptText,
@@ -19,7 +18,7 @@ import {
 } from 'lucide-react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { RootStackParamList } from '@/app/navigation/types';
-import { SkeletonShimmer } from '@/components';
+import { SkeletonShimmer, ScreenHeader } from '@/components';
 import { ENV } from '@/config/env';
 import type { TransactionHistoryItem } from '@/services/api/types';
 import { DEFAULT_HISTORY_FILTER, useUiStore } from '@/store/uiStore';
@@ -102,37 +101,28 @@ export function TransactionHistoryScreen({ navigation }: Props) {
 
   return (
     <SafeAreaView style={styles.safeArea}>
-      {/* AppBar */}
-      <View style={styles.header}>
-        <Pressable
-          onPress={() => navigation.goBack()}
-          style={({ pressed }) => [styles.iconBtn, pressed && styles.pressed]}
-          accessibilityLabel="Kembali"
-        >
-          <ArrowLeft size={22} color={colors.textPrimary} />
-        </Pressable>
-
-        <Text style={styles.headerTitle}>Bukti transaksi</Text>
-
-        <View style={styles.headerRight}>
-          <Pressable
-            onPress={() => setAboutVisible(true)}
-            style={({ pressed }) => [styles.iconBtn, pressed && styles.pressed]}
-            accessibilityLabel="Tentang bukti transaksi"
-          >
-            <Info size={20} color={colors.textPrimary} />
-          </Pressable>
-
-          <Pressable
-            onPress={() => navigation.navigate('TransactionFilter')}
-            style={({ pressed }) => [styles.iconBtn, pressed && styles.pressed]}
-            accessibilityLabel="Filter transaksi"
-          >
-            <SlidersHorizontal size={20} color={colors.textPrimary} />
-            {activeCategoryCount > 0 ? <View style={styles.filterBadgeDot} /> : null}
-          </Pressable>
-        </View>
-      </View>
+      <ScreenHeader
+        title="Bukti transaksi"
+        right={
+          <>
+            <Pressable
+              onPress={() => setAboutVisible(true)}
+              style={({ pressed }) => [styles.iconBtn, pressed && styles.pressed]}
+              accessibilityLabel="Tentang bukti transaksi"
+            >
+              <Info size={20} color={colors.textPrimary} />
+            </Pressable>
+            <Pressable
+              onPress={() => navigation.navigate('TransactionFilter')}
+              style={({ pressed }) => [styles.iconBtn, pressed && styles.pressed]}
+              accessibilityLabel="Filter transaksi"
+            >
+              <SlidersHorizontal size={20} color={colors.textPrimary} />
+              {activeCategoryCount > 0 ? <View style={styles.filterBadgeDot} /> : null}
+            </Pressable>
+          </>
+        }
+      />
 
       {/* Month Strip or Active Filter Chip */}
       <View style={styles.monthStripWrap}>
@@ -258,13 +248,6 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: colors.bgPrimary,
   },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: spacing.lg,
-    paddingVertical: spacing.md,
-  },
   iconBtn: {
     width: 36,
     height: 36,
@@ -281,15 +264,6 @@ const styles = StyleSheet.create({
     height: 8,
     borderRadius: 4,
     backgroundColor: colors.brandOrange,
-  },
-  headerTitle: {
-    ...typography.h3,
-    color: colors.textPrimary,
-  },
-  headerRight: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.xs,
   },
   monthStripWrap: {
     borderBottomWidth: 1,

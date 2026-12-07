@@ -10,7 +10,7 @@ import {
   type NativeSyntheticEvent,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQueryClient } from '@tanstack/react-query';
 import {
   Fingerprint,
   Headphones,
@@ -23,9 +23,9 @@ import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { RootStackParamList } from '@/app/navigation/types';
 import { NaraMascot, PrimaryButton, WondrLogo } from '@/components';
 import { ENV } from '@/config/env';
-import { apiService } from '@/services';
 import type { PromoItem } from '@/services/api/types';
-import { mockApiService } from '@/services/mock/mockAdapter';
+import { resetMockDemoData } from '@/services';
+import { usePromos } from '@/features/transaksi/hooks/useTransaksiData';
 import { useUiStore } from '@/store/uiStore';
 import { colors, radius, spacing, typography } from '@/theme';
 
@@ -92,7 +92,7 @@ export function PreLoginScreen({ navigation }: Props) {
     if (!ENV.USE_MOCK_API || isResettingDemo) return;
     setIsResettingDemo(true);
     try {
-      await mockApiService.reset();
+      await resetMockDemoData();
       setSelectedVoucherId(null);
       await queryClient.resetQueries();
       showToast('Data demo berhasil direset ke kondisi awal.', 'success');
@@ -101,10 +101,7 @@ export function PreLoginScreen({ navigation }: Props) {
     }
   };
 
-  const { data: promos = [] } = useQuery({
-    queryKey: ['promos', 'prelogin'],
-    queryFn: () => apiService.getPromos('prelogin'),
-  });
+  const { data: promos = [] } = usePromos('prelogin');
 
   const handleMomentumScrollEnd = useCallback(
     (event: NativeSyntheticEvent<NativeScrollEvent>) => {

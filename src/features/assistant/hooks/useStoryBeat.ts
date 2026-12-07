@@ -15,11 +15,15 @@ export function useStoryBeat(isActive: boolean, isPaused: boolean): StoryBeat {
   const [beat, setBeat] = useState<StoryBeat>(0);
   const elapsedRef = useRef(0);
 
+  // Back to the question as soon as the slide is left.
+  const [wasActive, setWasActive] = useState(isActive);
+  if (isActive !== wasActive) {
+    setWasActive(isActive);
+    if (!isActive) setBeat(0);
+  }
+
   useEffect(() => {
-    if (!isActive) {
-      elapsedRef.current = 0;
-      setBeat(0);
-    }
+    if (!isActive) elapsedRef.current = 0;
   }, [isActive]);
 
   useEffect(() => {
