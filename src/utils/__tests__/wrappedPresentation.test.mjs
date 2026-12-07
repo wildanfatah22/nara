@@ -1,8 +1,10 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import {
+  buildShareCardContent,
   buildTopList,
   buildWrappedShareLines,
+  flattenShareCardText,
   easeOutCubic,
   getActivityReaction,
   getBeatForElapsed,
@@ -117,5 +119,57 @@ describe('easeOutCubic', () => {
     assert.equal(easeOutCubic(2), 1);
     assert.ok(easeOutCubic(0.25) < easeOutCubic(0.5));
     assert.ok(easeOutCubic(0.5) < easeOutCubic(0.75));
+  });
+});
+
+const SLIDE_KEYS = ['intro', 'activity', 'category', 'peak', 'partner', 'top', 'rpg', 'share'];
+
+describe('buildShareCardContent', () => {
+  it('hides every Rupiah amount, partner and merchant name on every slide when hidden', () => {
+    for (const key of SLIDE_KEYS) {
+      const text = flattenShareCardText(buildShareCardContent(key, SAMPLE, true));
+      assert.ok(!/Rp/.test(text), `${key} leaks Rupiah: ${text}`);
+      assert.ok(!text.includes('Siti'), `${key} leaks partner: ${text}`);
+      assert.ok(!text.includes('Kopi Kenangan'), `${key} leaks merchant: ${text}`);
+    }
+  });
+
+  it('shows amounts, merchant and partner when not hidden', () => {
+    const category = flattenShareCardText(buildShareCardContent('category', SAMPLE, false));
+    assert.ok(category.includes('Rp1.250.000'));
+    assert.ok(category.includes('Kopi Kenangan'));
+
+    const partner = buildShareCardContent('partner', SAMPLE, false);
+    assert.equal(partner.title, 'Siti Rahmawati');
+    assert.ok(flattenShareCardText(partner).includes('Rp900.000'));
+
+    const rpg = flattenShareCardText(buildShareCardContent('rpg', SAMPLE, false));
+    assert.ok(rpg.includes('Rp35.000'));
+
+    const top = buildShareCardContent('top', SAMPLE, false);
+    assert.deepEqual(
+      top.list.map((item) => item.label),
+      ['Makanan & Minuman', 'Kopi Kenangan', 'Siti Rahmawati']
+    );
+  });
+
+  it('copies numbers straight from the data', () => {
+    assert.equal(buildShareCardContent('activity', SAMPLE, true).hero, '42');
+    assert.equal(buildShareCardContent('category', SAMPLE, true).hero, '38,5%');
+    assert.equal(buildShareCardContent('peak', SAMPLE, true).hero, '44,0%');
+    assert.equal(buildShareCardContent('partner', SAMPLE, true).hero, '5×');
+    assert.equal(buildShareCardContent('rpg', SAMPLE, true).hero, 'Lv.4');
+    assert.ok(
+      flattenShareCardText(buildShareCardContent('rpg', SAMPLE, true)).includes('Badge terbuka 5/12')
+    );
+  });
+
+  it('uses placeholders instead of names in hidden mode', () => {
+    assert.equal(buildShareCardContent('partner', SAMPLE, true).title, 'Partner rahasia');
+    const top = buildShareCardContent('top', SAMPLE, true);
+    assert.deepEqual(
+      top.list.map((item) => item.label),
+      ['Makanan & Minuman', 'Disembunyikan', 'Disembunyikan']
+    );
   });
 });

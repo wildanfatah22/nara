@@ -111,7 +111,7 @@ export function DashboardHeader({
                 </View>
               ) : null}
               <Text style={styles.profilePillLabel}>Profil & Wrapped</Text>
-              <ChevronRight size={13} color={colors.textSecondary} />
+              <ChevronRight size={13} color={colors.textPrimary} />
             </View>
           </View>
         </Pressable>
@@ -262,15 +262,13 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 5,
     paddingHorizontal: spacing.sm,
-    paddingVertical: 3,
+    paddingVertical: 4,
     borderRadius: radius.pill,
-    backgroundColor: colors.bgPrimary,
-    borderWidth: 1,
-    borderColor: colors.borderLight,
+    backgroundColor: colors.infoMint,
   },
   profilePillLabel: {
     ...typography.micro,
-    color: colors.textSecondary,
+    color: colors.textPrimary,
     fontWeight: '700',
   },
   pinnedBadgesRow: {

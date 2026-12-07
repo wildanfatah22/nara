@@ -22,13 +22,12 @@ import {
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { RootStackParamList } from '@/app/navigation/types';
 import { NaraMascot, PrimaryButton, WondrLogo } from '@/components';
-import { getWibGreeting } from '@/features/assistant/utils/naraCompanionHelpers';
 import { ENV } from '@/config/env';
 import { apiService } from '@/services';
 import type { PromoItem } from '@/services/api/types';
 import { mockApiService } from '@/services/mock/mockAdapter';
 import { useUiStore } from '@/store/uiStore';
-import { colors, naraColors, radius, spacing, typography } from '@/theme';
+import { colors, radius, spacing, typography } from '@/theme';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'PreLogin'>;
 
@@ -173,20 +172,9 @@ export function PreLoginScreen({ navigation }: Props) {
           </Pressable>
         </View>
 
-        {/* Center Brand Logo + NARA Companion Greeting */}
+        {/* Center Brand Logo */}
         <View style={styles.centerLogoWrap}>
           <WondrLogo variant="dark" size="lg" />
-          <View style={styles.naraGreetingPill}>
-            <NaraMascot variant="head" mood="happy" size={40} backdrop="white" animated />
-            <View style={styles.naraGreetingTextWrap}>
-              <Text style={styles.naraGreetingTitle}>
-                {getWibGreeting()}! Ditemani NARA
-              </Text>
-              <Text style={styles.naraGreetingSub}>
-                Asisten transaksi chat/suara & misi hemat
-              </Text>
-            </View>
-          </View>
         </View>
 
         {/* Bottom Quick Actions & Login CTA */}
@@ -332,31 +320,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: spacing.xl,
     paddingHorizontal: spacing.xl,
-  },
-  naraGreetingPill: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.sm + 2,
-    backgroundColor: naraColors.ivory,
-    borderWidth: 1,
-    borderColor: naraColors.ivorySand,
-    borderRadius: radius.pill,
-    paddingLeft: spacing.xs + 2,
-    paddingRight: spacing.lg,
-    paddingVertical: spacing.xs + 2,
-  },
-  naraGreetingTextWrap: {
-    gap: 1,
-  },
-  naraGreetingTitle: {
-    ...typography.captionMedium,
-    color: naraColors.navy,
-    fontWeight: '700',
-  },
-  naraGreetingSub: {
-    ...typography.micro,
-    color: naraColors.orangeTextOnIvory,
-    fontWeight: '600',
   },
   bottomSection: {
     paddingHorizontal: spacing.lg,

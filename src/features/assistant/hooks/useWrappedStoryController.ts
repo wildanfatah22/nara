@@ -15,9 +15,10 @@ import {
 
 /**
  * Horizontal story engine: current slide, auto-advance progress, hold / manual pause and
- * navigation. Presentation-free so the screen shell stays thin.
+ * navigation. Presentation-free so the screen shell stays thin. `isExternallyPaused` freezes the
+ * story while an overlay (e.g. the share sheet) is open.
  */
-export function useWrappedStoryController(isReady: boolean) {
+export function useWrappedStoryController(isReady: boolean, isExternallyPaused = false) {
   const [slideIdx, setSlideIdx] = useState(0);
   const [isManualPaused, setIsManualPaused] = useState(false);
   const [isHolding, setIsHolding] = useState(false);
@@ -29,7 +30,7 @@ export function useWrappedStoryController(isReady: boolean) {
   const currentSlideRef = useRef(0);
 
   const isLastSlide = slideIdx === WRAPPED_TOTAL_SLIDES - 1;
-  const isPaused = isManualPaused || isHolding;
+  const isPaused = isManualPaused || isHolding || isExternallyPaused;
   const isAutoAdvancePaused = !isReady || isPaused || isLastSlide;
 
   const scrollToSlide = useCallback(

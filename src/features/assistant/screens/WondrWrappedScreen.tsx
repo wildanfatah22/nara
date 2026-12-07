@@ -1,5 +1,5 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { Animated, Share, Text, View } from 'react-native';
+import React, { useEffect, useMemo, useState } from 'react';
+import { Animated, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { ShieldCheck } from 'lucide-react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
@@ -10,7 +10,6 @@ import { useUiStore } from '@/store/uiStore';
 import { colors, radius } from '@/theme';
 import { usePrivacyVault, useWondrWrapped } from '../hooks/useSahabatWondr';
 import { useWrappedStoryController } from '../hooks/useWrappedStoryController';
-import { buildWrappedShareLines } from '../utils/wrappedPresentation';
 import {
   ActivitySlide,
   CategorySlide,
@@ -21,6 +20,7 @@ import {
   ShareSlide,
   TopListSlide,
 } from '../components/wrapped/slides';
+import { WrappedShareSheet } from '../components/wrapped/share/WrappedShareSheet';
 import { WrappedSlideFrame } from '../components/wrapped/WrappedSlideFrame';
 import { WrappedStoryChrome } from '../components/wrapped/WrappedStoryChrome';
 import {
@@ -50,7 +50,10 @@ export function WondrWrappedScreen({ navigation }: Props) {
   // UU PDP Privacy-First Default: nominal & detail sensitif disembunyikan saat share
   const [hideSensitiveOnShare, setHideSensitiveOnShare] = useState(true);
 
-  const story = useWrappedStoryController(Boolean(wrapped) && !isLoading);
+  // Slide whose story card is open in the share sheet (null = closed). Pauses the story.
+  const [shareKey, setShareKey] = useState<WrappedSlideKey | null>(null);
+
+  const story = useWrappedStoryController(Boolean(wrapped) && !isLoading, shareKey !== null);
   const activeKey = WRAPPED_SLIDE_KEYS[story.slideIdx] ?? WRAPPED_SLIDE_KEYS[0];
   const accent = WRAPPED_SLIDE_THEMES[activeKey].accent;
 
@@ -58,13 +61,6 @@ export function WondrWrappedScreen({ navigation }: Props) {
     const raw = wrapped?.topPartner.name ?? 'Siti';
     return raw.split(' ')[0] ?? raw;
   }, [wrapped?.topPartner.name]);
-
-  const handleShare = useCallback(async () => {
-    if (!wrapped) return;
-    await Share.share({
-      message: buildWrappedShareLines(wrapped, hideSensitiveOnShare).join('\n'),
-    });
-  }, [hideSensitiveOnShare, wrapped]);
 
   const renderSlide = ({ item: key }: { item: WrappedSlideKey }) => {
     if (!wrapped) return null;
@@ -133,7 +129,7 @@ export function WondrWrappedScreen({ navigation }: Props) {
                   {...shared}
                   hideSensitiveOnShare={hideSensitiveOnShare}
                   onToggleHideSensitive={setHideSensitiveOnShare}
-                  onShare={() => void handleShare()}
+                  onShare={() => setShareKey('share')}
                 />
               );
           }
@@ -217,6 +213,15 @@ export function WondrWrappedScreen({ navigation }: Props) {
         onTogglePause={story.toggleManualPause}
         onClose={() => navigation.goBack()}
         onNext={story.goNext}
+        onShare={() => setShareKey(activeKey)}
+      />
+
+      <WrappedShareSheet
+        slideKey={shareKey}
+        data={wrapped}
+        hideSensitive={hideSensitiveOnShare}
+        onToggleHideSensitive={setHideSensitiveOnShare}
+        onClose={() => setShareKey(null)}
       />
     </View>
   );

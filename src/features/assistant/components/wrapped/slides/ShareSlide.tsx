@@ -77,7 +77,7 @@ export function ShareSlide({
           />
         </View>
         <PrimaryButton
-          label="Bagikan wondr Wrapped"
+          label="Bagikan ke Story / Unduh"
           leftIcon={<Share2 size={18} color={colors.textPrimary} />}
           onPress={onShare}
           style={styles.shareBtn}

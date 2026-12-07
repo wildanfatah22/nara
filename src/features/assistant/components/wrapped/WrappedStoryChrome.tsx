@@ -1,7 +1,7 @@
 import React from 'react';
 import { Animated, Pressable, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
-import { ChevronRight, Pause, Play, X } from 'lucide-react-native';
+import { ChevronRight, Pause, Play, Share2, X } from 'lucide-react-native';
 import { WondrLogo } from '@/components';
 import { colors, radius, spacing } from '@/theme';
 import {
@@ -21,9 +21,10 @@ interface WrappedStoryChromeProps {
   onTogglePause: () => void;
   onClose: () => void;
   onNext: () => void;
+  onShare: () => void;
 }
 
-/** Progress segments + top bar (close · wondr · pause) + bottom "Selanjutnya" hint. */
+/** Progress segments + top bar (close · wondr · pause) + bottom "Bagikan" / "Selanjutnya" pills. */
 export function WrappedStoryChrome({
   slideIdx,
   accent,
@@ -34,6 +35,7 @@ export function WrappedStoryChrome({
   onTogglePause,
   onClose,
   onNext,
+  onShare,
 }: WrappedStoryChromeProps) {
   const insets = useSafeAreaInsets();
   const isLast = slideIdx === WRAPPED_TOTAL_SLIDES - 1;
@@ -103,14 +105,25 @@ export function WrappedStoryChrome({
         style={[styles.bottom, { paddingBottom: Math.max(insets.bottom, spacing.md) }]}
       >
         {isLast ? null : (
-          <Pressable
-            onPress={onNext}
-            style={({ pressed }) => [styles.nextHint, pressed && styles.pressed]}
-            accessibilityLabel="Slide berikutnya"
-          >
-            <Text style={styles.nextText}>{isPaused ? 'Dijeda' : 'Selanjutnya'}</Text>
-            <ChevronRight size={14} color={WRAPPED_TEXT_SUB} />
-          </Pressable>
+          <View style={styles.bottomRow}>
+            <Pressable
+              onPress={onShare}
+              style={({ pressed }) => [styles.shareHint, pressed && styles.pressed]}
+              accessibilityRole="button"
+              accessibilityLabel="Bagikan slide ini sebagai gambar"
+            >
+              <Share2 size={14} color={colors.bgPrimary} />
+              <Text style={styles.shareText}>Bagikan</Text>
+            </Pressable>
+            <Pressable
+              onPress={onNext}
+              style={({ pressed }) => [styles.nextHint, pressed && styles.pressed]}
+              accessibilityLabel="Slide berikutnya"
+            >
+              <Text style={styles.nextText}>{isPaused ? 'Dijeda' : 'Selanjutnya'}</Text>
+              <ChevronRight size={14} color={WRAPPED_TEXT_SUB} />
+            </Pressable>
+          </View>
         )}
       </View>
     </>
@@ -172,6 +185,25 @@ const styles = StyleSheet.create({
     bottom: 0,
     alignItems: 'center',
     zIndex: 20,
+  },
+  bottomRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+  },
+  shareHint: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.xs + 2,
+    borderRadius: radius.pill,
+    backgroundColor: 'rgba(255, 255, 255, 0.22)',
+  },
+  shareText: {
+    fontSize: 12,
+    fontWeight: '800',
+    color: colors.bgPrimary,
   },
   nextHint: {
     flexDirection: 'row',
