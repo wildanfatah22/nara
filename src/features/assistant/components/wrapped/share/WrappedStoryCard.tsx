@@ -5,6 +5,7 @@ import { colors, radius, spacing } from '@/theme';
 import type { ShareCardContent } from '../../../utils/wrappedPresentation';
 import { WrappedAuraBackground } from '../WrappedAuraBackground';
 import { WRAPPED_BG, WRAPPED_TEXT_SUB, type WrappedSlideTheme } from '../wrappedTheme';
+import { ShareStatGrid } from './WrappedSummaryPoster';
 
 /** Story card size in dp (9:16). Captured at 1080×1920 px. */
 export const STORY_CARD_WIDTH = 360;
@@ -81,6 +82,16 @@ export const WrappedStoryCard = forwardRef<StoryCardElement, WrappedStoryCardPro
                 </View>
               </View>
             ))}
+          </View>
+        ) : null}
+
+        {content.stats && content.stats.length > 0 ? (
+          <View style={styles.stats}>
+            <ShareStatGrid
+              stats={content.stats}
+              valueColor={theme.accent}
+              labelColor={colors.bgPrimary}
+            />
           </View>
         ) : null}
 
@@ -204,6 +215,10 @@ const styles = StyleSheet.create({
   listDetail: {
     fontSize: 11,
     color: WRAPPED_TEXT_SUB,
+  },
+  stats: {
+    width: '100%',
+    marginTop: spacing.md,
   },
   line: {
     fontSize: 14,

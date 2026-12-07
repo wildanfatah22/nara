@@ -1,11 +1,12 @@
 import React, { useMemo } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { ChevronRight, Mic, Send, Trophy } from 'lucide-react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+import Svg, { Path } from 'react-native-svg';
+import { Flame, Mic, Trophy } from 'lucide-react-native';
 import { NaraMascot } from '@/components';
 import { useRewardsWallet } from '@/features/assistant/hooks/useSahabatWondr';
 import { resolveCompanionSummary } from '@/features/assistant/utils/naraCompanionHelpers';
 import { useAuthStore } from '@/store/authStore';
-import { colors, naraColors, radius, spacing, typography } from '@/theme';
+import { colors, radius, spacing } from '@/theme';
 
 interface NaraCompanionCardProps {
   onPressAskChat: (prompt?: string) => void;
@@ -14,11 +15,21 @@ interface NaraCompanionCardProps {
 }
 
 const CARD_POKE_LINES = [
-  'Ketuk chip di bawah untuk mulai cepat!',
-  'Tahan tombol Sahabat di bawah untuk perintah suara!',
+  'Ketuk "Tanya NARA" buat mulai ngobrol!',
+  'Tahan tombol NARA di bawah untuk perintah suara!',
   'Semua angka keuangan dihitung akurat & butuh PIN!',
 ] as const;
 
+const CARD_RADIUS = 28;
+const NARA_SIZE = 120;
+/** How far NARA's head pokes above the card's top edge. */
+const NARA_OVERFLOW = 44;
+const INK = colors.surfaceDark;
+
+/**
+ * Home companion card: a flat wondr-teal block with NARA bursting out of the top edge,
+ * one line in NARA's own voice, a streak sticker and three actions.
+ */
 export function NaraCompanionCard({
   onPressAskChat,
   onPressVoice,
@@ -36,136 +47,192 @@ export function NaraCompanionCard({
     [rewardsWallet, user?.displayName]
   );
 
+  const questLabel =
+    summary.activeQuestCount > 0 ? `${summary.activeQuestCount} misi` : 'Misi';
+
   return (
-    <View style={styles.card}>
-      <View style={styles.topRow}>
-        <NaraMascot
-          variant="full"
-          mood={summary.mood}
-          pose={summary.pose}
-          prop={summary.prop}
-          size={84}
-          backdrop="white"
-          animated
-          interactive
-          pokeLines={CARD_POKE_LINES}
-          accessibilityLabel="Maskot NARA interaktif di Beranda"
-        />
+    <View style={styles.wrapper}>
+      <View style={styles.card}>
+        {/* Lime blob: contrast backdrop for NARA on teal, clipped to the card. */}
+        <View pointerEvents="none" style={styles.blobClip}>
+          <Svg width={190} height="100%" viewBox="0 0 190 200" preserveAspectRatio="xMaxYMin slice">
+            <Path
+              d="M62 18C96 -6 156 2 182 30C208 58 196 104 172 130C148 156 150 192 112 198C74 204 38 178 24 146C10 114 28 92 30 66C32 40 34 38 62 18Z"
+              fill={colors.brandLime}
+            />
+          </Svg>
+        </View>
 
         <Pressable
           onPress={() => onPressAskChat()}
           style={({ pressed }) => [styles.textCol, pressed && styles.pressed]}
           accessibilityRole="button"
-          accessibilityLabel="Buka chat Sahabat Wondr"
+          accessibilityLabel={`Buka chat Sahabat Wondr. ${summary.headline}`}
         >
-          <View style={styles.eyebrowRow}>
-            <Text style={styles.eyebrow}>SAHABAT WONDR · NARA</Text>
-            <ChevronRight size={14} color={naraColors.orangeTextOnIvory} />
-          </View>
           <Text style={styles.greeting} numberOfLines={1}>
             {summary.greeting}
           </Text>
-          <Text style={styles.statusLine} numberOfLines={2}>
-            {summary.statusLine}
+          {summary.streakDays && summary.streakDays > 0 ? (
+            <View style={styles.sticker}>
+              <Flame size={13} color={INK} />
+              <Text style={styles.stickerText}>{summary.streakDays} hari beruntun</Text>
+            </View>
+          ) : null}
+          <Text style={styles.headline} numberOfLines={3}>
+            {summary.headline}
           </Text>
         </Pressable>
+
+        <View style={styles.actions}>
+          <Pressable
+            onPress={() => onPressAskChat()}
+            style={({ pressed }) => [styles.askBtn, pressed && styles.pressed]}
+            accessibilityRole="button"
+          >
+            <Text style={styles.askText}>Tanya NARA</Text>
+          </Pressable>
+
+          <Pressable
+            onPress={onPressVoice}
+            style={({ pressed }) => [styles.micBtn, pressed && styles.pressed]}
+            accessibilityRole="button"
+            accessibilityLabel="Pakai suara"
+          >
+            <Mic size={20} color={colors.bgPrimary} />
+          </Pressable>
+
+          <Pressable
+            onPress={onPressRewards}
+            style={({ pressed }) => [styles.questBtn, pressed && styles.pressed]}
+            accessibilityRole="button"
+            accessibilityLabel={`Buka ${questLabel}`}
+          >
+            <Trophy size={15} color={INK} />
+            <Text style={styles.questText}>{questLabel}</Text>
+          </Pressable>
+        </View>
       </View>
 
-      <ScrollView
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        contentContainerStyle={styles.chipsRow}
-      >
-        <Pressable
-          onPress={() => onPressAskChat('Transfer ke Siti 200rb')}
-          style={({ pressed }) => [styles.chip, pressed && styles.pressed]}
-        >
-          <Send size={13} color={naraColors.navy} />
-          <Text style={styles.chipText}>Transfer Chat</Text>
-        </Pressable>
-
-        <Pressable
-          onPress={onPressVoice}
-          style={({ pressed }) => [styles.chip, styles.chipVoice, pressed && styles.pressed]}
-        >
-          <Mic size={13} color={naraColors.orangeTextOnIvory} />
-          <Text style={styles.chipText}>Pakai Suara</Text>
-        </Pressable>
-
-        <Pressable
-          onPress={onPressRewards}
-          style={({ pressed }) => [styles.chip, pressed && styles.pressed]}
-        >
-          <Trophy size={13} color={naraColors.turquoiseDeep} />
-          <Text style={styles.chipText}>Cek Misi</Text>
-        </Pressable>
-      </ScrollView>
+      {/* Outside the clip so NARA can pop above the card. */}
+      <View style={styles.naraSlot} pointerEvents="box-none">
+        <NaraMascot
+          variant="full"
+          mood={summary.mood}
+          pose={summary.pose}
+          prop={summary.prop}
+          size={NARA_SIZE}
+          backdrop="none"
+          animated
+          interactive
+          pokeLines={CARD_POKE_LINES}
+          accessibilityLabel="Maskot NARA interaktif di Beranda"
+        />
+      </View>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  card: {
-    backgroundColor: naraColors.ivory,
-    borderRadius: radius.lg,
-    borderWidth: 1,
-    borderColor: naraColors.ivorySand,
-    padding: spacing.md,
-    gap: spacing.md,
+  wrapper: {
+    marginTop: NARA_OVERFLOW,
   },
-  topRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.md,
+  card: {
+    backgroundColor: colors.brandTeal,
+    borderRadius: CARD_RADIUS,
+    paddingHorizontal: spacing.lg,
+    paddingTop: spacing.lg,
+    paddingBottom: spacing.lg,
+    gap: spacing.lg,
+  },
+  blobClip: {
+    position: 'absolute',
+    top: 0,
+    right: 0,
+    bottom: 0,
+    left: 0,
+    borderRadius: CARD_RADIUS,
+    overflow: 'hidden',
+    alignItems: 'flex-end',
   },
   textCol: {
-    flex: 1,
-    gap: 3,
-  },
-  eyebrowRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-  },
-  eyebrow: {
-    ...typography.micro,
-    color: naraColors.orangeTextOnIvory,
-    fontWeight: '800',
-    letterSpacing: 0.6,
-  },
-  greeting: {
-    ...typography.h3,
-    color: naraColors.navy,
-  },
-  statusLine: {
-    ...typography.caption,
-    color: colors.textSecondary,
-    lineHeight: 17,
-  },
-  chipsRow: {
+    paddingRight: NARA_SIZE - spacing.sm,
+    alignItems: 'flex-start',
     gap: spacing.sm,
   },
-  chip: {
+  greeting: {
+    fontSize: 15,
+    fontWeight: '700',
+    color: INK,
+  },
+  sticker: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 5,
-    backgroundColor: colors.bgPrimary,
-    borderWidth: 1,
-    borderColor: naraColors.ivorySand,
+    gap: 4,
+    paddingHorizontal: spacing.sm + 2,
+    paddingVertical: 4,
+    borderRadius: radius.sm,
+    backgroundColor: colors.brandLime,
+    transform: [{ rotate: '-4deg' }],
+  },
+  stickerText: {
+    fontSize: 12,
+    fontWeight: '800',
+    color: INK,
+  },
+  headline: {
+    fontSize: 24,
+    lineHeight: 28,
+    fontWeight: '900',
+    letterSpacing: -0.6,
+    color: INK,
+  },
+  actions: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+  },
+  askBtn: {
+    flexGrow: 1,
+    height: 44,
+    paddingHorizontal: spacing.lg,
     borderRadius: radius.pill,
+    backgroundColor: INK,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  askText: {
+    fontSize: 15,
+    fontWeight: '800',
+    color: colors.bgPrimary,
+  },
+  micBtn: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    backgroundColor: colors.brandOrange,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  questBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    height: 44,
     paddingHorizontal: spacing.md,
-    paddingVertical: spacing.xs + 2,
+    borderRadius: radius.pill,
+    backgroundColor: colors.bgPrimary,
   },
-  chipVoice: {
-    backgroundColor: colors.tileOrange,
-    borderColor: naraColors.orange,
+  questText: {
+    fontSize: 14,
+    fontWeight: '800',
+    color: INK,
   },
-  chipText: {
-    ...typography.captionMedium,
-    color: naraColors.navy,
-    fontWeight: '700',
+  naraSlot: {
+    position: 'absolute',
+    top: -NARA_OVERFLOW,
+    right: spacing.xs,
   },
   pressed: {
-    opacity: 0.78,
+    opacity: 0.8,
   },
 });

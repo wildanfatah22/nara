@@ -13,7 +13,11 @@ export interface NaraDockNudge {
 
 export interface NaraCompanionSummary {
   greeting: string;
-  statusLine: string;
+  /** One sentence in NARA's own voice (no meta strings). */
+  headline: string;
+  /** Streak shown as a sticker; null when there is no profile yet. */
+  streakDays: number | null;
+  activeQuestCount: number;
   mood: NaraMood;
   pose: NaraPose;
   prop: NaraProp;
@@ -109,10 +113,13 @@ export function resolveCompanionSummary(params: {
   const completedCount = quests.filter((q) => q.status === 'COMPLETED').length;
   const activeCount = quests.filter((q) => q.status === 'ACTIVE').length;
 
+  const streakDays = profile ? profile.streakDays : null;
+  const shared = { greeting, streakDays, activeQuestCount: activeCount };
+
   if (completedCount > 0) {
     return {
-      greeting,
-      statusLine: `${completedCount} Misi selesai dan siap diklaim sekarang untuk +150 XP.`,
+      ...shared,
+      headline: `${completedCount} misi selesai. Klaim XP-mu sekarang.`,
       mood: 'excited',
       pose: 'celebrating',
       prop: 'coin',
@@ -121,11 +128,13 @@ export function resolveCompanionSummary(params: {
 
   if (profile) {
     const xpLeft = Math.max(0, profile.nextLevelXp - profile.xp);
-    const questHint =
-      activeCount > 0 ? `${activeCount} misi aktif` : 'siap bantu transaksi cepat';
+    const nextLevel = profile.level + 1;
     return {
-      greeting,
-      statusLine: `Lv.${profile.level} · Streak ${profile.streakDays} hari · ${xpLeft} XP ke level berikutnya (${questHint}).`,
+      ...shared,
+      headline:
+        xpLeft > 0
+          ? `${xpLeft} XP lagi, kamu naik ke Lv.${nextLevel}.`
+          : `Kamu siap naik ke Lv.${nextLevel}!`,
       mood: 'encouraging',
       pose: 'waving',
       prop: resolveRpgPropByLevel(profile.level),
@@ -133,8 +142,8 @@ export function resolveCompanionSummary(params: {
   }
 
   return {
-    greeting,
-    statusLine: 'Mau transfer cepat, top-up e-wallet, atau cek pengeluaran bulan ini?',
+    ...shared,
+    headline: 'Mau transfer, top-up, atau cek pengeluaran? Bilang aja.',
     mood: 'happy',
     pose: 'waving',
     prop: 'coin',

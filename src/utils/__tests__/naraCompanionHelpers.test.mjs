@@ -123,6 +123,7 @@ describe('naraCompanionHelpers', () => {
     assert.equal(celebrate.greeting, 'Selamat pagi, Nara!');
     assert.equal(celebrate.mood, 'excited');
     assert.equal(celebrate.pose, 'celebrating');
+    assert.equal(celebrate.headline, '1 misi selesai. Klaim XP-mu sekarang.');
 
     const normal = resolveCompanionSummary({
       displayName: 'Nara',
@@ -135,8 +136,26 @@ describe('naraCompanionHelpers', () => {
       },
     });
     assert.equal(normal.prop, 'chart'); // level 3
-    assert.match(normal.statusLine, /Lv\.3/);
-    assert.match(normal.statusLine, /180 XP ke level berikutnya/);
+    assert.equal(normal.headline, '180 XP lagi, kamu naik ke Lv.4.');
+    assert.equal(normal.streakDays, 6);
+    assert.equal(normal.activeQuestCount, 1);
+    assert.ok(!normal.headline.includes('·'));
+
+    const levelReady = resolveCompanionSummary({
+      displayName: 'Nara',
+      wallet: {
+        profile: { ...BASE_PROFILE, xp: 500 },
+        quests: [],
+        badges: [],
+        vouchers: [],
+      },
+    });
+    assert.equal(levelReady.headline, 'Kamu siap naik ke Lv.4!');
+    assert.equal(levelReady.activeQuestCount, 0);
+
+    const empty = resolveCompanionSummary({ displayName: 'Nara' });
+    assert.equal(empty.streakDays, null);
+    assert.equal(empty.headline, 'Mau transfer, top-up, atau cek pengeluaran? Bilang aja.');
   });
 
   it('returns contextual follow-up chips for supported assistant intents', () => {

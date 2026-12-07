@@ -172,4 +172,20 @@ describe('buildShareCardContent', () => {
       ['Makanan & Minuman', 'Disembunyikan', 'Disembunyikan']
     );
   });
+
+  it('builds the summary card as 4 unranked stats', () => {
+    const hidden = buildShareCardContent('share', SAMPLE, true);
+    assert.equal(hidden.hero, 'Penjaga Dompet');
+    assert.equal(hidden.kicker, 'Lv.4');
+    assert.equal(hidden.list, undefined);
+    assert.deepEqual(hidden.stats, [
+      { value: '42', label: 'transaksi' },
+      { value: '5/12', label: 'badge terbuka' },
+      { value: '18.00 - 21.00 WIB', label: 'jam andalan' },
+      { value: 'Makanan & Minuman', label: 'kategori #1, 38,5%' },
+    ]);
+
+    const shown = buildShareCardContent('share', SAMPLE, false);
+    assert.equal(shown.stats[3].label, 'kategori #1, Rp1.250.000');
+  });
 });

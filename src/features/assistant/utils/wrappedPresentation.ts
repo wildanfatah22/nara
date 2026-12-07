@@ -98,6 +98,11 @@ export type ShareCardSlideKey =
   | 'rpg'
   | 'share';
 
+export interface ShareCardStat {
+  value: string;
+  label: string;
+}
+
 export interface ShareCardListItem {
   rank: number;
   label: string;
@@ -120,6 +125,8 @@ export interface ShareCardContent {
   lines: string[];
   /** Optional ranked list (top slide). */
   list?: ShareCardListItem[];
+  /** Optional unranked stat grid (summary card). */
+  stats?: ShareCardStat[];
 }
 
 const HIDDEN_PARTNER = 'Partner rahasia';
@@ -232,35 +239,23 @@ export function buildShareCardContent(
     case 'share':
     default:
       return {
-        kicker: 'Ringkasan',
-        title: data.rpgSummary.financialClassTitle,
-        hero: `Lv.${data.rpgSummary.level}`,
-        heroKind: 'number',
+        kicker: `Lv.${data.rpgSummary.level}`,
+        title: 'wondr Wrapped',
+        hero: data.rpgSummary.financialClassTitle,
+        heroKind: 'text',
         lines: [],
-        list: [
+        stats: [
+          { value: formatThousandsID(data.totalTransactionsCount), label: 'transaksi' },
           {
-            rank: 1,
-            label: `${formatThousandsID(data.totalTransactionsCount)} transaksi`,
-            detail: `${formatThousandsID(data.activeDaysCount)} hari aktif`,
+            value: `${data.rpgSummary.unlockedBadgesCount}/${data.rpgSummary.totalBadgesCount}`,
+            label: 'badge terbuka',
           },
+          { value: data.peakHourPattern.windowLabel, label: 'jam andalan' },
           {
-            rank: 2,
-            label: data.topCategory.name,
-            detail: hideSensitive
-              ? `Kategori #1 · ${formatPercentage(data.topCategory.sharePct)}`
-              : `Kategori #1 · ${formatIDR(data.topCategory.totalAmount)}`,
-          },
-          {
-            rank: 3,
-            label: data.peakHourPattern.windowLabel,
-            detail: 'Jam andalan',
-          },
-          {
-            rank: 4,
-            label: `${data.rpgSummary.unlockedBadgesCount}/${data.rpgSummary.totalBadgesCount} badge`,
-            detail: hideSensitive
-              ? 'Badge terbuka'
-              : `Hemat voucher ${formatIDR(data.rpgSummary.totalVoucherSaved)}`,
+            value: data.topCategory.name,
+            label: hideSensitive
+              ? `kategori #1, ${formatPercentage(data.topCategory.sharePct)}`
+              : `kategori #1, ${formatIDR(data.topCategory.totalAmount)}`,
           },
         ],
       };
@@ -270,7 +265,16 @@ export function buildShareCardContent(
 /** Every visible string on a card, for privacy assertions and accessibility labels. */
 export function flattenShareCardText(content: ShareCardContent): string {
   const listText = (content.list ?? []).map((item) => `${item.label} ${item.detail}`);
-  return [content.kicker, content.title, content.hero, content.heroCaption ?? '', ...content.lines, ...listText]
+  const statText = (content.stats ?? []).map((stat) => `${stat.value} ${stat.label}`);
+  return [
+    content.kicker,
+    content.title,
+    content.hero,
+    content.heroCaption ?? '',
+    ...content.lines,
+    ...listText,
+    ...statText,
+  ]
     .filter(Boolean)
     .join(' · ');
 }
