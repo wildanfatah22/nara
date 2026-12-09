@@ -24,7 +24,20 @@
       "favicon": "./assets/favicon.png"
     },
     "plugins": [
-      "expo-secure-store"
+      "expo-secure-store",
+      "expo-audio",
+      "expo-sharing",
+      [
+        "expo-media-library",
+        {
+          "photosPermission": "Izinkan wondr mengakses galeri untuk menyimpan kartu Wrapped.",
+          "savePhotosPermission": "Izinkan wondr menyimpan kartu Wrapped ke galeri.",
+          "isAccessMediaLocationEnabled": false,
+          "granularPermissions": [
+            "photo"
+          ]
+        }
+      ]
     ]
   }
 }

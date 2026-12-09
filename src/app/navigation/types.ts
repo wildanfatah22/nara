@@ -1,10 +1,78 @@
+import type {
+  RecapType,
+  TransferInquiryData,
+  TransferMethodCode,
+  TransferReceiptData,
+} from '@/services/api/types';
+
+export interface TransferDraft {
+  inquiry: TransferInquiryData;
+  sourceAccountId: string;
+  sourceProductName: string;
+  sourceAccountNumber: string;
+  sourceBalance: number;
+  amount: number;
+  transferMethod: TransferMethodCode;
+  transferMethodLabel: string;
+  adminFee: number;
+  purposeCode: string;
+  purposeLabel: string;
+  note: string;
+  extremeWarningText?: string;
+  assistantContext?: {
+    intentId: string;
+    kind: 'TRANSFER' | 'EWALLET' | 'BILL' | 'QRIS';
+    optionId?: string;
+    providerName?: string;
+    qrisPayload?: {
+      merchantName: string;
+      categoryCode: string;
+      categoryName: string;
+      voucherId?: string | null;
+      originalAmount: number;
+      discountAmount: number;
+    };
+  };
+}
+
 export type RootStackParamList = {
   Splash: undefined;
   PreLogin: undefined;
   AuthLogin: undefined;
   Dashboard: undefined;
-  // Routes prepared for Phase 3 & Phase 4
+  Portfolio: undefined;
+  AllAccounts: { initialTab?: 'SAVINGS' | 'CREDIT_CARD' } | undefined;
+  PensionDetail: undefined;
+  SahabatWondr: { initialPrompt?: string; autoStartVoice?: boolean } | undefined;
+  SahabatProfile: undefined;
+  PrivacyVault: undefined;
+  RewardsWallet: undefined;
+  WondrWrapped: undefined;
+  QrisScanner: undefined;
+  QrisPayment:
+    | {
+        merchantName?: string;
+        merchantPan?: string;
+        merchantLocation?: string;
+        categoryCode?: string;
+        categoryName?: string;
+      }
+    | undefined;
   InsightDetail: { insightId: string };
+  RekapDetail: undefined;
+  CategoryTransactions: {
+    categoryCode: string;
+    categoryName: string;
+    type: RecapType;
+    period: string;
+  };
+  RecapSettings: undefined;
+  TransactionHistory: undefined;
+  TransactionFilter: undefined;
   TransferHub: undefined;
   NewRecipient: undefined;
+  TransferDetail: { inquiry: TransferInquiryData };
+  TransferConfirm: { draft: TransferDraft };
+  PinVerification: { draft: TransferDraft; idempotencyKey: string };
+  TransferSuccess: { receipt: TransferReceiptData; bankCode: string };
 };

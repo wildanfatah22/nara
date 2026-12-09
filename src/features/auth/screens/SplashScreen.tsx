@@ -9,22 +9,30 @@ import Animated, {
 } from 'react-native-reanimated';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { RootStackParamList } from '@/app/navigation/types';
-import { WondrLogo } from '@/components';
+import { NaraMascot, WondrLogo } from '@/components';
 import { useUiStore } from '@/store/uiStore';
 import { colors, spacing, typography } from '@/theme';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Splash'>;
 
-const SPLASH_DURATION_MS = 1600;
+// Long enough for NARA's wave to register before moving on to PreLogin.
+const SPLASH_DURATION_MS = 2400;
+// Hero mascot, Duolingo-style splash (product decision): big NARA in the center, logo at the bottom.
+// Intentional exception to the mascot guide's "NARA smaller than the logo" rule for this screen only.
+const NARA_SPLASH_SIZE = 220;
 
 export function SplashScreen({ navigation }: Props) {
   const setHasSeenSplash = useUiStore((s) => s.setHasSeenSplash);
   const accentOpacity = useSharedValue(0);
   const accentScale = useSharedValue(0.85);
+  const naraOpacity = useSharedValue(0);
+  const naraScale = useSharedValue(0.85);
 
   useEffect(() => {
     accentOpacity.value = withDelay(250, withTiming(1, { duration: 450 }));
     accentScale.value = withDelay(250, withTiming(1, { duration: 450 }));
+    naraOpacity.value = withDelay(150, withTiming(1, { duration: 450 }));
+    naraScale.value = withDelay(150, withTiming(1, { duration: 450 }));
 
     const timer = setTimeout(() => {
       setHasSeenSplash();
@@ -32,11 +40,16 @@ export function SplashScreen({ navigation }: Props) {
     }, SPLASH_DURATION_MS);
 
     return () => clearTimeout(timer);
-  }, [accentOpacity, accentScale, navigation, setHasSeenSplash]);
+  }, [accentOpacity, accentScale, naraOpacity, naraScale, navigation, setHasSeenSplash]);
 
   const accentStyle = useAnimatedStyle(() => ({
     opacity: accentOpacity.value,
     transform: [{ scale: accentScale.value }],
+  }));
+
+  const naraStyle = useAnimatedStyle(() => ({
+    opacity: naraOpacity.value,
+    transform: [{ scale: naraScale.value }],
   }));
 
   return (
@@ -48,16 +61,28 @@ export function SplashScreen({ navigation }: Props) {
 
       <SafeAreaView style={styles.safeArea}>
         <View style={styles.center}>
-          <WondrLogo variant="white" size="lg" />
+          <Animated.View style={naraStyle}>
+            <NaraMascot
+              variant="full"
+              mood="happy"
+              pose="waving"
+              size={NARA_SPLASH_SIZE}
+              animated
+              accessibilityLabel="NARA melambai menyapa"
+            />
+          </Animated.View>
         </View>
 
-        <Animated.View style={[styles.footer, accentStyle]}>
-          <Text style={styles.legalText}>
-            PT Bank Negara Indonesia (Persero) Tbk berizin dan diawasi oleh Otoritas Jasa
-            Keuangan (OJK) &amp; Bank Indonesia (BI) serta merupakan peserta penjaminan Lembaga
-            Penjamin Simpanan (LPS).
-          </Text>
-        </Animated.View>
+        <View style={styles.footer}>
+          <WondrLogo variant="white" size="md" />
+          <Animated.View style={accentStyle}>
+            <Text style={styles.legalText}>
+              PT Bank Negara Indonesia (Persero) Tbk berizin dan diawasi oleh Otoritas Jasa
+              Keuangan (OJK) &amp; Bank Indonesia (BI) serta merupakan peserta penjaminan Lembaga
+              Penjamin Simpanan (LPS).
+            </Text>
+          </Animated.View>
+        </View>
       </SafeAreaView>
     </View>
   );
@@ -80,6 +105,8 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   footer: {
+    alignItems: 'center',
+    gap: spacing.lg,
     paddingBottom: spacing.xl,
   },
   legalText: {

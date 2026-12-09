@@ -4,7 +4,29 @@ import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { AuthLoginModal } from '@/features/auth/screens/AuthLoginModal';
 import { PreLoginScreen } from '@/features/auth/screens/PreLoginScreen';
 import { SplashScreen } from '@/features/auth/screens/SplashScreen';
+import { PrivacyVaultScreen } from '@/features/assistant/screens/PrivacyVaultScreen';
+import { RewardsWalletScreen } from '@/features/assistant/screens/RewardsWalletScreen';
+import { SahabatProfileScreen } from '@/features/assistant/screens/SahabatProfileScreen';
+import { SahabatWondrScreen } from '@/features/assistant/screens/SahabatWondrScreen';
+import { WondrWrappedScreen } from '@/features/assistant/screens/WondrWrappedScreen';
 import { DashboardScreen } from '@/features/dashboard/screens/DashboardScreen';
+import { AllAccountsScreen } from '@/features/portfolio/screens/AllAccountsScreen';
+import { PensionDetailScreen } from '@/features/portfolio/screens/PensionDetailScreen';
+import { PortfolioScreen } from '@/features/portfolio/screens/PortfolioScreen';
+import { QrisPaymentScreen } from '@/features/qris/screens/QrisPaymentScreen';
+import { QrisScannerScreen } from '@/features/qris/screens/QrisScannerScreen';
+import { TransactionFilterScreen } from '@/features/history/screens/TransactionFilterScreen';
+import { TransactionHistoryScreen } from '@/features/history/screens/TransactionHistoryScreen';
+import { CategoryTransactionsScreen } from '@/features/insight/screens/CategoryTransactionsScreen';
+import { InsightDetailScreen } from '@/features/insight/screens/InsightDetailScreen';
+import { RecapSettingsScreen } from '@/features/insight/screens/RecapSettingsScreen';
+import { RekapDetailScreen } from '@/features/insight/screens/RekapDetailScreen';
+import { NewRecipientScreen } from '@/features/transfer/screens/NewRecipientScreen';
+import { PinVerificationScreen } from '@/features/transfer/screens/PinVerificationScreen';
+import { TransferConfirmScreen } from '@/features/transfer/screens/TransferConfirmScreen';
+import { TransferDetailScreen } from '@/features/transfer/screens/TransferDetailScreen';
+import { TransferHubScreen } from '@/features/transfer/screens/TransferHubScreen';
+import { TransferSuccessScreen } from '@/features/transfer/screens/TransferSuccessScreen';
 import { useAuthStore } from '@/store/authStore';
 import { useUiStore } from '@/store/uiStore';
 import type { RootStackParamList } from './types';
@@ -32,7 +54,48 @@ export function RootNavigator() {
             />
           </>
         ) : (
-          <Stack.Screen name="Dashboard" component={DashboardScreen} />
+          <>
+            <Stack.Screen name="Dashboard" component={DashboardScreen} />
+            <Stack.Screen name="Portfolio" component={PortfolioScreen} />
+            <Stack.Screen name="AllAccounts" component={AllAccountsScreen} />
+            <Stack.Screen name="PensionDetail" component={PensionDetailScreen} />
+            <Stack.Screen name="SahabatWondr" component={SahabatWondrScreen} />
+            <Stack.Screen name="SahabatProfile" component={SahabatProfileScreen} />
+            <Stack.Screen name="PrivacyVault" component={PrivacyVaultScreen} />
+            <Stack.Screen name="RewardsWallet" component={RewardsWalletScreen} />
+            <Stack.Screen name="WondrWrapped" component={WondrWrappedScreen} />
+            <Stack.Screen name="QrisScanner" component={QrisScannerScreen} />
+            <Stack.Screen name="QrisPayment" component={QrisPaymentScreen} />
+            <Stack.Screen name="InsightDetail" component={InsightDetailScreen} />
+            <Stack.Screen name="RekapDetail" component={RekapDetailScreen} />
+            <Stack.Screen
+              name="CategoryTransactions"
+              component={CategoryTransactionsScreen}
+            />
+            <Stack.Screen name="RecapSettings" component={RecapSettingsScreen} />
+            <Stack.Screen
+              name="TransactionHistory"
+              component={TransactionHistoryScreen}
+            />
+            <Stack.Screen
+              name="TransactionFilter"
+              component={TransactionFilterScreen}
+            />
+            <Stack.Screen name="TransferHub" component={TransferHubScreen} />
+            <Stack.Screen name="NewRecipient" component={NewRecipientScreen} />
+            <Stack.Screen name="TransferDetail" component={TransferDetailScreen} />
+            <Stack.Screen name="TransferConfirm" component={TransferConfirmScreen} />
+            <Stack.Screen
+              name="PinVerification"
+              component={PinVerificationScreen}
+              options={{ presentation: 'modal' }}
+            />
+            <Stack.Screen
+              name="TransferSuccess"
+              component={TransferSuccessScreen}
+              options={{ gestureEnabled: false }}
+            />
+          </>
         )}
       </Stack.Navigator>
     </NavigationContainer>

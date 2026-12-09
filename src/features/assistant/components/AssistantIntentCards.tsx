@@ -1,0 +1,157 @@
+import React from 'react';
+import type {
+  AccountItem,
+  AssistantPayload,
+  AssistantRecipientCandidate,
+  AssistantTopupBillOption,
+  CategoryTransactionItem,
+  QuestItem,
+  SpendingAnomalyItem,
+} from '@/services/api/types';
+import {
+  MutationQueryCard,
+  QuestProgressCardList,
+  RecurringIntentCard,
+  SpendingAnomalyCardList,
+  SplitBillIntentCard,
+} from './cards/AnalyticsIntentCards';
+import {
+  DisambiguationCarousel,
+  InsufficientBalanceCard,
+  NotFoundRecipientCard,
+  TopupBillCard,
+  TopupBillMultiCard,
+  TransferDraftCard,
+} from './cards/PaymentIntentCards';
+
+export interface AssistantIntentCardsProps {
+  payload: AssistantPayload;
+  intentId: string;
+  isActionBusy?: boolean;
+  onConfirmTransfer: (
+    transferPayload: Extract<AssistantPayload, { kind: 'TRANSFER_INTENT' }>,
+    intentId: string
+  ) => void;
+  onConfirmTopupBill: (
+    billPayload: Extract<AssistantPayload, { kind: 'TOPUP_BILL_INTENT' }>,
+    intentId: string
+  ) => void;
+  onSelectCandidate: (candidate: AssistantRecipientCandidate, amount: number | null) => void;
+  onOpenNewRecipient: () => void;
+  onSwitchSourceAccount: (account: AccountItem, pendingAmount?: number, targetLabel?: string) => void;
+  onSelectTopupOption: (option: AssistantTopupBillOption, requestedAmount: number | null) => void;
+  onPressMutationTx: (tx: CategoryTransactionItem) => void;
+  onCreateSplitBill: (
+    splitPayload: Extract<AssistantPayload, { kind: 'SPLIT_BILL_INTENT' }>,
+    intentId: string
+  ) => void;
+  onSaveRecurring: (
+    recurringPayload: Extract<AssistantPayload, { kind: 'RECURRING_INTENT' }>,
+    intentId: string
+  ) => void;
+  onPressAnomalyCategory: (anomaly: SpendingAnomalyItem) => void;
+  onAcceptQuest: (questId: string) => void;
+  onClaimQuest: (questId: string) => void;
+  onOpenRewardsWallet: () => void;
+  liveQuests?: QuestItem[];
+}
+
+export function AssistantIntentCards({
+  payload,
+  intentId,
+  isActionBusy = false,
+  onConfirmTransfer,
+  onConfirmTopupBill,
+  onSelectCandidate,
+  onOpenNewRecipient,
+  onSwitchSourceAccount,
+  onSelectTopupOption,
+  onPressMutationTx,
+  onCreateSplitBill,
+  onSaveRecurring,
+  onPressAnomalyCategory,
+  onAcceptQuest,
+  onClaimQuest,
+  onOpenRewardsWallet,
+  liveQuests,
+}: AssistantIntentCardsProps) {
+  if (!payload) return null;
+
+  switch (payload.kind) {
+    case 'TRANSFER_INTENT':
+      return (
+        <TransferDraftCard
+          payload={payload}
+          intentId={intentId}
+          onConfirmTransfer={onConfirmTransfer}
+        />
+      );
+    case 'DISAMBIGUATION':
+      return <DisambiguationCarousel payload={payload} onSelectCandidate={onSelectCandidate} />;
+    case 'NOT_FOUND':
+      return <NotFoundRecipientCard payload={payload} onOpenNewRecipient={onOpenNewRecipient} />;
+    case 'INSUFFICIENT_BALANCE':
+      return (
+        <InsufficientBalanceCard
+          payload={payload}
+          onSwitchSourceAccount={onSwitchSourceAccount}
+        />
+      );
+    case 'TOPUP_BILL_INTENT':
+      return (
+        <TopupBillCard
+          payload={payload}
+          intentId={intentId}
+          onConfirmTopupBill={onConfirmTopupBill}
+        />
+      );
+    case 'TOPUP_BILL_MULTI':
+      return (
+        <TopupBillMultiCard payload={payload} onSelectTopupOption={onSelectTopupOption} />
+      );
+    case 'MUTATION_QUERY':
+      return <MutationQueryCard payload={payload} onPressMutationTx={onPressMutationTx} />;
+    case 'SPLIT_BILL_INTENT':
+      return (
+        <SplitBillIntentCard
+          payload={payload}
+          intentId={intentId}
+          isActionBusy={isActionBusy}
+          onCreateSplitBill={onCreateSplitBill}
+        />
+      );
+    case 'RECURRING_INTENT':
+      return (
+        <RecurringIntentCard
+          payload={payload}
+          intentId={intentId}
+          isActionBusy={isActionBusy}
+          onSaveRecurring={onSaveRecurring}
+        />
+      );
+    case 'SPENDING_ANOMALY':
+      return (
+        <SpendingAnomalyCardList
+          payload={payload}
+          liveQuests={liveQuests}
+          isActionBusy={isActionBusy}
+          onPressAnomalyCategory={onPressAnomalyCategory}
+          onAcceptQuest={onAcceptQuest}
+          onClaimQuest={onClaimQuest}
+        />
+      );
+    case 'QUEST_PROGRESS':
+      return (
+        <QuestProgressCardList
+          payload={payload}
+          liveQuests={liveQuests}
+          isActionBusy={isActionBusy}
+          onAcceptQuest={onAcceptQuest}
+          onClaimQuest={onClaimQuest}
+          onOpenRewardsWallet={onOpenRewardsWallet}
+        />
+      );
+    default:
+      return null;
+  }
+}

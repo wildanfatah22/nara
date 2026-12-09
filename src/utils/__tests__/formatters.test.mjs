@@ -14,8 +14,8 @@ import {
 describe('formatters', () => {
   it('formats positive and negative IDR amounts without decimals', () => {
     assert.equal(formatIDR(500000), 'Rp500.000');
-    assert.equal(formatIDR(8298000), 'Rp8.298.000');
-    assert.equal(formatIDR(-4593277), '-Rp4.593.277');
+    assert.equal(formatIDR(6500000), 'Rp6.500.000');
+    assert.equal(formatIDR(-1500000), '-Rp1.500.000');
     assert.equal(formatIDR(0), 'Rp0');
   });
 
@@ -25,19 +25,19 @@ describe('formatters', () => {
   });
 
   it('formats signed growth amounts', () => {
-    assert.equal(formatSignedIDR(1982), '+Rp1.982');
+    assert.equal(formatSignedIDR(12500), '+Rp12.500');
     assert.equal(formatSignedIDR(-500), '-Rp500');
     assert.equal(formatSignedIDR(0), 'Rp0');
   });
 
   it('formats masked balance and account numbers', () => {
     assert.equal(formatIDRMasked(), 'Rp********');
-    assert.equal(maskAccountNumber('2108565954'), '******954');
+    assert.equal(maskAccountNumber('1000000001'), '******001');
   });
 
   it('formats percentage with Indonesian comma decimal', () => {
-    assert.equal(formatPercentage(85.6), '85,6%');
-    assert.equal(formatPercentage(0.39, 2), '0,39%');
+    assert.equal(formatPercentage(75.5), '75,5%');
+    assert.equal(formatPercentage(0.5, 2), '0,50%');
   });
 
   it('formats ISO timestamp into WIB string', () => {
@@ -48,7 +48,7 @@ describe('formatters', () => {
   });
 
   it('extracts 2-letter uppercase initials', () => {
-    assert.equal(getInitials('Wildan Fatahillah Akbar'), 'WF');
-    assert.equal(getInitials('Wildan'), 'WI');
+    assert.equal(getInitials('Nara Pratama'), 'NP');
+    assert.equal(getInitials('Nara'), 'NA');
   });
 });

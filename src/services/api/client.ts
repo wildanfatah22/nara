@@ -1,6 +1,18 @@
 import axios, { AxiosError, type InternalAxiosRequestConfig } from 'axios';
-import { ENV } from '@/config/env';
-import { ApiClientError, type ApiErrorCode, type ApiResponse } from './types';
+import { ENV, resolveRuntimeApiBaseUrl } from '@/config/env';
+import { stripContentTypeForFormData } from '@/features/assistant/utils/voiceErrorMapper';
+import { createRequestId } from '@/utils/apiBaseUrl';
+import { secureStorage } from '@/utils/secureStorage';
+import {
+  REFRESHABLE_CODES,
+  SESSION_TERMINATING_CODES,
+  parseApiErrorBody,
+} from './errorCodes';
+import { ApiClientError, type ApiResponse, type RefreshTokenData } from './types';
+
+declare const __DEV__: boolean | undefined;
+
+const REQUEST_TIMEOUT_MS = 15000;
 
 type TokenProvider = {
   getAccessToken: () => Promise<string | null>;
@@ -9,15 +21,46 @@ type TokenProvider = {
   onUnauthorized: () => Promise<void>;
 };
 
+type RetriableRequestConfig = InternalAxiosRequestConfig & { _retry?: boolean };
+
 let tokenProvider: TokenProvider | null = null;
 
 export function registerApiTokenProvider(provider: TokenProvider): void {
   tokenProvider = provider;
 }
 
+/**
+ * Routes the backend treats as public. A Bearer header is never attached here: nara-services
+ * validates any Bearer it receives, so a stale token would make login/refresh fail with 401.
+ */
+const PUBLIC_PATHS = ['/auth/login', '/auth/biometric', '/auth/refresh', '/promos'] as const;
+
+/** Auth routes that must never trigger the refresh-and-retry flow. */
+const AUTH_NO_RETRY_PATHS = [
+  '/auth/login',
+  '/auth/biometric',
+  '/auth/refresh',
+  '/auth/logout',
+] as const;
+
+function pathOf(url: string | undefined): string {
+  return (url ?? '').split('?')[0] ?? '';
+}
+
+function isPublicPath(url: string | undefined): boolean {
+  const path = pathOf(url);
+  // `/auth/biometric/enroll` needs the token, so match `/auth/biometric` exactly.
+  return PUBLIC_PATHS.some((publicPath) => path === publicPath || path.endsWith(publicPath));
+}
+
+function isAuthNoRetryPath(url: string | undefined): boolean {
+  const path = pathOf(url);
+  return AUTH_NO_RETRY_PATHS.some((authPath) => path.startsWith(authPath));
+}
+
 export const httpClient = axios.create({
   baseURL: ENV.API_BASE_URL,
-  timeout: 15000,
+  timeout: REQUEST_TIMEOUT_MS,
   headers: {
     'Content-Type': 'application/json',
     'X-App-Version': ENV.APP_VERSION,
@@ -25,7 +68,28 @@ export const httpClient = axios.create({
 });
 
 httpClient.interceptors.request.use(async (config: InternalAxiosRequestConfig) => {
-  if (tokenProvider) {
+  // Re-evaluate the runtime Metro host if the initial boot fell back to localhost.
+  if (!config.baseURL || config.baseURL.includes('localhost')) {
+    const resolved = resolveRuntimeApiBaseUrl();
+    if (!resolved.includes('localhost')) {
+      config.baseURL = resolved;
+      httpClient.defaults.baseURL = resolved;
+    }
+  }
+
+  stripContentTypeForFormData(
+    config.data,
+    config.headers as { delete?: (name: string) => unknown; [key: string]: unknown }
+  );
+
+  if (!config.headers['X-Device-Id']) {
+    config.headers['X-Device-Id'] = await secureStorage.getOrCreateDeviceId();
+  }
+  if (!config.headers['X-Request-Id']) {
+    config.headers['X-Request-Id'] = createRequestId();
+  }
+
+  if (tokenProvider && !isPublicPath(config.url)) {
     const token = await tokenProvider.getAccessToken();
     if (token) {
       config.headers.Authorization = `Bearer ${token}`;
@@ -36,64 +100,108 @@ httpClient.interceptors.request.use(async (config: InternalAxiosRequestConfig) =
 
 function normalizeAxiosError(err: AxiosError<ApiResponse<unknown>>): ApiClientError {
   if (!err.response) {
+    if (typeof __DEV__ !== 'undefined' && __DEV__) {
+      console.warn(
+        '[NARA Network Error]',
+        err.config?.baseURL ?? ENV.API_BASE_URL,
+        err.config?.url ?? '',
+        err.message
+      );
+    }
+    if (err.code === AxiosError.ECONNABORTED || err.code === AxiosError.ETIMEDOUT) {
+      return new ApiClientError(
+        'Server butuh waktu terlalu lama untuk merespons. Coba lagi, ya.',
+        0,
+        'TIMEOUT'
+      );
+    }
     return new ApiClientError(
       'Koneksi terputus. Periksa jaringan internet kamu.',
       0,
       'NETWORK_ERROR'
     );
   }
-  const status = err.response.status;
-  const body = err.response.data;
-  const code: ApiErrorCode = body?.error?.code ?? 'UNKNOWN_ERROR';
-  const message = body?.message || 'Terjadi kesalahan pada sistem. Coba lagi nanti.';
-  return new ApiClientError(message, status, code, body?.error?.details);
+
+  const { code, message, details } = parseApiErrorBody(err.response.data);
+  return new ApiClientError(message, err.response.status, code, details);
 }
 
 let refreshPromise: Promise<string | null> | null = null;
+let unauthorizedPromise: Promise<void> | null = null;
+
+async function handleUnauthorizedOnce(): Promise<void> {
+  if (!tokenProvider) return;
+  if (!unauthorizedPromise) {
+    unauthorizedPromise = Promise.resolve(tokenProvider.onUnauthorized()).finally(() => {
+      unauthorizedPromise = null;
+    });
+  }
+  await unauthorizedPromise;
+}
+
+/**
+ * Exchanges the refresh token once, shared by every request that failed at the same time.
+ * The backend rotates sessions and treats a reused refresh token as replay (revoking all
+ * sessions), so two parallel refreshes must never happen.
+ */
+function refreshAccessTokenOnce(): Promise<string | null> {
+  if (!refreshPromise) {
+    refreshPromise = (async () => {
+      const refreshToken = await tokenProvider?.getRefreshToken();
+      if (!refreshToken) return null;
+
+      const deviceId = await secureStorage.getOrCreateDeviceId();
+      const res = await axios.post<ApiResponse<RefreshTokenData>>(
+        `${resolveRuntimeApiBaseUrl()}/auth/refresh`,
+        { refreshToken },
+        {
+          timeout: REQUEST_TIMEOUT_MS,
+          headers: { 'X-App-Version': ENV.APP_VERSION, 'X-Device-Id': deviceId },
+        }
+      );
+      const tokens = res.data.data;
+      if (!tokens) return null;
+      await tokenProvider?.onTokensRefreshed(tokens.accessToken, tokens.refreshToken);
+      return tokens.accessToken;
+    })().finally(() => {
+      refreshPromise = null;
+    });
+  }
+  return refreshPromise;
+}
 
 httpClient.interceptors.response.use(
   (response) => response,
   async (error: AxiosError<ApiResponse<unknown>>) => {
-    const originalRequest = error.config as
-      | (InternalAxiosRequestConfig & { _retry?: boolean })
-      | undefined;
+    const apiError = normalizeAxiosError(error);
+    const originalRequest = error.config as RetriableRequestConfig | undefined;
 
-    const apiCode = error.response?.data?.error?.code;
-    const isTokenExpired =
-      error.response?.status === 401 &&
-      (apiCode === 'TOKEN_EXPIRED' || apiCode === 'UNAUTHORIZED') &&
-      originalRequest &&
-      !originalRequest._retry &&
-      !originalRequest.url?.includes('/auth/refresh');
+    if (!tokenProvider || !originalRequest || isAuthNoRetryPath(originalRequest.url)) {
+      return Promise.reject(apiError);
+    }
 
-    if (isTokenExpired && tokenProvider) {
+    if (SESSION_TERMINATING_CODES.has(apiError.code)) {
+      await handleUnauthorizedOnce();
+      return Promise.reject(apiError);
+    }
+
+    const shouldRefresh =
+      apiError.status === 401 && REFRESHABLE_CODES.has(apiError.code) && !originalRequest._retry;
+
+    if (shouldRefresh) {
       originalRequest._retry = true;
       try {
-        if (!refreshPromise) {
-          refreshPromise = (async () => {
-            const rt = await tokenProvider?.getRefreshToken();
-            if (!rt) return null;
-            const res = await axios.post<
-              ApiResponse<{ accessToken: string; refreshToken: string }>
-            >(`${ENV.API_BASE_URL}/auth/refresh`, { refreshToken: rt });
-            const { accessToken, refreshToken } = res.data.data;
-            await tokenProvider?.onTokensRefreshed(accessToken, refreshToken);
-            return accessToken;
-          })().finally(() => {
-            refreshPromise = null;
-          });
-        }
-
-        const newToken = await refreshPromise;
+        const newToken = await refreshAccessTokenOnce();
         if (newToken) {
           originalRequest.headers.Authorization = `Bearer ${newToken}`;
           return httpClient(originalRequest);
         }
       } catch {
-        await tokenProvider.onUnauthorized();
+        // Refresh failed (expired, replayed or network): fall through to local logout.
       }
+      await handleUnauthorizedOnce();
     }
 
-    return Promise.reject(normalizeAxiosError(error));
+    return Promise.reject(apiError);
   }
 );

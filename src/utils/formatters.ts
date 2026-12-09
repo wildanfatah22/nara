@@ -61,7 +61,7 @@ export function formatIDRMasked(): string {
 }
 
 /**
- * Formats percentage using Indonesian comma decimal separator, e.g. 85.6 -> "85,6%".
+ * Formats percentage using Indonesian comma decimal separator, e.g. 75.5 -> "75,5%".
  */
 export function formatPercentage(value: number, decimals = 1): string {
   const safe = Number.isFinite(value) ? value : 0;
@@ -69,7 +69,7 @@ export function formatPercentage(value: number, decimals = 1): string {
 }
 
 /**
- * Masks an account number keeping only the last 3 digits, e.g. "2108565954" -> "******954".
+ * Masks an account number keeping only the last 3 digits, e.g. "1000000001" -> "******001".
  */
 export function maskAccountNumber(accountNumber: string): string {
   const cleaned = accountNumber.trim();
@@ -96,6 +96,18 @@ export function formatWIBTimestamp(input: Date | string): string {
   const ss = String(wib.getUTCSeconds()).padStart(2, '0');
 
   return `${day} ${month} ${year} · ${hh}:${mm}:${ss} WIB`;
+}
+
+/**
+ * Formats an ISO timestamp as a WIB clock time, e.g. "2026-12-07T14:05:00+07:00" -> "14.05 WIB".
+ */
+export function formatWIBClock(input: Date | string): string {
+  const date = typeof input === 'string' ? new Date(input) : input;
+  if (Number.isNaN(date.getTime())) return '';
+  const wib = new Date(date.getTime() + 7 * 60 * 60 * 1000);
+  const hh = String(wib.getUTCHours()).padStart(2, '0');
+  const mm = String(wib.getUTCMinutes()).padStart(2, '0');
+  return `${hh}.${mm} WIB`;
 }
 
 /**

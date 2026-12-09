@@ -1,12 +1,12 @@
 import React from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { QrCode } from 'lucide-react-native';
+import { Pressable, StyleSheet, Text } from 'react-native';
 import { colors, radius } from '@/theme';
 
 interface FloatingQRISButtonProps {
   onPress: () => void;
 }
 
+/** Black pill "QRIS" shortcut floating at the bottom of the dashboard. */
 export function FloatingQRISButton({ onPress }: FloatingQRISButtonProps) {
   return (
     <Pressable
@@ -15,18 +15,15 @@ export function FloatingQRISButton({ onPress }: FloatingQRISButtonProps) {
       accessibilityRole="button"
       accessibilityLabel="QRIS"
     >
-      <View style={styles.inner}>
-        <QrCode size={18} color={colors.bgPrimary} />
-        <Text style={styles.label}>QRIS</Text>
-      </View>
+      <Text style={styles.label}>QRIS</Text>
     </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
   button: {
-    width: 66,
-    height: 66,
+    width: 76,
+    height: 46,
     borderRadius: radius.pill,
     backgroundColor: colors.surfaceDark,
     alignItems: 'center',
@@ -41,15 +38,10 @@ const styles = StyleSheet.create({
     transform: [{ scale: 0.96 }],
     opacity: 0.92,
   },
-  inner: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 2,
-  },
   label: {
     color: colors.bgPrimary,
-    fontSize: 11,
-    fontWeight: '800',
-    letterSpacing: 0.6,
+    fontSize: 16,
+    fontWeight: '900',
+    letterSpacing: 0.4,
   },
 });

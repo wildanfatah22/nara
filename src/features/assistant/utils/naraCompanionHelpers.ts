@@ -1,0 +1,233 @@
+import type { NaraMood, NaraPose, NaraProp } from '@/components';
+import type { AssistantIntentType, RewardsWalletData } from '@/services/api/types';
+import type { AssistantSuggestions } from './quickPrompts';
+
+const WIB_OFFSET_MS = 7 * 60 * 60 * 1000;
+
+export type NaraDockNudgeAction = 'REWARDS' | 'VOICE' | 'CHAT';
+
+export interface NaraDockNudge {
+  text: string;
+  action: NaraDockNudgeAction;
+  hasAttentionDot: boolean;
+}
+
+export interface NaraCompanionSummary {
+  greeting: string;
+  /** One sentence in NARA's own voice (no meta strings). */
+  headline: string;
+  /** Streak shown as a sticker; null when there is no profile yet. */
+  streakDays: number | null;
+  activeQuestCount: number;
+  mood: NaraMood;
+  pose: NaraPose;
+  prop: NaraProp;
+}
+
+export interface NaraFollowUpChip {
+  id: string;
+  label: string;
+  prompt?: string;
+  target?: 'REWARDS' | 'WRAPPED';
+}
+
+export function getWibHour(now: Date = new Date()): number {
+  const wib = new Date(now.getTime() + WIB_OFFSET_MS);
+  return wib.getUTCHours();
+}
+
+export function getWibGreeting(now: Date = new Date()): string {
+  const hour = getWibHour(now);
+  if (hour >= 4 && hour < 11) return 'Selamat pagi';
+  if (hour >= 11 && hour < 15) return 'Selamat siang';
+  if (hour >= 15 && hour < 18) return 'Selamat sore';
+  return 'Selamat malam';
+}
+
+export function resolveRpgPropByLevel(level?: number): NaraProp {
+  const safeLevel = level ?? 1;
+  if (safeLevel >= 5) return 'shield';
+  if (safeLevel >= 3) return 'chart';
+  return 'coin';
+}
+
+/**
+ * Resolves the proactive speech bubble above the floating NARA dock.
+ * Priority: ready-to-claim quests -> new offered quests -> active quest reminder -> WIB voice tip.
+ */
+export function resolveDashboardNudge(params: {
+  wallet?: RewardsWalletData;
+  now?: Date;
+}): NaraDockNudge {
+  const { wallet, now = new Date() } = params;
+  const quests = wallet?.quests ?? [];
+
+  const completedQuests = quests.filter((q) => q.status === 'COMPLETED');
+  if (completedQuests.length > 0) {
+    return {
+      text: `🎉 ${completedQuests.length} Misi siap diklaim (+150 XP)!`,
+      action: 'REWARDS',
+      hasAttentionDot: true,
+    };
+  }
+
+  const offeredQuests = quests.filter((q) => q.status === 'OFFERED');
+  if (offeredQuests.length > 0) {
+    return {
+      text: `Ada ${offeredQuests.length} misi baru menantimu! Yuk cek`,
+      action: 'REWARDS',
+      hasAttentionDot: true,
+    };
+  }
+
+  const activeQuests = quests.filter((q) => q.status === 'ACTIVE');
+  if (activeQuests.length > 0) {
+    return {
+      text: `Lagi jalanin ${activeQuests.length} misi sehat nih. Semangat!`,
+      action: 'REWARDS',
+      hasAttentionDot: false,
+    };
+  }
+
+  const greeting = getWibGreeting(now);
+  return {
+    text: `${greeting}! Tahan aku buat perintah suara`,
+    action: 'VOICE',
+    hasAttentionDot: false,
+  };
+}
+
+/**
+ * Resolves the Home Companion Card summary on the Transaksi tab deterministically.
+ */
+export function resolveCompanionSummary(params: {
+  wallet?: RewardsWalletData;
+  displayName?: string;
+  now?: Date;
+}): NaraCompanionSummary {
+  const { wallet, displayName, now = new Date() } = params;
+  const greetingBase = getWibGreeting(now);
+  const greeting = displayName ? `${greetingBase}, ${displayName}!` : `${greetingBase}!`;
+
+  const profile = wallet?.profile;
+  const quests = wallet?.quests ?? [];
+  const completedCount = quests.filter((q) => q.status === 'COMPLETED').length;
+  const activeCount = quests.filter((q) => q.status === 'ACTIVE').length;
+
+  const streakDays = profile ? profile.streakDays : null;
+  const shared = { greeting, streakDays, activeQuestCount: activeCount };
+
+  if (completedCount > 0) {
+    return {
+      ...shared,
+      headline: `${completedCount} misi selesai. Klaim XP-mu sekarang.`,
+      mood: 'excited',
+      pose: 'celebrating',
+      prop: 'coin',
+    };
+  }
+
+  if (profile) {
+    const xpLeft = Math.max(0, profile.nextLevelXp - profile.xp);
+    const nextLevel = profile.level + 1;
+    return {
+      ...shared,
+      headline:
+        xpLeft > 0
+          ? `${xpLeft} XP lagi, kamu naik ke Lv.${nextLevel}.`
+          : `Kamu siap naik ke Lv.${nextLevel}!`,
+      mood: 'encouraging',
+      pose: 'waving',
+      prop: resolveRpgPropByLevel(profile.level),
+    };
+  }
+
+  return {
+    ...shared,
+    headline: 'Mau transfer, top-up, atau cek pengeluaran? Bilang aja.',
+    mood: 'happy',
+    pose: 'waving',
+    prop: 'coin',
+  };
+}
+
+/**
+ * Contextual follow-up chips shown beneath the latest assistant reply to keep conversation flowing.
+ */
+export function getFollowUpChipsForIntent(
+  intentType?: AssistantIntentType,
+  suggestions?: AssistantSuggestions
+): readonly NaraFollowUpChip[] {
+  switch (intentType) {
+    case 'MUTATION_QUERY':
+      return [
+        {
+          id: 'fu_anom',
+          label: 'Cek kebocoran bulan ini',
+          prompt: 'Kenapa pengeluaran bulan ini bengkak?',
+        },
+        {
+          id: 'fu_wrapped',
+          label: 'Buka wondr Wrapped',
+          target: 'WRAPPED',
+        },
+      ];
+
+    case 'SPENDING_ANOMALY':
+      return [
+        {
+          id: 'fu_rewards',
+          label: 'Lihat semua Misi Hemat',
+          target: 'REWARDS',
+        },
+        {
+          id: 'fu_food',
+          label: 'Total jajan makan bulan ini',
+          prompt: 'Bulan ini habis berapa buat makan?',
+        },
+      ];
+
+    case 'QUEST_PROGRESS':
+      return [
+        {
+          id: 'fu_wallet',
+          label: 'Buka Quest & Reward',
+          target: 'REWARDS',
+        },
+        {
+          id: 'fu_anom_q',
+          label: 'Cek pengeluaran bengkak',
+          prompt: 'Kenapa pengeluaran bulan ini bengkak?',
+        },
+      ];
+
+    case 'OUT_OF_SCOPE':
+    case 'GENERAL_HELP':
+    case 'CLARIFICATION': {
+      // Name the user's own recipient / e-wallet; skip the chip when they have none.
+      const chips: NaraFollowUpChip[] = [];
+      const transferPrompt = suggestions?.transferPrompts[0];
+      if (transferPrompt) {
+        chips.push({ id: 'fu_trf', label: transferPrompt, prompt: transferPrompt });
+      }
+      if (suggestions?.topupPrompt) {
+        chips.push({ id: 'fu_topup', label: suggestions.topupPrompt, prompt: suggestions.topupPrompt });
+      }
+      chips.push({ id: 'fu_quest', label: 'Cek progres quest', prompt: 'Cek progres quest aku' });
+      return chips;
+    }
+
+    case 'TRANSFER_INTENT':
+    case 'TOPUP_BILL_INTENT':
+      return [
+        {
+          id: 'fu_quest_after',
+          label: 'Cek progres quest',
+          prompt: 'Cek progres quest aku',
+        },
+      ];
+
+    default:
+      return [];
+  }
+}

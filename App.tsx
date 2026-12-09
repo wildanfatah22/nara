@@ -5,7 +5,7 @@ import { QueryClientProvider } from '@tanstack/react-query';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { RootNavigator } from '@/app/navigation/RootNavigator';
-import { ComingSoonModal, PrivacyOverlay, TopToast } from '@/components';
+import { AppErrorBoundary, ComingSoonModal, PrivacyOverlay, TopToast } from '@/components';
 import { ENV } from '@/config/env';
 import { useAuthStore } from '@/store/authStore';
 import { useUiStore } from '@/store/uiStore';
@@ -17,6 +17,14 @@ export default function App() {
 
   useEffect(() => {
     const subscription = AppState.addEventListener('change', (nextState: AppStateStatus) => {
+      // While the OS biometric prompt is up, ignore every non-active transition. iOS reports
+      // `inactive`, but Android reports `background` (it has no `inactive`); showing the privacy
+      // cover then steals focus and makes Android cancel the prompt.
+      const { isBiometricPromptActive } = useUiStore.getState();
+      if (isBiometricPromptActive && nextState !== 'active') {
+        return;
+      }
+
       const isInactiveOrBg = nextState === 'background' || nextState === 'inactive';
       setIsAppBackgrounded(isInactiveOrBg);
 
@@ -39,7 +47,9 @@ export default function App() {
       <SafeAreaProvider>
         <QueryClientProvider client={queryClient}>
           <StatusBar style="auto" />
-          <RootNavigator />
+          <AppErrorBoundary>
+            <RootNavigator />
+          </AppErrorBoundary>
           <ComingSoonModal />
           <TopToast />
           <PrivacyOverlay visible={isAppBackgrounded} />

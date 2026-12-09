@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import * as LocalAuthentication from 'expo-local-authentication';
 import { ENV } from '@/config/env';
 import { apiService } from '@/services';
@@ -7,8 +7,34 @@ import { useAuthStore } from '@/store/authStore';
 import { useUiStore } from '@/store/uiStore';
 import { secureStorage } from '@/utils/secureStorage';
 import { PIN_LENGTH, validatePin } from '@/utils/validators';
+import { markBiometricDeclined } from '../utils/biometricSession';
 
-const DEVICE_ID = 'wondr-rn-device-001';
+const BIOMETRIC_COOLDOWN_MS = 2500;
+/**
+ * How long the "OS prompt active" flag outlives the prompt. On Android the prompt can report
+ * `background` / focus changes slightly after `authenticateAsync` resolves; clearing the flag
+ * immediately let the privacy cover pop up and cancel / re-trigger the prompt.
+ */
+const BIOMETRIC_FLAG_RELEASE_MS = 1500;
+
+let activeBiometricPromise: Promise<void> | null = null;
+let lastBiometricSuccessAt = 0;
+let flagReleaseTimer: ReturnType<typeof setTimeout> | null = null;
+
+function cancelBiometricFlagRelease() {
+  if (flagReleaseTimer) {
+    clearTimeout(flagReleaseTimer);
+    flagReleaseTimer = null;
+  }
+}
+
+function scheduleBiometricFlagRelease() {
+  cancelBiometricFlagRelease();
+  flagReleaseTimer = setTimeout(() => {
+    flagReleaseTimer = null;
+    useUiStore.getState().setIsBiometricPromptActive(false);
+  }, BIOMETRIC_FLAG_RELEASE_MS);
+}
 
 export function useAuthActions(onSuccess?: () => void) {
   const setSession = useAuthStore((s) => s.setSession);
@@ -18,6 +44,22 @@ export function useAuthActions(onSuccess?: () => void) {
   const [isLoading, setIsLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [biometricAvailable, setBiometricAvailable] = useState(false);
+  const [isPrompting, setIsPrompting] = useState(false);
+  const mountedRef = useRef(true);
+  const promptOpenRef = useRef(false);
+
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+      // Do not leave a stale OS dialog behind when the login screen goes away
+      // (e.g. it would otherwise appear over the Dashboard after PIN login).
+      if (promptOpenRef.current) {
+        promptOpenRef.current = false;
+        void LocalAuthentication.cancelAuthenticate().catch(() => undefined);
+      }
+    };
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -41,12 +83,31 @@ export function useAuthActions(onSuccess?: () => void) {
       setIsLoading(true);
       setErrorMsg(null);
       try {
+        const deviceId = await secureStorage.getOrCreateDeviceId();
+        const email =
+          (await secureStorage.getLastIdentifier()) ?? ENV.DEFAULT_LOGIN_IDENTIFIER;
         const session = await apiService.login({
-          identifier: 'wildan@example.com',
+          email,
           pin: enteredPin,
-          deviceId: DEVICE_ID,
+          deviceId,
         });
+        await secureStorage.setLastIdentifier(email);
         await setSession(session);
+        if (!ENV.USE_MOCK_API && biometricAvailable) {
+          try {
+            let bioToken = await secureStorage.getBiometricToken();
+            if (!bioToken) {
+              bioToken = `bio-bound-${deviceId}-${Date.now()}`;
+              await secureStorage.setBiometricToken(bioToken);
+            }
+            await apiService.enrollBiometric({
+              deviceId,
+              biometricToken: bioToken,
+            });
+          } catch {
+            // Non-blocking: PIN login succeeds even if biometric enrollment is deferred
+          }
+        }
         setPin('');
         onSuccess?.();
       } catch (err) {
@@ -60,7 +121,7 @@ export function useAuthActions(onSuccess?: () => void) {
         setIsLoading(false);
       }
     },
-    [onSuccess, setSession]
+    [biometricAvailable, onSuccess, setSession]
   );
 
   const handleDigit = useCallback(
@@ -86,59 +147,110 @@ export function useAuthActions(onSuccess?: () => void) {
   }, [isLoading]);
 
   const triggerBiometric = useCallback(async () => {
-    if (isLoading) return;
-    setErrorMsg(null);
+    if (activeBiometricPromise) {
+      return activeBiometricPromise;
+    }
+    if (
+      isLoading ||
+      useAuthStore.getState().isAuthenticated ||
+      Date.now() - lastBiometricSuccessAt < BIOMETRIC_COOLDOWN_MS
+    ) {
+      return;
+    }
 
-    try {
-      if (!biometricAvailable && !ENV.USE_MOCK_API) {
-        setErrorMsg('Biometrik tidak tersedia di perangkat ini. Gunakan PIN.');
-        return;
-      }
+    const run = async () => {
+      setErrorMsg(null);
+      const setBiometricActive = useUiStore.getState().setIsBiometricPromptActive;
 
-      if (biometricAvailable) {
-        const result = await LocalAuthentication.authenticateAsync({
-          promptMessage: 'Login ke wondr by BNI',
-          cancelLabel: 'Gunakan PIN',
-          disableDeviceFallback: true,
-        });
-        if (!result.success) {
+      try {
+        if (!biometricAvailable && !ENV.USE_MOCK_API) {
+          setErrorMsg('Biometrik tidak tersedia di perangkat ini. Gunakan PIN.');
           return;
         }
-      }
 
-      setIsLoading(true);
-      // Retrieve or provision device-bound biometric token in hardware-backed SecureStore
-      let bioToken = await secureStorage.getBiometricToken();
-      if (!bioToken) {
-        bioToken = `bio-bound-${DEVICE_ID}-${Date.now()}`;
-        await secureStorage.setBiometricToken(bioToken);
-      }
+        const deviceId = await secureStorage.getOrCreateDeviceId();
+        let bioToken = await secureStorage.getBiometricToken();
+        if (!bioToken && !ENV.USE_MOCK_API) {
+          setErrorMsg('Masuk dengan PIN 1× dulu untuk mengaktifkan biometrik perangkat.');
+          return;
+        }
 
-      const session = await apiService.biometricLogin({
-        deviceId: DEVICE_ID,
-        biometricToken: bioToken,
-      });
-      await setSession(session);
-      onSuccess?.();
-    } catch (err) {
-      const msg =
-        err instanceof ApiClientError
-          ? err.message
-          : 'Autentikasi biometrik gagal. Silakan masukkan PIN.';
-      showToast(msg, 'error');
-    } finally {
-      setIsLoading(false);
-    }
+        if (biometricAvailable) {
+          // Re-check after the awaits above: the screen may be gone or the user already logged in.
+          if (!mountedRef.current || useAuthStore.getState().isAuthenticated) {
+            return;
+          }
+
+          cancelBiometricFlagRelease();
+          setBiometricActive(true);
+          promptOpenRef.current = true;
+          setIsPrompting(true);
+          let result: LocalAuthentication.LocalAuthenticationResult;
+          try {
+            result = await LocalAuthentication.authenticateAsync({
+              promptMessage: 'Login ke wondr by BNI',
+              cancelLabel: 'Gunakan PIN',
+              disableDeviceFallback: true,
+            });
+          } finally {
+            promptOpenRef.current = false;
+            if (mountedRef.current) setIsPrompting(false);
+            scheduleBiometricFlagRelease();
+          }
+
+          if (!result.success) {
+            // Cancelled / system-cancelled / failed: from now on only the button may re-open it.
+            markBiometricDeclined();
+            return;
+          }
+          if (!mountedRef.current || useAuthStore.getState().isAuthenticated) {
+            return;
+          }
+          lastBiometricSuccessAt = Date.now();
+        }
+
+        setIsLoading(true);
+        // Provision mock biometric token when running in local mock mode
+        if (!bioToken) {
+          bioToken = `bio-bound-${deviceId}-${Date.now()}`;
+          await secureStorage.setBiometricToken(bioToken);
+        }
+
+        const session = await apiService.biometricLogin({
+          deviceId,
+          biometricToken: bioToken,
+        });
+        await setSession(session);
+        onSuccess?.();
+      } catch (err) {
+        lastBiometricSuccessAt = 0;
+        const msg =
+          err instanceof ApiClientError
+            ? err.message
+            : 'Autentikasi biometrik gagal. Silakan masukkan PIN.';
+        showToast(msg, 'error');
+      } finally {
+        scheduleBiometricFlagRelease();
+        if (mountedRef.current) setIsLoading(false);
+        activeBiometricPromise = null;
+      }
+    };
+
+    activeBiometricPromise = run();
+    return activeBiometricPromise;
   }, [biometricAvailable, isLoading, onSuccess, setSession, showToast]);
+
+  const clearPin = useCallback(() => setPin(''), []);
 
   return {
     pin,
     isLoading,
     errorMsg,
     biometricAvailable,
+    isPrompting,
     handleDigit,
     handleBackspace,
     triggerBiometric,
-    clearPin: () => setPin(''),
+    clearPin,
   };
 }

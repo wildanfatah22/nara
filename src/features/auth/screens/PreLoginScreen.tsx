@@ -10,27 +10,40 @@ import {
   type NativeSyntheticEvent,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { useQuery } from '@tanstack/react-query';
+import { useQueryClient } from '@tanstack/react-query';
 import {
-  CreditCard,
   Fingerprint,
   Headphones,
-  QrCode,
+  RotateCcw,
+  ScanQrCode,
   Smartphone,
-  Wallet,
+  WalletMinimal,
 } from 'lucide-react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { RootStackParamList } from '@/app/navigation/types';
-import { PrimaryButton, WondrLogo } from '@/components';
+import { NaraMascot, PrimaryButton, WondrLogo } from '@/components';
 import { ENV } from '@/config/env';
-import { apiService } from '@/services';
 import type { PromoItem } from '@/services/api/types';
+import { resetMockDemoData } from '@/services';
+import { usePromos } from '@/features/transaksi/hooks/useTransaksiData';
 import { useUiStore } from '@/store/uiStore';
 import { colors, radius, spacing, typography } from '@/theme';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'PreLogin'>;
 
 const { width: SCREEN_WIDTH } = Dimensions.get('window');
+const BANNER_HEIGHT = 232;
+// Oversized circle whose bottom arc gives the banner its shallow curved edge.
+const BANNER_ARC_SIZE = SCREEN_WIDTH * 4.5;
+const ICON_COLOR = colors.textPrimary;
+
+const tapCashTextStyle = {
+  color: colors.bgPrimary,
+  fontSize: 13,
+  fontWeight: '800',
+  fontStyle: 'italic',
+  letterSpacing: -0.4,
+} as const;
 
 interface QuickActionConfig {
   key: string;
@@ -43,38 +56,52 @@ const QUICK_ACTIONS: readonly QuickActionConfig[] = [
   {
     key: 'E-Wallet',
     label: 'E-Wallet',
-    bgColor: colors.tileMint,
-    icon: <Wallet size={24} color={colors.textPrimary} />,
+    bgColor: colors.brandTeal,
+    icon: <WalletMinimal size={28} color={ICON_COLOR} strokeWidth={2.2} />,
   },
   {
     key: 'QRIS',
     label: 'QRIS',
-    bgColor: '#FDE69A',
-    icon: <QrCode size={24} color={colors.textPrimary} />,
+    bgColor: colors.brandYellow,
+    icon: <ScanQrCode size={28} color={ICON_COLOR} strokeWidth={2.2} />,
   },
   {
     key: 'TapCash',
     label: 'TapCash',
-    bgColor: colors.tileOrange,
-    icon: <CreditCard size={24} color={colors.textPrimary} />,
+    bgColor: colors.brandOrangeBright,
+    icon: <Text style={tapCashTextStyle}>TapCash</Text>,
   },
   {
     key: 'Mobile Tunai',
     label: 'Mobile Tunai',
-    bgColor: colors.tileBlue,
-    icon: <Smartphone size={24} color={colors.textPrimary} />,
+    bgColor: colors.brandTeal,
+    icon: <Smartphone size={28} color={ICON_COLOR} strokeWidth={2.2} />,
   },
 ] as const;
 
 export function PreLoginScreen({ navigation }: Props) {
   const openComingSoon = useUiStore((s) => s.openComingSoon);
+  const showToast = useUiStore((s) => s.showToast);
+  const setSelectedVoucherId = useUiStore((s) => s.setSelectedVoucherId);
+  const queryClient = useQueryClient();
+  const [isResettingDemo, setIsResettingDemo] = useState(false);
   const [activeSlide, setActiveSlide] = useState(0);
   const listRef = useRef<FlatList<PromoItem>>(null);
 
-  const { data: promos = [] } = useQuery({
-    queryKey: ['promos', 'prelogin'],
-    queryFn: () => apiService.getPromos('prelogin'),
-  });
+  const handleResetDemo = async () => {
+    if (!ENV.USE_MOCK_API || isResettingDemo) return;
+    setIsResettingDemo(true);
+    try {
+      await resetMockDemoData();
+      setSelectedVoucherId(null);
+      await queryClient.resetQueries();
+      showToast('Data demo berhasil direset ke kondisi awal.', 'success');
+    } finally {
+      setIsResettingDemo(false);
+    }
+  };
+
+  const { data: promos = [] } = usePromos('prelogin');
 
   const handleMomentumScrollEnd = useCallback(
     (event: NativeSyntheticEvent<NativeScrollEvent>) => {
@@ -85,28 +112,30 @@ export function PreLoginScreen({ navigation }: Props) {
   );
 
   const renderPromoSlide = ({ item }: { item: PromoItem }) => (
-    <View style={[styles.promoSlide, { backgroundColor: item.bgColor || colors.tileLime }]}>
+    <View style={styles.promoSlide}>
+      <View
+        style={[styles.promoArc, { backgroundColor: item.bgColor || colors.brandPeach }]}
+      />
+      <View style={styles.promoVisualCircle}>
+        <NaraMascot variant="full" mood="happy" pose="waving" size={132} backdrop="ivory" />
+      </View>
       <View style={styles.promoLeft}>
         <View style={styles.periodPill}>
           <Text style={styles.periodText}>{item.periodLabel}</Text>
         </View>
-        <Text style={styles.promoTitle} numberOfLines={2}>
+        <Text style={styles.promoTitle} numberOfLines={3}>
           {item.title}
         </Text>
         <Text style={styles.promoSubtitle}>{item.subtitle}</Text>
-      </View>
-      <View style={styles.promoVisualCard}>
-        <Text style={styles.promoTag}>{item.tag}</Text>
-        <Text style={styles.promoVisualText}>wondr</Text>
       </View>
     </View>
   );
 
   return (
     <View style={styles.root}>
-      {/* Bottom decorative corner shapes matching wondr.mp4 */}
+      {/* Bottom decorative corner shapes (lime bottom-left, pink bottom-right) */}
       <View style={styles.bottomCornerLime} />
-      <View style={styles.bottomCornerTeal} />
+      <View style={styles.bottomCornerPink} />
 
       <SafeAreaView style={styles.safeArea} edges={['bottom']}>
         {/* Top Promo Carousel */}
@@ -136,7 +165,7 @@ export function PreLoginScreen({ navigation }: Props) {
             style={({ pressed }) => [styles.csButton, pressed && styles.pressedOpacity]}
             accessibilityLabel="Layanan Pelanggan"
           >
-            <Headphones size={20} color={colors.textPrimary} />
+            <Headphones size={22} color={colors.textPrimary} />
           </Pressable>
         </View>
 
@@ -167,11 +196,25 @@ export function PreLoginScreen({ navigation }: Props) {
           <PrimaryButton
             label="Login"
             onPress={() => navigation.navigate('AuthLogin')}
-            leftIcon={<Fingerprint size={20} color={colors.textPrimary} />}
+            leftIcon={<Fingerprint size={22} color={colors.textPrimary} />}
             style={styles.loginBtn}
           />
 
-          <Text style={styles.versionText}>{ENV.APP_VERSION}</Text>
+          <View style={styles.footerMetaRow}>
+            <Text style={styles.versionText}>{ENV.APP_VERSION}</Text>
+            {ENV.USE_MOCK_API ? (
+              <Pressable
+                onPress={handleResetDemo}
+                disabled={isResettingDemo}
+                style={({ pressed }) => [styles.resetDemoBtn, pressed && styles.pressedOpacity]}
+              >
+                <RotateCcw size={12} color={colors.textSecondary} />
+                <Text style={styles.resetDemoText}>
+                  {isResettingDemo ? 'Mereset...' : 'Reset Demo'}
+                </Text>
+              </Pressable>
+            ) : null}
+          </View>
         </View>
       </SafeAreaView>
     </View>
@@ -193,80 +236,78 @@ const styles = StyleSheet.create({
   },
   promoSlide: {
     width: SCREEN_WIDTH,
-    paddingTop: 56,
-    paddingBottom: spacing.xxl,
-    paddingHorizontal: spacing.xl,
-    borderBottomLeftRadius: 32,
-    borderBottomRightRadius: 32,
-    flexDirection: 'row',
+    height: BANNER_HEIGHT,
+    overflow: 'hidden',
+    paddingTop: 72,
+    paddingHorizontal: spacing.lg,
+  },
+  promoArc: {
+    position: 'absolute',
+    bottom: 0,
+    left: (SCREEN_WIDTH - BANNER_ARC_SIZE) / 2,
+    width: BANNER_ARC_SIZE,
+    height: BANNER_ARC_SIZE,
+    borderRadius: BANNER_ARC_SIZE / 2,
+  },
+  promoVisualCircle: {
+    position: 'absolute',
+    top: -10,
+    right: -28,
+    width: 206,
+    height: 206,
+    borderRadius: 103,
+    backgroundColor: colors.brandOrangeBright,
     alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: spacing.md,
+    justifyContent: 'center',
+    overflow: 'hidden',
   },
   promoLeft: {
-    flex: 1,
-    gap: spacing.xs + 2,
+    width: SCREEN_WIDTH * 0.5,
+    gap: spacing.sm,
   },
   periodPill: {
     alignSelf: 'flex-start',
-    backgroundColor: colors.bgPrimary,
+    backgroundColor: colors.brandOrangeSoft,
     paddingHorizontal: spacing.md,
-    paddingVertical: spacing.xs,
+    paddingVertical: spacing.xs + 2,
     borderRadius: radius.pill,
   },
   periodText: {
-    ...typography.captionMedium,
+    ...typography.body,
     color: colors.textPrimary,
+    fontWeight: '500',
   },
   promoTitle: {
     ...typography.h2,
     color: colors.textPrimary,
+    fontWeight: '800',
   },
   promoSubtitle: {
     ...typography.caption,
-    color: colors.textSecondary,
-  },
-  promoVisualCard: {
-    width: 112,
-    height: 82,
-    borderRadius: radius.md,
-    backgroundColor: '#006875',
-    padding: spacing.sm,
-    justifyContent: 'space-between',
-  },
-  promoTag: {
-    ...typography.micro,
-    color: colors.brandLime,
-    fontWeight: '700',
-  },
-  promoVisualText: {
-    ...typography.h3,
-    color: colors.bgPrimary,
-    fontWeight: '800',
+    color: colors.textPrimary,
   },
   dotsRow: {
     flexDirection: 'row',
     justifyContent: 'center',
-    gap: 6,
-    marginTop: spacing.md,
+    gap: 7,
+    marginTop: spacing.lg,
   },
   dot: {
-    width: 6,
-    height: 6,
-    borderRadius: 3,
-    backgroundColor: colors.borderLight,
+    width: 7,
+    height: 7,
+    borderRadius: 3.5,
+    backgroundColor: colors.dotInactive,
   },
   dotActive: {
-    width: 14,
     backgroundColor: colors.textPrimary,
   },
   csButton: {
     position: 'absolute',
-    right: spacing.xl,
-    bottom: -36,
-    width: 44,
-    height: 44,
-    borderRadius: 22,
+    right: spacing.lg,
+    bottom: -52,
+    width: 46,
+    height: 46,
+    borderRadius: 23,
     backgroundColor: colors.surfaceMuted,
     alignItems: 'center',
     justifyContent: 'center',
@@ -274,11 +315,13 @@ const styles = StyleSheet.create({
   centerLogoWrap: {
     alignItems: 'center',
     justifyContent: 'center',
+    gap: spacing.xl,
+    paddingHorizontal: spacing.xl,
   },
   bottomSection: {
-    paddingHorizontal: spacing.xl,
+    paddingHorizontal: spacing.lg,
     paddingBottom: spacing.md,
-    gap: spacing.xl,
+    gap: spacing.xxl,
   },
   quickRow: {
     flexDirection: 'row',
@@ -288,48 +331,68 @@ const styles = StyleSheet.create({
   quickItem: {
     flex: 1,
     alignItems: 'center',
-    gap: spacing.xs + 2,
+    gap: spacing.sm,
   },
   quickTile: {
-    width: 60,
-    height: 60,
-    borderRadius: radius.md,
+    width: 56,
+    height: 56,
+    borderRadius: 16,
     alignItems: 'center',
     justifyContent: 'center',
   },
   quickLabel: {
-    ...typography.captionMedium,
+    ...typography.body,
     color: colors.textPrimary,
   },
   loginBtn: {
     width: '100%',
+    height: 52,
   },
   versionText: {
-    ...typography.caption,
+    ...typography.body,
     color: colors.textMuted,
     textAlign: 'center',
+  },
+  footerMetaRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: spacing.md,
+  },
+  resetDemoBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    paddingHorizontal: spacing.sm,
+    paddingVertical: 4,
+    borderRadius: radius.pill,
+    borderWidth: 1,
+    borderColor: colors.borderLight,
+    backgroundColor: colors.bgPrimary,
+  },
+  resetDemoText: {
+    ...typography.captionMedium,
+    color: colors.textSecondary,
   },
   pressedOpacity: {
     opacity: 0.78,
   },
   bottomCornerLime: {
     position: 'absolute',
-    bottom: -45,
-    left: -30,
-    width: 130,
-    height: 110,
-    borderRadius: 65,
+    bottom: -250,
+    left: -220,
+    width: 320,
+    height: 320,
+    borderRadius: 160,
     backgroundColor: colors.brandLime,
-    opacity: 0.7,
   },
-  bottomCornerTeal: {
+  bottomCornerPink: {
     position: 'absolute',
-    bottom: -55,
-    right: -35,
-    width: 150,
-    height: 120,
-    borderRadius: 75,
-    backgroundColor: colors.brandTeal,
-    opacity: 0.55,
+    bottom: -200,
+    right: -190,
+    width: 260,
+    height: 260,
+    borderRadius: 130,
+    backgroundColor: colors.brandPink,
   },
 });

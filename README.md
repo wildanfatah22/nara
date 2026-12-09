@@ -1,0 +1,115 @@
+# NARA (*Sahabat Wondr*) — Mobile App (React Native / Expo)
+
+Aplikasi mobile **NARA (*Sahabat Wondr*)** berbasis **React Native + TypeScript (Expo SDK 58)** untuk Action Learning Project (ALP — Checkpoint 4).
+
+> **Dokumentasi Proyek Terpusat:** Seluruh dokumen produk, arsitektur, kontrak API, ERD Oracle, dan panduan maskot berada di [../docs/README.md](../docs/README.md).
+
+---
+
+## 1. Fitur Utama (`v1.6.2`)
+
+- **Auth & Keamanan Perangkat:** Login PIN 6-digit & Biometrik (`expo-local-authentication`), penyimpanan token terenkripsi (`expo-secure-store`), anti-screenshot (`FLAG_SECURE` via `expo-screen-capture`), `PrivacyOverlay` saat background, auto-logout idle `5 menit`, dan tutup saldo default `Rp********`.
+- **Fondasi Perbankan (`wondr`):** Beranda 3 Tab (`Insight | Transaksi | Growth`), daftar rekening & portofolio aset, grafik donat *Rekap Keuanganmu* + drill-down kategori, *Bukti Transaksi* + filter multi-dimensi, dan alur Transfer End-to-End dengan `CustomNumpad` + `Idempotency-Key`.
+- **Pilar 1 — NARA Assistance (`Chat & Voice + HITL`):** Transfer & Top-Up E-Wallet (`GoPay`, `OVO`, `LinkAja!`) via chat dan perintah suara (`expo-audio`, Two-Step Voice), lengkap dengan **4 pengaman** (`DISAMBIGUATION`, `NOT_FOUND`, `INSUFFICIENT_BALANCE`, peringatan nominal `> 5×`) serta wajib Konfirmasi + PIN.
+- **Pilar 2 — Pengawas Keuangan & `wondr Wrapped`:** Tanya mutasi deterministik (`Rp0` jika kosong), deteksi anomali pengeluaran `>= 20%`, dan **6-slide `wondr Wrapped`** dengan **Mode Aman Bagikan** (nominal & partner tersembunyi default).
+- **Pilar 3 — RPG Profile, 3 Badge Showcase, Dual-Track Quest & UU PDP Privacy Vault:** Profil level & *Healthy XP* (`0 XP` dari besar nominal belanja), rak pajangan 3 lencana di beranda, dompet Quest/Badge/Voucher, serta kontrol izin AI (*UU PDP No. 27/2022*).
+
+---
+
+## 2. Prasyarat & Instalasi
+
+- **Node.js** `>= 20` (terverifikasi pada Node `v26.x`) & **npm**
+- **Expo Go** di perangkat Android/iOS, atau **Android Emulator / iOS Simulator**
+
+```bash
+npm install
+```
+
+---
+
+## 3. Konfigurasi Mode Mock vs Live Backend
+
+Salin `.env.example` menjadi `.env`:
+
+```bash
+cp .env.example .env
+```
+
+### A. Mode Mock (Mandiri / Offline Demo — Default)
+```env
+EXPO_PUBLIC_USE_MOCK_API=true
+EXPO_PUBLIC_API_BASE_URL=http://localhost:8080/api/v1
+```
+- Menggunakan stateful mock adapter (`src/services/mock/*`) yang mengikuti kontrak [../nara-services/docs/API_CONTRACT.md](../nara-services/docs/API_CONTRACT.md).
+- Kredensial demo sintetis: `nara.demo@example.com` · PIN **`123456`**.
+
+### B. Mode Live Backend (Java 25 + Spring Boot `4.2.0` + Oracle 23ai)
+```env
+EXPO_PUBLIC_USE_MOCK_API=false
+# Untuk perangkat fisik Expo Go di Wi-Fi yang sama, gunakan IP LAN mesin backend (bukan localhost):
+EXPO_PUBLIC_API_BASE_URL=http://<IP-LAN-BACKEND>:8080/api/v1
+# Opsional: identifier default layar login PIN cepat
+EXPO_PUBLIC_LOGIN_IDENTIFIER=nara.demo@example.com
+```
+*(Catatan: di Android Emulator gunakan `http://10.0.2.2:8080/api/v1`; di iOS Simulator dapat menggunakan `http://localhost:8080/api/v1`.)*
+- Di mode ini, chat Sahabat Wondr menyembunyikan fitur yang belum didukung `nara-services`: split bill, scan struk, jadwal transfer rutin, dan bayar tagihan. Daftarnya diatur di `src/features/assistant/utils/assistantCapabilities.ts`, jadi aktifkan lagi di sana saat endpoint backend-nya siap.
+- Contoh perintah cepat (*quick prompt*) memakai nama penerima dan e-wallet milik user sendiri, bukan nama demo.
+
+---
+
+## 4. Perintah Pengembangan & Pengujian
+
+```bash
+# Jalankan Expo dev server (QR Code Expo Go)
+npm start
+
+# Jalankan langsung di Android / iOS
+npm run android
+npm run ios
+
+# Validasi TypeScript strict (wajib 0 error)
+npm run typecheck
+
+# Jalankan seluruh unit & integration test (39 tests across 8 suites)
+npm test
+```
+
+---
+
+## 5. Struktur Direktori
+
+```text
+src/
+├── app/navigation/     # RootNavigator & typed route params
+├── components/         # Shared UI primitives & komponen maskot NARA (components/nara/)
+├── config/             # Environment config (USE_MOCK_API, API_BASE_URL)
+├── features/           # Modul fitur: auth, dashboard, transaksi, insight, growth,
+│                       # transfer, history, portfolio, qris, assistant
+├── services/
+│   ├── api/            # Axios HTTP client, interceptors, endpoints, TypeScript types
+│   └── mock/           # Stateful mock DB, adapter, & Indonesian intent parser
+├── store/              # Zustand global stores (authStore, uiStore)
+├── theme/              # Design tokens (colors, typography, spacing)
+└── utils/              # Formatters (IDR, WIB, masking), validators, secureStorage
+```
+
+---
+
+## 6. Build & Demo (Checkpoint 4)
+
+- **Demo Cepat (Expo Go):** Jalankan `npx expo start --tunnel` bila perangkat uji berada di jaringan berbeda.
+- **Build APK Android (EAS Build):**
+  ```bash
+  npx eas login
+  npx eas build -p android --profile preview
+  ```
+
+---
+
+## 7. Referensi Dokumen
+
+- Peta Dokumentasi Proyek: [../docs/README.md](../docs/README.md)
+- Arsitektur & Spesifikasi `MVP-01..06`: [../docs/02_ARCHITECTURE_AND_MVP_SPECS.md](../docs/02_ARCHITECTURE_AND_MVP_SPECS.md)
+- Kontrak API Mobile ↔ Backend: [../nara-services/docs/API_CONTRACT.md](../nara-services/docs/API_CONTRACT.md)
+- Panduan Maskot NARA: [../docs/05_MASCOT_IMPLEMENTATION_GUIDE.md](../docs/05_MASCOT_IMPLEMENTATION_GUIDE.md)
+- Aturan Engineering Mobile: [./AGENTS.md](./AGENTS.md) & [./.agents/rules/guardrails.md](./.agents/rules/guardrails.md)

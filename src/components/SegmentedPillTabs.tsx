@@ -12,6 +12,10 @@ interface SegmentedPillTabsProps<T extends string> {
   value: T;
   onChange: (value: T) => void;
   activeVariant?: 'white' | 'lime';
+  /** Track (background) color behind the tabs. Defaults to `colors.surfaceMuted`. */
+  trackColor?: string;
+  /** Label color for inactive tabs. Defaults to `colors.textSecondary`. */
+  inactiveLabelColor?: string;
 }
 
 export function SegmentedPillTabs<T extends string>({
@@ -19,22 +23,32 @@ export function SegmentedPillTabs<T extends string>({
   value,
   onChange,
   activeVariant = 'white',
+  trackColor,
+  inactiveLabelColor,
 }: SegmentedPillTabsProps<T>) {
   return (
-    <View style={styles.container}>
+    <View style={[styles.container, trackColor ? { backgroundColor: trackColor } : null]}>
       {options.map((opt) => {
         const isActive = opt.key === value;
         return (
           <Pressable
             key={opt.key}
             onPress={() => onChange(opt.key)}
+            accessibilityRole="tab"
+            accessibilityState={{ selected: isActive }}
             style={[
               styles.tab,
               isActive &&
                 (activeVariant === 'lime' ? styles.activeLime : styles.activeWhite),
             ]}
           >
-            <Text style={[styles.label, isActive ? styles.activeLabel : styles.inactiveLabel]}>
+            <Text
+              style={[
+                styles.label,
+                isActive ? styles.activeLabel : styles.inactiveLabel,
+                !isActive && inactiveLabelColor ? { color: inactiveLabelColor } : null,
+              ]}
+            >
               {opt.label}
             </Text>
           </Pressable>
