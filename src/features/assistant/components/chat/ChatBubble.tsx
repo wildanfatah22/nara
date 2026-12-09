@@ -6,12 +6,10 @@ import type { QuestItem } from '@/services/api/types';
 import { colors, interaction, naraColors, radius, spacing, typography } from '@/theme';
 import type { ChatMessageItem } from '../../hooks/useAssistantChat';
 import type { AssistantCardActions } from '../../hooks/useAssistantCardActions';
-import {
-  getFollowUpChipsForIntent,
-  type NaraFollowUpChip,
-} from '../../utils/naraCompanionHelpers';
+import { getFollowUpChipsForIntent, type NaraFollowUpChip } from '../../utils/naraCompanionHelpers';
 import type { AssistantSuggestions } from '../../utils/quickPrompts';
 import { mapAssistantPayloadToNara } from '../../utils/naraStateMapper';
+import { describeChatMessage } from '../../utils/chatAccessibility';
 import { AssistantIntentCards } from '../AssistantIntentCards';
 
 interface ChatBubbleProps {
@@ -39,7 +37,7 @@ export const ChatBubble = memo(function ChatBubble({
   onRetry,
 }: ChatBubbleProps) {
   const isUser = item.sender === 'USER';
-  const payload = isUser ? null : item.response?.payload ?? null;
+  const payload = isUser ? null : (item.response?.payload ?? null);
   const followUpChips =
     !isUser && showFollowUps
       ? getFollowUpChipsForIntent(item.response?.intentType, suggestions)
@@ -49,7 +47,7 @@ export const ChatBubble = memo(function ChatBubble({
   return (
     <View style={[styles.row, isUser ? styles.rowUser : styles.rowBot]}>
       {!isUser ? (
-        <View style={styles.avatar}>
+        <View style={styles.avatar} importantForAccessibility="no-hide-descendants">
           <NaraMascot
             variant="head"
             mood={
@@ -64,7 +62,11 @@ export const ChatBubble = memo(function ChatBubble({
       ) : null}
 
       <View style={[styles.wrap, isUser ? styles.wrapUser : styles.wrapBot]}>
-        <View style={[styles.bubble, isUser ? styles.bubbleUser : styles.bubbleBot]}>
+        <View
+          style={[styles.bubble, isUser ? styles.bubbleUser : styles.bubbleBot]}
+          accessible
+          accessibilityLabel={describeChatMessage(item)}
+        >
           {isUser && item.isVoice ? (
             <View style={styles.voiceTag}>
               <Mic size={12} color={colors.brandLime} />
@@ -105,6 +107,7 @@ export const ChatBubble = memo(function ChatBubble({
                 key={chip.id}
                 onPress={() => onFollowUpChip(chip)}
                 style={({ pressed }) => [styles.followUpChip, pressed && interaction.pressed]}
+                accessibilityRole="button"
               >
                 <Text style={styles.followUpText}>{chip.label}</Text>
               </Pressable>

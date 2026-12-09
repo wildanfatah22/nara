@@ -1,8 +1,7 @@
-import React, { useCallback, useEffect, useEffectEvent, useRef, useState } from 'react';
+import React, { useState } from 'react';
 import {
   ActivityIndicator,
   Animated,
-  Easing,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -10,32 +9,21 @@ import {
   TextInput,
   View,
 } from 'react-native';
-import {
-  RecordingPresets,
-  requestRecordingPermissionsAsync,
-  setAudioModeAsync,
-  useAudioRecorder,
-  useAudioRecorderState,
-  type RecordingOptions,
-} from 'expo-audio';
 import { Mic, RotateCcw, Send, Square, X } from 'lucide-react-native';
 import { BottomSheetModal, NaraMascot } from '@/components';
 import { ENV } from '@/config/env';
 import { colors, radius, spacing, typography } from '@/theme';
+import { useVoiceRecorder, type VoiceRecordingResult } from '../hooks/useVoiceRecorder';
+import { ASSISTANT_MESSAGE_MAX_LENGTH } from '../utils/chatMessages';
+import {
+  MAX_VOICE_DURATION_SEC,
+  describeRecordingStatus,
+  formatTimer,
+} from '../utils/voiceRecording';
 
-// Speech-optimized AAC preset (16 kHz mono, 24 kbps): 5-8x smaller .m4a payload for fast STT upload
-const SPEECH_RECORDING_OPTIONS: RecordingOptions = {
-  ...RecordingPresets.HIGH_QUALITY,
-  sampleRate: 16000,
-  numberOfChannels: 1,
-  bitRate: 24000,
-};
+export type { VoiceRecordingResult } from '../hooks/useVoiceRecorder';
 
-/** Voice commands are short; a cap keeps uploads small and speech-to-text within the server's time limit. */
-const MAX_VOICE_DURATION_SEC = 30;
-/** Show an auto-stop countdown during the last few seconds. */
-const AUTO_STOP_WARNING_SEC = 5;
-
+/** Mock mode only: ready-made "transcripts" to pick from after recording. */
 const VOICE_TRANSCRIPT_SAMPLES = [
   'Transfer ke Siti dua ratus ribu',
   'Isi GoPay nomor biasa 100 ribu',
@@ -44,247 +32,56 @@ const VOICE_TRANSCRIPT_SAMPLES = [
   'Split bill Resto Menteng ke Siti dan Dewi sama rata',
 ] as const;
 
-type RecorderStep =
-  | 'PREPARING'
-  | 'RECORDING'
-  | 'PERMISSION_DENIED'
-  | 'ERROR'
-  | 'SIMULATE_TRANSCRIPT';
-
-export interface VoiceRecordingResult {
-  audioUri: string;
-  durationSec: number;
-  simulatedTranscript?: string;
-}
-
 interface VoiceRecorderModalProps {
   visible: boolean;
   onClose: () => void;
   onSubmitVoice: (result: VoiceRecordingResult) => void;
 }
 
-function formatTimer(seconds: number): string {
-  const safe = Math.max(0, Math.floor(seconds));
-  const mins = Math.floor(safe / 60)
-    .toString()
-    .padStart(2, '0');
-  const secs = (safe % 60).toString().padStart(2, '0');
-  return `${mins}:${secs}`;
-}
+export function VoiceRecorderModal({ visible, onClose, onSubmitVoice }: VoiceRecorderModalProps) {
+  const {
+    step,
+    errorMessage,
+    capturedDurationSec,
+    liveSeconds,
+    countdown,
+    pulseAnim,
+    startRecording,
+    cancel,
+    stopAndSend,
+    sendSimulated,
+  } = useVoiceRecorder({ visible, onClose, onSubmitVoice });
+  const [draftTranscript, setDraftTranscript] = useState('');
+  // A typed transcript belongs to one recording; drop it when the sheet closes.
+  if (!visible && draftTranscript) setDraftTranscript('');
 
-export function VoiceRecorderModal({
-  visible,
-  onClose,
-  onSubmitVoice,
-}: VoiceRecorderModalProps) {
-  const audioRecorder = useAudioRecorder(SPEECH_RECORDING_OPTIONS);
-  const recorderState = useAudioRecorderState(audioRecorder, 150);
-
-  const [step, setStep] = useState<RecorderStep>('PREPARING');
-  const [errorMessage, setErrorMessage] = useState<string>('');
-  const [capturedUri, setCapturedUri] = useState<string | null>(null);
-  const [capturedDurationSec, setCapturedDurationSec] = useState<number>(1);
-  const [draftTranscript, setDraftTranscript] = useState<string>('');
-
-  // Async recorder steps check this to bail out if the modal closed meanwhile.
-  const visibleRef = useRef(visible);
-  useEffect(() => {
-    visibleRef.current = visible;
-  }, [visible]);
-  const isStoppingRef = useRef(false);
-  const [pulseAnim] = useState(() => new Animated.Value(1));
-
-  useEffect(() => {
-    if (step !== 'RECORDING') {
-      pulseAnim.setValue(1);
-      return;
-    }
-
-    const loop = Animated.loop(
-      Animated.sequence([
-        Animated.timing(pulseAnim, {
-          toValue: 1.18,
-          duration: 620,
-          easing: Easing.inOut(Easing.ease),
-          useNativeDriver: true,
-        }),
-        Animated.timing(pulseAnim, {
-          toValue: 1,
-          duration: 620,
-          easing: Easing.inOut(Easing.ease),
-          useNativeDriver: true,
-        }),
-      ])
-    );
-    loop.start();
-    return () => {
-      loop.stop();
-    };
-  }, [pulseAnim, step]);
-
-  const safeStopRecorder = useCallback(async () => {
-    try {
-      if (audioRecorder.isRecording) {
-        await audioRecorder.stop();
-      }
-    } catch {
-      // Abaikan error saat membersihkan sesi rekaman
-    }
-    try {
-      await setAudioModeAsync({
-        allowsRecording: false,
-        playsInSilentMode: true,
-      });
-    } catch {
-      // Abaikan jika audio mode gagal di-reset
-    }
-  }, [audioRecorder]);
-
-  const startRecording = useCallback(async () => {
-    setStep('PREPARING');
-    setErrorMessage('');
-    setCapturedUri(null);
+  const handleCancel = () => void cancel();
+  const handleRecordAgain = () => {
     setDraftTranscript('');
-    isStoppingRef.current = false;
-
-    try {
-      const { granted } = await requestRecordingPermissionsAsync();
-      if (!visibleRef.current) return;
-
-      if (!granted) {
-        setStep('PERMISSION_DENIED');
-        return;
-      }
-
-      await setAudioModeAsync({
-        allowsRecording: true,
-        playsInSilentMode: true,
-      });
-      if (!visibleRef.current) return;
-
-      await audioRecorder.prepareToRecordAsync();
-      if (!visibleRef.current) return;
-
-      audioRecorder.record();
-      setStep('RECORDING');
-    } catch {
-      if (!visibleRef.current) return;
-      setErrorMessage(
-        'Mikrofon tidak dapat diaktifkan saat ini. Pastikan tidak dipakai aplikasi lain.'
-      );
-      setStep('ERROR');
-    }
-  }, [audioRecorder]);
-
-  // Opening/closing the modal starts/stops the native recorder (an external system), and
-  // startRecording resets the step UI before its first await.
-  useEffect(() => {
-    if (visible) {
-      // eslint-disable-next-line react-hooks/set-state-in-effect
-      void startRecording();
-    } else {
-      void safeStopRecorder();
-    }
-  }, [safeStopRecorder, startRecording, visible]);
-
-  const handleCancel = useCallback(async () => {
-    await safeStopRecorder();
-    onClose();
-  }, [onClose, safeStopRecorder]);
-
-  const handleStopAndNext = useCallback(async () => {
-    if (isStoppingRef.current) return;
-    isStoppingRef.current = true;
-
-    const elapsedSec = Math.max(
-      1,
-      Math.round((recorderState.durationMillis || audioRecorder.currentTime * 1000) / 1000)
-    );
-
-    try {
-      if (audioRecorder.isRecording) {
-        await audioRecorder.stop();
-      }
-      await setAudioModeAsync({
-        allowsRecording: false,
-        playsInSilentMode: true,
-      });
-    } catch {
-      // Tetap lanjutkan memakai URI bila tersedia atau fallback
-    }
-
-    const recordedUri = audioRecorder.uri ?? recorderState.url ?? null;
-    if (!recordedUri && !ENV.USE_MOCK_API) {
-      setErrorMessage('File rekaman suara tidak ditemukan di perangkat. Coba rekam ulang ya.');
-      setStep('ERROR');
-      isStoppingRef.current = false;
-      return;
-    }
-
-    const audioUri = recordedUri ?? 'file://voice-command.m4a';
-    setCapturedDurationSec(elapsedSec);
-    setCapturedUri(audioUri);
-
-    if (ENV.USE_MOCK_API) {
-      setStep('SIMULATE_TRANSCRIPT');
-      isStoppingRef.current = false;
-      return;
-    }
-
-    onClose();
-    onSubmitVoice({
-      audioUri,
-      durationSec: elapsedSec,
-    });
-    isStoppingRef.current = false;
-  }, [audioRecorder, onClose, onSubmitVoice, recorderState.durationMillis, recorderState.url]);
-
-  const handleSendSimulated = useCallback(
-    (transcriptText: string) => {
-      const cleaned = transcriptText.trim();
-      if (!cleaned) return;
-      const uri = capturedUri ?? 'file://voice-command.m4a';
-      onClose();
-      onSubmitVoice({
-        audioUri: uri,
-        durationSec: capturedDurationSec,
-        simulatedTranscript: cleaned,
-      });
-    },
-    [capturedDurationSec, capturedUri, onClose, onSubmitVoice]
-  );
-
-  const liveSeconds = Math.floor(
-    (recorderState.durationMillis || audioRecorder.currentTime * 1000) / 1000
-  );
-  const secondsLeft = Math.max(0, MAX_VOICE_DURATION_SEC - liveSeconds);
-  const isNearLimit = secondsLeft <= AUTO_STOP_WARNING_SEC;
-
-  // Stop and send automatically once the recording hits the limit.
-  const autoStopRecording = useEffectEvent(() => {
-    void handleStopAndNext();
-  });
-  useEffect(() => {
-    if (step !== 'RECORDING') return;
-    const timer = setTimeout(autoStopRecording, MAX_VOICE_DURATION_SEC * 1000);
-    return () => clearTimeout(timer);
-  }, [step]);
+    void startRecording();
+  };
+  const canSendDraft = Boolean(draftTranscript.trim());
 
   return (
     <BottomSheetModal
       visible={visible}
-      onClose={() => void handleCancel()}
+      onClose={handleCancel}
       avoidKeyboard={step === 'SIMULATE_TRANSCRIPT'}
       sheetStyle={styles.sheet}
     >
       <View style={styles.header}>
         <View style={styles.titleRow}>
           <NaraMascot variant="head" size={26} />
-          <Text style={styles.title}>
+          <Text style={styles.title} accessibilityRole="header">
             {step === 'SIMULATE_TRANSCRIPT' ? 'Konfirmasi Perintah Suara' : 'Input Suara'}
           </Text>
         </View>
-        <Pressable onPress={() => void handleCancel()} hitSlop={8}>
+        <Pressable
+          onPress={handleCancel}
+          hitSlop={8}
+          accessibilityRole="button"
+          accessibilityLabel="Tutup input suara"
+        >
           <X size={22} color={colors.textPrimary} />
         </Pressable>
       </View>
@@ -308,18 +105,8 @@ export function VoiceRecorderModal({
             Sahabat Wondr.
           </Text>
           <View style={styles.actionRow}>
-            <Pressable
-              onPress={() => void handleCancel()}
-              style={({ pressed }) => [styles.secondaryBtn, pressed && styles.pressed]}
-            >
-              <Text style={styles.secondaryBtnText}>Tutup</Text>
-            </Pressable>
-            <Pressable
-              onPress={() => void startRecording()}
-              style={({ pressed }) => [styles.primaryBtn, pressed && styles.pressed]}
-            >
-              <Text style={styles.primaryBtnText}>Coba Lagi</Text>
-            </Pressable>
+            <SecondaryButton label="Tutup" onPress={handleCancel} />
+            <PrimaryButton label="Coba Lagi" onPress={handleRecordAgain} />
           </View>
         </View>
       ) : null}
@@ -330,18 +117,8 @@ export function VoiceRecorderModal({
           <Text style={styles.stateTitle}>Gagal Merekam Suara</Text>
           <Text style={styles.subtitleCenter}>{errorMessage}</Text>
           <View style={styles.actionRow}>
-            <Pressable
-              onPress={() => void handleCancel()}
-              style={({ pressed }) => [styles.secondaryBtn, pressed && styles.pressed]}
-            >
-              <Text style={styles.secondaryBtnText}>Tutup</Text>
-            </Pressable>
-            <Pressable
-              onPress={() => void startRecording()}
-              style={({ pressed }) => [styles.primaryBtn, pressed && styles.pressed]}
-            >
-              <Text style={styles.primaryBtnText}>Ulangi</Text>
-            </Pressable>
+            <SecondaryButton label="Tutup" onPress={handleCancel} />
+            <PrimaryButton label="Ulangi" onPress={handleRecordAgain} />
           </View>
         </View>
       ) : null}
@@ -350,46 +127,35 @@ export function VoiceRecorderModal({
         <View style={styles.recordingContainer}>
           <NaraMascot variant="head" mood="curious" size={56} backdrop="ivory" animated />
           <Text style={styles.subtitleCenter}>
-            NARA lagi menyimak! Ucapkan perintahmu, misalnya &ldquo;Transfer ke Siti dua ratus ribu&rdquo;.
+            NARA lagi menyimak! Ucapkan perintahmu, misalnya &ldquo;Transfer ke Siti dua ratus
+            ribu&rdquo;.
           </Text>
 
-          <View style={styles.pulseWrapper}>
-            <Animated.View
-              style={[
-                styles.pulseRing,
-                {
-                  transform: [{ scale: pulseAnim }],
-                },
-              ]}
-            />
+          <View style={styles.pulseWrapper} importantForAccessibility="no-hide-descendants">
+            <Animated.View style={[styles.pulseRing, { transform: [{ scale: pulseAnim }] }]} />
             <View style={styles.micCircle}>
               <Mic size={30} color={colors.bgPrimary} />
             </View>
           </View>
 
-          <Text style={[styles.timerText, isNearLimit && styles.timerTextWarning]}>
+          <Text
+            style={[styles.timerText, countdown.isNearLimit && styles.timerTextWarning]}
+            accessibilityLabel={`Durasi rekaman ${liveSeconds} dari ${MAX_VOICE_DURATION_SEC} detik`}
+          >
             {formatTimer(liveSeconds)}
             <Text style={styles.timerLimit}> / {formatTimer(MAX_VOICE_DURATION_SEC)}</Text>
           </Text>
           <View style={styles.liveBadge} accessibilityLiveRegion="polite">
             <View style={styles.liveDot} />
-            <Text style={styles.liveLabel}>
-              {isNearLimit
-                ? `Berhenti otomatis dalam ${secondsLeft} dtk`
-                : 'Sedang merekam audio...'}
-            </Text>
+            <Text style={styles.liveLabel}>{describeRecordingStatus(countdown)}</Text>
           </View>
 
           <View style={styles.actionRow}>
+            <SecondaryButton label="Batal" onPress={handleCancel} />
             <Pressable
-              onPress={() => void handleCancel()}
-              style={({ pressed }) => [styles.secondaryBtn, pressed && styles.pressed]}
-            >
-              <Text style={styles.secondaryBtnText}>Batal</Text>
-            </Pressable>
-            <Pressable
-              onPress={() => void handleStopAndNext()}
+              onPress={() => void stopAndSend()}
               style={({ pressed }) => [styles.stopBtn, pressed && styles.pressed]}
+              accessibilityRole="button"
             >
               <Square size={14} color={colors.bgPrimary} fill={colors.bgPrimary} />
               <Text style={styles.stopBtnText}>
@@ -418,8 +184,10 @@ export function VoiceRecorderModal({
             {VOICE_TRANSCRIPT_SAMPLES.map((sample) => (
               <Pressable
                 key={sample}
-                onPress={() => handleSendSimulated(sample)}
+                onPress={() => sendSimulated(sample)}
                 style={({ pressed }) => [styles.voiceOption, pressed && styles.pressed]}
+                accessibilityRole="button"
+                accessibilityLabel={`Kirim transkrip: ${sample}`}
               >
                 <Mic size={15} color={colors.brandOrangeDark} />
                 <Text style={styles.voiceOptionText}>&ldquo;{sample}&rdquo;</Text>
@@ -434,25 +202,31 @@ export function VoiceRecorderModal({
               placeholder="Atau tulis kalimat yang barusan diucapkan..."
               placeholderTextColor={colors.textMuted}
               returnKeyType="send"
-              onSubmitEditing={() => handleSendSimulated(draftTranscript)}
+              onSubmitEditing={() => sendSimulated(draftTranscript)}
+              maxLength={ASSISTANT_MESSAGE_MAX_LENGTH}
               style={styles.customInput}
+              accessibilityLabel="Tulis transkrip ucapan"
             />
             <Pressable
-              onPress={() => handleSendSimulated(draftTranscript)}
-              disabled={!draftTranscript.trim()}
+              onPress={() => sendSimulated(draftTranscript)}
+              disabled={!canSendDraft}
               style={({ pressed }) => [
                 styles.sendTranscriptBtn,
-                !draftTranscript.trim() && styles.sendTranscriptBtnDisabled,
+                !canSendDraft && styles.sendTranscriptBtnDisabled,
                 pressed && styles.pressed,
               ]}
+              accessibilityRole="button"
+              accessibilityLabel="Kirim transkrip"
+              accessibilityState={{ disabled: !canSendDraft }}
             >
               <Send size={16} color={colors.textPrimary} />
             </Pressable>
           </View>
 
           <Pressable
-            onPress={() => void startRecording()}
+            onPress={handleRecordAgain}
             style={({ pressed }) => [styles.reRecordBtn, pressed && styles.pressed]}
+            accessibilityRole="button"
           >
             <RotateCcw size={14} color={colors.textSecondary} />
             <Text style={styles.reRecordText}>Rekam Ulang</Text>
@@ -460,6 +234,30 @@ export function VoiceRecorderModal({
         </View>
       ) : null}
     </BottomSheetModal>
+  );
+}
+
+function PrimaryButton({ label, onPress }: { label: string; onPress: () => void }) {
+  return (
+    <Pressable
+      onPress={onPress}
+      style={({ pressed }) => [styles.primaryBtn, pressed && styles.pressed]}
+      accessibilityRole="button"
+    >
+      <Text style={styles.primaryBtnText}>{label}</Text>
+    </Pressable>
+  );
+}
+
+function SecondaryButton({ label, onPress }: { label: string; onPress: () => void }) {
+  return (
+    <Pressable
+      onPress={onPress}
+      style={({ pressed }) => [styles.secondaryBtn, pressed && styles.pressed]}
+      accessibilityRole="button"
+    >
+      <Text style={styles.secondaryBtnText}>{label}</Text>
+    </Pressable>
   );
 }
 

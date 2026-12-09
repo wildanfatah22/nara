@@ -10,6 +10,12 @@ import type {
 } from '@/services/api/types';
 import { colors } from '@/theme';
 import { formatIDR } from '@/utils/formatters';
+import {
+  describeAlternativeSource,
+  describeAssistantCard,
+  describeRecipientCandidate,
+  describeTopupOption,
+} from '../../utils/chatAccessibility';
 import { IntentNaraBanner, intentCardStyles as styles } from './intentCardStyles';
 
 export function TransferDraftCard({
@@ -27,29 +33,35 @@ export function TransferDraftCard({
   const total = payload.amount + payload.adminFee;
   return (
     <View style={styles.intentCard}>
-      <Text style={styles.cardEyebrow}>DRAF TRANSFER SIAP</Text>
-      <Text style={styles.cardTitle}>{payload.inquiry.recipient.accountHolderName}</Text>
-      <Text style={styles.cardSub}>
-        {payload.inquiry.recipient.bankName} · {payload.inquiry.recipient.accountNumber}
-      </Text>
+      <View
+        style={styles.summaryGroup}
+        accessible
+        accessibilityLabel={describeAssistantCard(payload) ?? undefined}
+      >
+        <Text style={styles.cardEyebrow}>DRAF TRANSFER SIAP</Text>
+        <Text style={styles.cardTitle}>{payload.inquiry.recipient.accountHolderName}</Text>
+        <Text style={styles.cardSub}>
+          {payload.inquiry.recipient.bankName} · {payload.inquiry.recipient.accountNumber}
+        </Text>
 
-      <View style={styles.divider} />
+        <View style={styles.divider} />
 
-      <View style={styles.kvRow}>
-        <Text style={styles.kvLabel}>Sumber dana</Text>
-        <Text style={styles.kvVal}>{payload.sourceAccount.productName}</Text>
-      </View>
-      <View style={styles.kvRow}>
-        <Text style={styles.kvLabel}>Nominal</Text>
-        <Text style={styles.kvVal}>{formatIDR(payload.amount)}</Text>
-      </View>
-      <View style={styles.kvRow}>
-        <Text style={styles.kvLabel}>Biaya BI Fast</Text>
-        <Text style={styles.kvVal}>{formatIDR(payload.adminFee)}</Text>
-      </View>
-      <View style={styles.kvRow}>
-        <Text style={styles.kvLabelBold}>Total</Text>
-        <Text style={styles.kvValBold}>{formatIDR(total)}</Text>
+        <View style={styles.kvRow}>
+          <Text style={styles.kvLabel}>Sumber dana</Text>
+          <Text style={styles.kvVal}>{payload.sourceAccount.productName}</Text>
+        </View>
+        <View style={styles.kvRow}>
+          <Text style={styles.kvLabel}>Nominal</Text>
+          <Text style={styles.kvVal}>{formatIDR(payload.amount)}</Text>
+        </View>
+        <View style={styles.kvRow}>
+          <Text style={styles.kvLabel}>Biaya BI Fast</Text>
+          <Text style={styles.kvVal}>{formatIDR(payload.adminFee)}</Text>
+        </View>
+        <View style={styles.kvRow}>
+          <Text style={styles.kvLabelBold}>Total</Text>
+          <Text style={styles.kvValBold}>{formatIDR(total)}</Text>
+        </View>
       </View>
 
       {payload.isExtremeAmount && payload.extremeWarningText ? (
@@ -86,6 +98,8 @@ export function DisambiguationCarousel({
           key={cand.id}
           onPress={() => onSelectCandidate(cand, payload.amount)}
           style={({ pressed }) => [styles.candidateCard, pressed && styles.pressed]}
+          accessibilityRole="button"
+          accessibilityLabel={describeRecipientCandidate(cand)}
         >
           <View style={styles.avatar}>
             <Text style={styles.avatarText}>{cand.initials}</Text>
@@ -139,16 +153,22 @@ export function InsufficientBalanceCard({
 }) {
   return (
     <View style={styles.intentCard}>
-      <IntentNaraBanner payload={payload} />
-      <View style={styles.kvRow}>
-        <Text style={styles.kvLabel}>Dibutuhkan</Text>
-        <Text style={styles.kvValBold}>{formatIDR(payload.requiredAmount)}</Text>
-      </View>
-      <View style={styles.kvRow}>
-        <Text style={styles.kvLabel}>Saldo {payload.currentSource.productName}</Text>
-        <Text style={[styles.kvVal, { color: colors.expenseCoral }]}>
-          {formatIDR(payload.availableBalance)}
-        </Text>
+      <View
+        style={styles.summaryGroup}
+        accessible
+        accessibilityLabel={describeAssistantCard(payload) ?? undefined}
+      >
+        <IntentNaraBanner payload={payload} />
+        <View style={styles.kvRow}>
+          <Text style={styles.kvLabel}>Dibutuhkan</Text>
+          <Text style={styles.kvValBold}>{formatIDR(payload.requiredAmount)}</Text>
+        </View>
+        <View style={styles.kvRow}>
+          <Text style={styles.kvLabel}>Saldo {payload.currentSource.productName}</Text>
+          <Text style={[styles.kvVal, { color: colors.expenseCoral }]}>
+            {formatIDR(payload.availableBalance)}
+          </Text>
+        </View>
       </View>
 
       {payload.alternativeSources.length > 0 ? (
@@ -159,6 +179,8 @@ export function InsufficientBalanceCard({
               key={alt.id}
               onPress={() => onSwitchSourceAccount(alt, payload.pendingTarget?.amount)}
               style={({ pressed }) => [styles.altBtn, pressed && styles.pressed]}
+              accessibilityRole="button"
+              accessibilityLabel={describeAlternativeSource(alt)}
             >
               <Wallet size={16} color={colors.textPrimary} />
               <Text style={styles.altBtnText}>
@@ -187,31 +209,37 @@ export function TopupBillCard({
   const total = payload.amount + payload.option.adminFee;
   return (
     <View style={styles.intentCard}>
-      <Text style={styles.cardEyebrow}>
-        {payload.option.category === 'EWALLET' ? 'TOP-UP KONTEKSTUAL' : 'TAGIHAN KONTEKSTUAL'}
-      </Text>
-      <Text style={styles.cardTitle}>{payload.option.customerLabel}</Text>
-      <Text style={styles.cardSub}>
-        {payload.option.providerName} · ID {payload.option.customerId}
-      </Text>
+      <View
+        style={styles.summaryGroup}
+        accessible
+        accessibilityLabel={describeAssistantCard(payload) ?? undefined}
+      >
+        <Text style={styles.cardEyebrow}>
+          {payload.option.category === 'EWALLET' ? 'TOP-UP KONTEKSTUAL' : 'TAGIHAN KONTEKSTUAL'}
+        </Text>
+        <Text style={styles.cardTitle}>{payload.option.customerLabel}</Text>
+        <Text style={styles.cardSub}>
+          {payload.option.providerName} · ID {payload.option.customerId}
+        </Text>
 
-      <View style={styles.divider} />
+        <View style={styles.divider} />
 
-      <View style={styles.kvRow}>
-        <Text style={styles.kvLabel}>Sumber dana</Text>
-        <Text style={styles.kvVal}>{payload.sourceAccount.productName}</Text>
-      </View>
-      <View style={styles.kvRow}>
-        <Text style={styles.kvLabel}>Nominal</Text>
-        <Text style={styles.kvVal}>{formatIDR(payload.amount)}</Text>
-      </View>
-      <View style={styles.kvRow}>
-        <Text style={styles.kvLabel}>Biaya admin</Text>
-        <Text style={styles.kvVal}>{formatIDR(payload.option.adminFee)}</Text>
-      </View>
-      <View style={styles.kvRow}>
-        <Text style={styles.kvLabelBold}>Total</Text>
-        <Text style={styles.kvValBold}>{formatIDR(total)}</Text>
+        <View style={styles.kvRow}>
+          <Text style={styles.kvLabel}>Sumber dana</Text>
+          <Text style={styles.kvVal}>{payload.sourceAccount.productName}</Text>
+        </View>
+        <View style={styles.kvRow}>
+          <Text style={styles.kvLabel}>Nominal</Text>
+          <Text style={styles.kvVal}>{formatIDR(payload.amount)}</Text>
+        </View>
+        <View style={styles.kvRow}>
+          <Text style={styles.kvLabel}>Biaya admin</Text>
+          <Text style={styles.kvVal}>{formatIDR(payload.option.adminFee)}</Text>
+        </View>
+        <View style={styles.kvRow}>
+          <Text style={styles.kvLabelBold}>Total</Text>
+          <Text style={styles.kvValBold}>{formatIDR(total)}</Text>
+        </View>
       </View>
 
       <PrimaryButton
@@ -237,6 +265,8 @@ export function TopupBillMultiCard({
           key={opt.id}
           onPress={() => onSelectTopupOption(opt, payload.requestedAmount)}
           style={({ pressed }) => [styles.multiCard, pressed && styles.pressed]}
+          accessibilityRole="button"
+          accessibilityLabel={describeTopupOption(opt)}
         >
           <View style={styles.multiLeft}>
             <Text style={styles.cardTitle}>{opt.customerLabel}</Text>

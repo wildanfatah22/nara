@@ -5,12 +5,15 @@ import { colors, interaction, radius, spacing, typography } from '@/theme';
 interface QuickPromptBarProps {
   prompts: readonly string[];
   onSelect: (prompt: string) => void;
+  /** True while NARA is still answering the previous message. */
+  disabled?: boolean;
 }
 
 /** Horizontal row of ready-made commands above the composer. */
 export const QuickPromptBar = memo(function QuickPromptBar({
   prompts,
   onSelect,
+  disabled = false,
 }: QuickPromptBarProps) {
   return (
     <View style={styles.wrap}>
@@ -24,8 +27,15 @@ export const QuickPromptBar = memo(function QuickPromptBar({
           <Pressable
             key={prompt}
             onPress={() => onSelect(prompt)}
-            style={({ pressed }) => [styles.chip, pressed && interaction.pressed]}
+            disabled={disabled}
+            style={({ pressed }) => [
+              styles.chip,
+              disabled && interaction.disabled,
+              pressed && interaction.pressed,
+            ]}
             accessibilityRole="button"
+            accessibilityLabel={`Kirim perintah: ${prompt}`}
+            accessibilityState={{ disabled }}
           >
             <Text style={styles.text}>{prompt}</Text>
           </Pressable>

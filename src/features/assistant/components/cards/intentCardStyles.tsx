@@ -38,6 +38,10 @@ export const intentCardStyles = StyleSheet.create({
     gap: spacing.xs + 2,
     marginTop: spacing.xs,
   },
+  /** Groups a card's details so a screen reader reads them as one summary. */
+  summaryGroup: {
+    gap: spacing.xs + 2,
+  },
   cardEyebrow: {
     ...typography.micro,
     color: colors.brandOrangeDark,

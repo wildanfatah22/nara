@@ -5,6 +5,7 @@ import { registerApiTokenProvider } from '@/services/api/client';
 import type { AuthSessionData, UserProfile } from '@/services/api/types';
 import { queryClient } from '@/utils/queryClient';
 import { secureStorage } from '@/utils/secureStorage';
+import { clearAssistantChat } from './assistantChatStore';
 import { useUiStore } from './uiStore';
 
 interface AuthState {
@@ -37,6 +38,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     resetBiometricSession();
     await secureStorage.clearTokens();
     queryClient.clear();
+    clearAssistantChat();
     useUiStore.getState().resetPrivacyMasks();
     set({
       isAuthenticated: false,

@@ -11,6 +11,11 @@ import type {
 import { colors } from '@/theme';
 import { formatIDR, formatPercentage } from '@/utils/formatters';
 import { QuestCard } from '../QuestCard';
+import {
+  describeAnomaly,
+  describeAssistantCard,
+  describeMutationTransaction,
+} from '../../utils/chatAccessibility';
 import { IntentNaraBanner, intentCardStyles as styles } from './intentCardStyles';
 
 export function MutationQueryCard({
@@ -22,11 +27,17 @@ export function MutationQueryCard({
 }) {
   return (
     <View style={styles.intentCard}>
-      <Text style={styles.cardEyebrow}>ANALISIS MUTASI DETERMINISTIK</Text>
-      <Text style={styles.mutationTotal}>{formatIDR(payload.totalAmount)}</Text>
-      <Text style={styles.cardSub}>
-        {payload.categoryLabel} · {payload.periodLabel} ({payload.transactionCount} transaksi)
-      </Text>
+      <View
+        style={styles.summaryGroup}
+        accessible
+        accessibilityLabel={describeAssistantCard(payload) ?? undefined}
+      >
+        <Text style={styles.cardEyebrow}>ANALISIS MUTASI DETERMINISTIK</Text>
+        <Text style={styles.mutationTotal}>{formatIDR(payload.totalAmount)}</Text>
+        <Text style={styles.cardSub}>
+          {payload.categoryLabel} · {payload.periodLabel} ({payload.transactionCount} transaksi)
+        </Text>
+      </View>
 
       {payload.topTransactions.length > 0 ? (
         <View style={styles.txList}>
@@ -36,6 +47,8 @@ export function MutationQueryCard({
               key={tx.id}
               onPress={() => onPressMutationTx(tx)}
               style={({ pressed }) => [styles.txRow, pressed && styles.pressed]}
+              accessibilityRole="button"
+              accessibilityLabel={describeMutationTransaction(tx)}
             >
               <View style={styles.txLeft}>
                 <Text style={styles.txTitle} numberOfLines={1}>
@@ -180,21 +193,27 @@ export function SpendingAnomalyCardList({
     <View style={styles.multiList}>
       <View style={styles.intentCard}>
         <IntentNaraBanner payload={payload} fullBody />
-        <View style={styles.eyebrowRow}>
-          <TrendingUp size={14} color={colors.expenseCoral} />
-          <Text style={[styles.cardEyebrow, { color: colors.expenseCoral }]}>
-            DETEKSI ANOMALI PENGELUARAN
-          </Text>
-        </View>
-
-        <View style={styles.kvRow}>
-          <Text style={styles.cardSub}>
-            {payload.periodLabel} vs {payload.baselineLabel}
-          </Text>
-          <View style={styles.spikeBadge}>
-            <Text style={styles.spikeBadgeText}>
-              +{formatPercentage(payload.overallIncreasePct)}
+        <View
+          style={styles.summaryGroup}
+          accessible
+          accessibilityLabel={describeAssistantCard(payload) ?? undefined}
+        >
+          <View style={styles.eyebrowRow}>
+            <TrendingUp size={14} color={colors.expenseCoral} />
+            <Text style={[styles.cardEyebrow, { color: colors.expenseCoral }]}>
+              DETEKSI ANOMALI PENGELUARAN
             </Text>
+          </View>
+
+          <View style={styles.kvRow}>
+            <Text style={styles.cardSub}>
+              {payload.periodLabel} vs {payload.baselineLabel}
+            </Text>
+            <View style={styles.spikeBadge}>
+              <Text style={styles.spikeBadgeText}>
+                +{formatPercentage(payload.overallIncreasePct)}
+              </Text>
+            </View>
           </View>
         </View>
 
@@ -204,6 +223,8 @@ export function SpendingAnomalyCardList({
               key={anom.categoryCode}
               onPress={() => onPressAnomalyCategory(anom)}
               style={({ pressed }) => [styles.anomalyRow, pressed && styles.pressed]}
+              accessibilityRole="button"
+              accessibilityLabel={describeAnomaly(anom)}
             >
               <View style={styles.anomalyLeft}>
                 <View style={styles.anomalyHeader}>

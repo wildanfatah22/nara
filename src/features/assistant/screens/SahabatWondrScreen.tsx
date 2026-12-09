@@ -1,5 +1,11 @@
 import React, { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
-import { FlatList, KeyboardAvoidingView, Platform, StyleSheet } from 'react-native';
+import {
+  AccessibilityInfo,
+  FlatList,
+  KeyboardAvoidingView,
+  Platform,
+  StyleSheet,
+} from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { RootStackParamList } from '@/app/navigation/types';
@@ -20,6 +26,7 @@ import { useAssistantSuggestions } from '../hooks/useAssistantSuggestions';
 import { useRecurringSchedules } from '../hooks/useRecurringSchedules';
 import { useRewardsWallet } from '../hooks/useRewards';
 import { buildWelcomeText } from '../utils/assistantCapabilities';
+import { describeAssistantCard, describeChatMessage } from '../utils/chatAccessibility';
 import { mapAssistantPayloadToNara } from '../utils/naraStateMapper';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'SahabatWondr'>;
@@ -55,6 +62,7 @@ export function SahabatWondrScreen({ navigation, route }: Props) {
 
   const lastUserCommand = useMemo(() => findLast(messages, 'USER')?.text ?? '', [messages]);
   const lastAssistantMessage = useMemo(() => findLast(messages, 'ASSISTANT'), [messages]);
+  useAnnounceNewReply(lastAssistantMessage);
 
   const {
     cardActions,
@@ -159,7 +167,7 @@ export function SahabatWondrScreen({ navigation, route }: Props) {
           }
         />
 
-        <QuickPromptBar prompts={quickPrompts} onSelect={handleQuickPrompt} />
+        <QuickPromptBar prompts={quickPrompts} onSelect={handleQuickPrompt} disabled={isThinking} />
 
         <ChatComposer
           bottomInset={insets.bottom}
@@ -188,6 +196,25 @@ export function SahabatWondrScreen({ navigation, route }: Props) {
       <BrandedLoader visible={isActionBusy} variant="overlay" />
     </SafeAreaView>
   );
+}
+
+/**
+ * Reads NARA's new replies aloud for screen-reader users (iOS and Android). Messages already on
+ * screen when the chat opens (e.g. coming back from the confirm screen) are not re-announced.
+ */
+function useAnnounceNewReply(message: ChatMessageItem | undefined): void {
+  const lastAnnouncedIdRef = useRef(message?.id);
+
+  useEffect(() => {
+    if (!message || message.id === lastAnnouncedIdRef.current) return;
+    lastAnnouncedIdRef.current = message.id;
+    const cardSummary = message.response?.payload
+      ? describeAssistantCard(message.response.payload)
+      : null;
+    AccessibilityInfo.announceForAccessibility(
+      [describeChatMessage(message), cardSummary].filter(Boolean).join(' ')
+    );
+  }, [message]);
 }
 
 /** Runs `effect` the first time `value` is set (route params like `initialPrompt`). */
