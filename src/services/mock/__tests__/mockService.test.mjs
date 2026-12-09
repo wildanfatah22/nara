@@ -26,6 +26,26 @@ describe('MockApiService & assistantEngine integration', () => {
     );
   });
 
+  it('finds the other BNI customer (not yet a recipient) and saves them with their real name', async () => {
+    for (const tab of ['saved', 'recent']) {
+      const before = await service.getRecipients({ tab, q: '1000000004' });
+      assert.equal(before.items.length, 0);
+    }
+
+    const inquiry = await service.inquiryTransfer({
+      type: 'ACCOUNT',
+      bankCode: '009',
+      accountNumber: '1000000004',
+    });
+    assert.equal(inquiry.recipient.accountHolderName, 'RINA KARTIKA SARI');
+    assert.equal(inquiry.recipient.bankName, 'BNI');
+
+    await service.saveRecipient({ aliasName: 'Rina', bankCode: '009', accountNumber: '1000000004' });
+    const after = await service.getRecipients({ tab: 'saved', q: 'rina' });
+    assert.equal(after.items[0].accountHolderName, 'RINA KARTIKA SARI');
+    assert.equal(after.items[0].aliasName, 'Rina');
+  });
+
   it('executes transfer, deducts balance, appends history, and enforces idempotency', async () => {
     const accountsBefore = await service.getAccounts();
     const initialBalance = accountsBefore[0].effectiveBalance;

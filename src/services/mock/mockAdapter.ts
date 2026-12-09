@@ -60,6 +60,7 @@ import {
   createInitialMockDb,
   DEMO_PIN,
   EXPENSE_CATEGORY_META,
+  findOtherBniCustomerName,
   INCOME_CATEGORY_META,
   MAX_SAVED_RECIPIENTS,
   type MockDbState,
@@ -567,7 +568,9 @@ export class MockApiService implements WondrApiService {
     const newRecipient = {
       id: `rcp_${Date.now()}`,
       aliasName: trimmedAlias,
-      accountHolderName: trimmedAlias.toUpperCase(),
+      accountHolderName:
+        findOtherBniCustomerName(payload.bankCode, payload.accountNumber) ??
+        trimmedAlias.toUpperCase(),
       initials: getInitials(trimmedAlias),
       bankCode: payload.bankCode,
       bankName: bank?.shortName ?? 'BANK LAIN',
@@ -618,8 +621,11 @@ export class MockApiService implements WondrApiService {
       const known = this.db.recipients.find(
         (r) => r.bankCode === bankCode && r.accountNumber === accountNumber
       );
+      const otherCustomerName = findOtherBniCustomerName(bankCode, accountNumber);
       if (known) {
         accountHolderName = known.accountHolderName;
+      } else if (otherCustomerName) {
+        accountHolderName = otherCustomerName;
       }
     } else {
       const proxy = payload.proxyValue.trim();

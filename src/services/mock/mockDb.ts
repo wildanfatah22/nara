@@ -26,6 +26,23 @@ import { colors } from '@/theme';
 export const DEMO_PIN = '123456';
 export const MAX_SAVED_RECIPIENTS = 250;
 
+/** BNI's bank code (the home bank). */
+export const HOME_BANK_CODE = '009';
+
+/**
+ * Other BNI customers the demo user has never transferred to, so "Tambah penerima baru" can be
+ * tried with a real-looking name check. Mirrors `usr_02` / `acc_04` in the backend demo seed.
+ */
+export const OTHER_BNI_CUSTOMERS: readonly { accountNumber: string; fullName: string }[] = [
+  { accountNumber: '1000000004', fullName: 'RINA KARTIKA SARI' },
+];
+
+/** Holder name for a BNI account that belongs to another customer, if any. */
+export function findOtherBniCustomerName(bankCode: string, accountNumber: string): string | null {
+  if (bankCode !== HOME_BANK_CODE) return null;
+  return OTHER_BNI_CUSTOMERS.find((c) => c.accountNumber === accountNumber)?.fullName ?? null;
+}
+
 export interface MockInquiryRecord {
   inquiryToken: string;
   expiresAt: number;
