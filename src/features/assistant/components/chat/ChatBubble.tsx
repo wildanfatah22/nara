@@ -1,6 +1,6 @@
 import React, { memo } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { Mic } from 'lucide-react-native';
+import { Mic, RotateCcw } from 'lucide-react-native';
 import { NaraMascot } from '@/components';
 import type { QuestItem } from '@/services/api/types';
 import { colors, interaction, naraColors, radius, spacing, typography } from '@/theme';
@@ -10,32 +10,41 @@ import {
   getFollowUpChipsForIntent,
   type NaraFollowUpChip,
 } from '../../utils/naraCompanionHelpers';
+import type { AssistantSuggestions } from '../../utils/quickPrompts';
 import { mapAssistantPayloadToNara } from '../../utils/naraStateMapper';
 import { AssistantIntentCards } from '../AssistantIntentCards';
 
 interface ChatBubbleProps {
   item: ChatMessageItem;
-  /** Follow-up chips only show under the latest assistant reply while idle. */
+  /** Follow-up chips and "Coba lagi" only show under the latest assistant reply while idle. */
   showFollowUps: boolean;
+  /** The user's own recipient / e-wallet, used to fill the follow-up chips. */
+  suggestions: AssistantSuggestions;
   cardActions: AssistantCardActions;
   liveQuests?: QuestItem[];
   isActionBusy: boolean;
   onFollowUpChip: (chip: NaraFollowUpChip) => void;
+  onRetry: (messageId: string) => void;
 }
 
 /** One chat message: NARA avatar + bubble, optional action card and follow-up chips. */
 export const ChatBubble = memo(function ChatBubble({
   item,
   showFollowUps,
+  suggestions,
   cardActions,
   liveQuests,
   isActionBusy,
   onFollowUpChip,
+  onRetry,
 }: ChatBubbleProps) {
   const isUser = item.sender === 'USER';
   const payload = isUser ? null : item.response?.payload ?? null;
   const followUpChips =
-    !isUser && showFollowUps ? getFollowUpChipsForIntent(item.response?.intentType) : [];
+    !isUser && showFollowUps
+      ? getFollowUpChipsForIntent(item.response?.intentType, suggestions)
+      : [];
+  const canRetry = !isUser && showFollowUps && Boolean(item.retry);
 
   return (
     <View style={[styles.row, isUser ? styles.rowUser : styles.rowBot]}>
@@ -75,6 +84,18 @@ export const ChatBubble = memo(function ChatBubble({
             isActionBusy={isActionBusy}
             {...cardActions}
           />
+        ) : null}
+
+        {canRetry ? (
+          <Pressable
+            onPress={() => onRetry(item.id)}
+            style={({ pressed }) => [styles.retryBtn, pressed && interaction.pressed]}
+            accessibilityRole="button"
+            accessibilityLabel="Kirim ulang pesan terakhir"
+          >
+            <RotateCcw size={14} color={colors.tealInk} />
+            <Text style={styles.retryText}>Coba lagi</Text>
+          </Pressable>
         ) : null}
 
         {followUpChips.length > 0 ? (
@@ -152,6 +173,22 @@ const styles = StyleSheet.create({
   voiceTagText: {
     ...typography.micro,
     color: colors.brandLime,
+    fontWeight: '700',
+  },
+  retryBtn: {
+    alignSelf: 'flex-start',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.xs,
+    borderRadius: radius.pill,
+    borderWidth: 1,
+    borderColor: colors.tealInk,
+    paddingHorizontal: spacing.sm + 4,
+    paddingVertical: spacing.xs + 1,
+  },
+  retryText: {
+    ...typography.captionMedium,
+    color: colors.tealInk,
     fontWeight: '700',
   },
   followUps: {

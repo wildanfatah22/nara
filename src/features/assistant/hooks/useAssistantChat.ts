@@ -8,6 +8,7 @@ import {
   type AssistantVoiceRequest,
 } from '@/services/api/types';
 import { queryClient } from '@/utils/queryClient';
+import { describeChatFailure } from '../utils/chatErrors';
 import { classifyTier0Command, type OptimisticNaraThinking } from '../utils/tier0PreClassifier';
 import { formatVoiceErrorFeedback } from '../utils/voiceErrorMapper';
 
@@ -18,6 +19,13 @@ export interface ChatMessageItem {
   isVoice?: boolean;
   voiceDurationSec?: number;
   response?: AssistantChatResponse;
+  /** Set on a failed-request notice when resending the same message could succeed. */
+  retry?: PendingChatRequest;
+}
+
+interface PendingChatRequest {
+  request: AssistantChatRequest;
+  reaction: OptimisticNaraThinking;
 }
 
 export interface SendMessageOptions {
@@ -35,11 +43,7 @@ export interface SendVoiceParams {
   simulatedTranscript?: string;
 }
 
-const WELCOME_MESSAGE: ChatMessageItem = {
-  id: 'msg_welcome',
-  sender: 'ASSISTANT',
-  text: 'Halo! Saya Sahabat Wondr. Ketik perintah transaksi, split bill, jadwal rutin, atau cek pengeluaran borosmu—saya siapkan semuanya secara aman.',
-};
+const WELCOME_MESSAGE_ID = 'msg_welcome';
 
 const DEFAULT_THINKING_REACTION: OptimisticNaraThinking = {
   mood: 'thinking',
@@ -52,8 +56,18 @@ const LISTENING_REACTION: OptimisticNaraThinking = {
 };
 
 const VOICE_PLACEHOLDER_TEXT = 'Mengenali ucapan...';
-const CHAT_FAILURE_TEXT = 'Maaf, asisten sedang sibuk. Silakan coba beberapa saat lagi.';
 const PREFETCH_STALE_MS = 30 * 1000;
+
+let messageCounter = 0;
+/** Unique even when several messages are created in the same millisecond. */
+function nextMessageId(prefix: string): string {
+  messageCounter += 1;
+  return `${prefix}_${Date.now()}_${messageCounter}`;
+}
+
+function welcomeMessage(text: string): ChatMessageItem {
+  return { id: WELCOME_MESSAGE_ID, sender: 'ASSISTANT', text };
+}
 
 function toAssistantMessage(response: AssistantChatResponse): ChatMessageItem {
   return {
@@ -64,8 +78,8 @@ function toAssistantMessage(response: AssistantChatResponse): ChatMessageItem {
   };
 }
 
-function assistantNotice(text: string): ChatMessageItem {
-  return { id: `err_${Date.now()}`, sender: 'ASSISTANT', text };
+function assistantNotice(text: string, retry?: PendingChatRequest): ChatMessageItem {
+  return { id: nextMessageId('err'), sender: 'ASSISTANT', text, retry };
 }
 
 /** Older backends lack `/voice/transcribe`; fall back to the single-step `/voice`. */
@@ -96,9 +110,9 @@ export function prefetchAssistantContext(): void {
  * Sahabat Wondr chat session: message list, text/voice sending and NARA's thinking state.
  * Only one request runs at a time; a new message aborts the previous one.
  */
-export function useAssistantChat() {
+export function useAssistantChat({ welcomeText }: { welcomeText: string }) {
   const [sessionId] = useState(() => `ses_${Date.now()}`);
-  const [messages, setMessages] = useState<ChatMessageItem[]>([WELCOME_MESSAGE]);
+  const [messages, setMessages] = useState<ChatMessageItem[]>(() => [welcomeMessage(welcomeText)]);
   const [isThinking, setIsThinking] = useState(false);
   const [thinkingReaction, setThinkingReaction] =
     useState<OptimisticNaraThinking>(DEFAULT_THINKING_REACTION);
@@ -132,45 +146,68 @@ export function useAssistantChat() {
     setThinkingReaction(DEFAULT_THINKING_REACTION);
   }, []);
 
+  /** Sends one chat request; on failure NARA explains why and, if useful, offers a retry. */
+  const runChatRequest = useCallback(
+    (pending: PendingChatRequest) => {
+      const controller = startRequest(pending.reaction);
+
+      void apiService
+        .sendAssistantMessage(pending.request, controller.signal)
+        .then((response) => {
+          if (!controller.signal.aborted) appendMessages(toAssistantMessage(response));
+        })
+        .catch((err: unknown) => {
+          if (controller.signal.aborted) return;
+          const failure = describeChatFailure(err);
+          appendMessages(assistantNotice(failure.text, failure.retryable ? pending : undefined));
+        })
+        .finally(() => finishRequest(controller));
+    },
+    [appendMessages, finishRequest, startRequest]
+  );
+
   const sendMessage = useCallback(
     (text: string, options?: SendMessageOptions) => {
       const trimmed = text.trim();
       if (!trimmed) return;
 
       const tier0 = classifyTier0Command(trimmed, options?.source ?? 'LOCAL_PARSER');
-      const controller = startRequest(tier0.optimisticReaction);
 
       appendMessages({
-        id: `usr_${Date.now()}`,
+        id: nextMessageId('usr'),
         sender: 'USER',
         text: options?.displayUserText ?? trimmed,
       });
 
-      const request: AssistantChatRequest = {
-        sessionId,
-        message: trimmed,
-        preferredSourceAccountId: options?.preferredSourceAccountId,
-        selectedOptionId: options?.selectedOptionId,
-        intentHint: tier0.intentHint,
-      };
-
-      void apiService
-        .sendAssistantMessage(request, controller.signal)
-        .then((response) => {
-          if (!controller.signal.aborted) appendMessages(toAssistantMessage(response));
-        })
-        .catch(() => {
-          if (!controller.signal.aborted) appendMessages(assistantNotice(CHAT_FAILURE_TEXT));
-        })
-        .finally(() => finishRequest(controller));
+      runChatRequest({
+        reaction: tier0.optimisticReaction,
+        request: {
+          sessionId,
+          message: trimmed,
+          preferredSourceAccountId: options?.preferredSourceAccountId,
+          selectedOptionId: options?.selectedOptionId,
+          intentHint: tier0.intentHint,
+        },
+      });
     },
-    [appendMessages, finishRequest, sessionId, startRequest]
+    [appendMessages, runChatRequest, sessionId]
+  );
+
+  /** Resends the request behind a failed notice, replacing the notice with the new attempt. */
+  const retryMessage = useCallback(
+    (noticeId: string) => {
+      const notice = messages.find((msg) => msg.id === noticeId);
+      if (!notice?.retry) return;
+      setMessages((prev) => prev.filter((msg) => msg.id !== noticeId));
+      runChatRequest(notice.retry);
+    },
+    [messages, runChatRequest]
   );
 
   const sendVoiceMessage = useCallback(
     (params: SendVoiceParams) => {
       const controller = startRequest(LISTENING_REACTION);
-      const voiceMessageId = `usr_voice_${Date.now()}`;
+      const voiceMessageId = nextMessageId('usr_voice');
 
       appendMessages({
         id: voiceMessageId,
@@ -250,8 +287,8 @@ export function useAssistantChat() {
     activeControllerRef.current = null;
     setIsThinking(false);
     setThinkingReaction(DEFAULT_THINKING_REACTION);
-    setMessages([WELCOME_MESSAGE]);
-  }, []);
+    setMessages([welcomeMessage(welcomeText)]);
+  }, [welcomeText]);
 
   return {
     messages,
@@ -259,6 +296,7 @@ export function useAssistantChat() {
     thinkingReaction,
     sendMessage,
     sendVoiceMessage,
+    retryMessage,
     resetChat,
   };
 }

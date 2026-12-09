@@ -8,7 +8,8 @@ interface ChatComposerProps {
   isBusy: boolean;
   onSend: (text: string) => void;
   onPressVoice: () => void;
-  onPressReceipt: () => void;
+  /** Omit to hide the receipt-scan button (not supported by the live backend yet). */
+  onPressReceipt?: () => void;
 }
 
 /**
@@ -48,13 +49,15 @@ export const ChatComposer = React.memo(function ChatComposer({
         <Mic size={20} color={colors.textPrimary} />
       </Pressable>
 
-      <Pressable
-        onPress={onPressReceipt}
-        style={({ pressed }) => [styles.micBtn, pressed && styles.pressed]}
-        accessibilityLabel="Scan struk split bill"
-      >
-        <Receipt size={19} color={colors.brandOrangeDark} />
-      </Pressable>
+      {onPressReceipt ? (
+        <Pressable
+          onPress={onPressReceipt}
+          style={({ pressed }) => [styles.micBtn, pressed && styles.pressed]}
+          accessibilityLabel="Scan struk split bill"
+        >
+          <Receipt size={19} color={colors.brandOrangeDark} />
+        </Pressable>
+      ) : null}
 
       <TextInput
         value={inputText}

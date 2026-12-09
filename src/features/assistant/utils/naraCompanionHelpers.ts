@@ -1,5 +1,6 @@
 import type { NaraMood, NaraPose, NaraProp } from '@/components';
 import type { AssistantIntentType, RewardsWalletData } from '@/services/api/types';
+import type { AssistantSuggestions } from './quickPrompts';
 
 const WIB_OFFSET_MS = 7 * 60 * 60 * 1000;
 
@@ -154,7 +155,8 @@ export function resolveCompanionSummary(params: {
  * Contextual follow-up chips shown beneath the latest assistant reply to keep conversation flowing.
  */
 export function getFollowUpChipsForIntent(
-  intentType?: AssistantIntentType
+  intentType?: AssistantIntentType,
+  suggestions?: AssistantSuggestions
 ): readonly NaraFollowUpChip[] {
   switch (intentType) {
     case 'MUTATION_QUERY':
@@ -201,24 +203,19 @@ export function getFollowUpChipsForIntent(
 
     case 'OUT_OF_SCOPE':
     case 'GENERAL_HELP':
-    case 'CLARIFICATION':
-      return [
-        {
-          id: 'fu_trf',
-          label: 'Transfer ke Siti 200rb',
-          prompt: 'Transfer ke Siti 200rb',
-        },
-        {
-          id: 'fu_gopay',
-          label: 'Isi GoPay 50rb',
-          prompt: 'Isi GoPay 50rb',
-        },
-        {
-          id: 'fu_quest',
-          label: 'Cek progres quest',
-          prompt: 'Cek progres quest aku',
-        },
-      ];
+    case 'CLARIFICATION': {
+      // Name the user's own recipient / e-wallet; skip the chip when they have none.
+      const chips: NaraFollowUpChip[] = [];
+      const transferPrompt = suggestions?.transferPrompts[0];
+      if (transferPrompt) {
+        chips.push({ id: 'fu_trf', label: transferPrompt, prompt: transferPrompt });
+      }
+      if (suggestions?.topupPrompt) {
+        chips.push({ id: 'fu_topup', label: suggestions.topupPrompt, prompt: suggestions.topupPrompt });
+      }
+      chips.push({ id: 'fu_quest', label: 'Cek progres quest', prompt: 'Cek progres quest aku' });
+      return chips;
+    }
 
     case 'TRANSFER_INTENT':
     case 'TOPUP_BILL_INTENT':

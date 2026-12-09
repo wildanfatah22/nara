@@ -52,6 +52,8 @@ EXPO_PUBLIC_API_BASE_URL=http://<IP-LAN-BACKEND>:8080/api/v1
 EXPO_PUBLIC_LOGIN_IDENTIFIER=nara.demo@example.com
 ```
 *(Catatan: di Android Emulator gunakan `http://10.0.2.2:8080/api/v1`; di iOS Simulator dapat menggunakan `http://localhost:8080/api/v1`.)*
+- Di mode ini, chat Sahabat Wondr menyembunyikan fitur yang belum didukung `nara-services`: split bill, scan struk, jadwal transfer rutin, dan bayar tagihan. Daftarnya diatur di `src/features/assistant/utils/assistantCapabilities.ts`, jadi aktifkan lagi di sana saat endpoint backend-nya siap.
+- Contoh perintah cepat (*quick prompt*) memakai nama penerima dan e-wallet milik user sendiri, bukan nama demo.
 
 ---
 

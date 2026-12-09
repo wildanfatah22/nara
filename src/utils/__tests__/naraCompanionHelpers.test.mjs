@@ -161,7 +161,23 @@ describe('naraCompanionHelpers', () => {
   it('returns contextual follow-up chips for supported assistant intents', () => {
     assert.equal(getFollowUpChipsForIntent('MUTATION_QUERY').length, 2);
     assert.equal(getFollowUpChipsForIntent('SPENDING_ANOMALY')[0].target, 'REWARDS');
-    assert.equal(getFollowUpChipsForIntent('OUT_OF_SCOPE').length, 3);
     assert.equal(getFollowUpChipsForIntent('DISAMBIGUATION').length, 0);
+  });
+
+  it('fills help chips with the user\'s own recipient and e-wallet, never invented names', () => {
+    const withSuggestions = getFollowUpChipsForIntent('GENERAL_HELP', {
+      transferPrompts: ['Transfer ke Budi 200rb'],
+      topupPrompt: 'Isi OVO 100rb',
+    });
+    assert.deepEqual(
+      withSuggestions.map((chip) => chip.prompt),
+      ['Transfer ke Budi 200rb', 'Isi OVO 100rb', 'Cek progres quest aku']
+    );
+
+    const noContacts = getFollowUpChipsForIntent('OUT_OF_SCOPE', {
+      transferPrompts: [],
+      topupPrompt: null,
+    });
+    assert.deepEqual(noContacts.map((chip) => chip.id), ['fu_quest']);
   });
 });

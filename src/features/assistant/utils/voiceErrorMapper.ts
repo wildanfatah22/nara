@@ -58,6 +58,12 @@ export function formatVoiceErrorFeedback(
           assistantReplyText:
             'Gagal mengunggah rekaman suara ke server. Periksa koneksi Wi-Fi/jaringan atau status backend.',
         };
+      case 'TIMEOUT':
+        return {
+          userBubbleText: sim || 'Pesan suara belum terkirim',
+          assistantReplyText:
+            'Server butuh waktu terlalu lama memproses rekamanmu. Coba rekam ulang dengan kalimat yang lebih singkat.',
+        };
       case 'UNAUTHORIZED':
         return {
           userBubbleText: sim || 'Sesi berakhir saat mengirim suara',

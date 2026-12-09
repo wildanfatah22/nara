@@ -52,6 +52,13 @@ import type {
   WondrWrappedData,
 } from './types';
 
+/**
+ * The assistant can call an AI provider (each call capped at 8 s by NARA_AI_TIMEOUT_MS on the
+ * backend), so it gets more time than the default 15 s. Voice adds upload + speech-to-text.
+ */
+const ASSISTANT_CHAT_TIMEOUT_MS = 20_000;
+const ASSISTANT_VOICE_TIMEOUT_MS = 35_000;
+
 /** Returns `data` from the nara-services envelope (errors are thrown by the client interceptor). */
 async function unwrap<T>(promise: Promise<{ data: ApiResponse<T> }>): Promise<T> {
   const { data: body } = await promise;
@@ -184,6 +191,7 @@ export const realApiService: WondrApiService = {
     unwrap(
       httpClient.post<ApiResponse<AssistantChatResponse>>('/assistant/chat', payload, {
         signal,
+        timeout: ASSISTANT_CHAT_TIMEOUT_MS,
       })
     ),
 
@@ -192,7 +200,7 @@ export const realApiService: WondrApiService = {
       httpClient.post<ApiResponse<AssistantVoiceTranscribeResponse>>(
         '/assistant/voice/transcribe',
         buildVoiceFormData(payload, false),
-        { signal }
+        { signal, timeout: ASSISTANT_VOICE_TIMEOUT_MS }
       )
     ),
 
@@ -201,7 +209,7 @@ export const realApiService: WondrApiService = {
       httpClient.post<ApiResponse<AssistantVoiceResponse>>(
         '/assistant/voice',
         buildVoiceFormData(payload, true),
-        { signal }
+        { signal, timeout: ASSISTANT_VOICE_TIMEOUT_MS }
       )
     ),
 

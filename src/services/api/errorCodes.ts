@@ -45,6 +45,7 @@ const SEMANTIC_CODES: ReadonlySet<string> = new Set<ApiErrorCode>([
   'REFRESH_TOKEN_EXPIRED',
   'FEATURE_MAINTENANCE',
   'NETWORK_ERROR',
+  'TIMEOUT',
   'UNKNOWN_ERROR',
 ]);
 

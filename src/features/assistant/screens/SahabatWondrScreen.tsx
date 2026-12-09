@@ -16,24 +16,13 @@ import { ReceiptSplitModal } from '../components/ReceiptSplitModal';
 import { VoiceRecorderModal } from '../components/VoiceRecorderModal';
 import { useAssistantCardActions } from '../hooks/useAssistantCardActions';
 import { useAssistantChat, type ChatMessageItem } from '../hooks/useAssistantChat';
+import { useAssistantSuggestions } from '../hooks/useAssistantSuggestions';
 import { useRecurringSchedules } from '../hooks/useRecurringSchedules';
 import { useRewardsWallet } from '../hooks/useRewards';
+import { buildWelcomeText } from '../utils/assistantCapabilities';
 import { mapAssistantPayloadToNara } from '../utils/naraStateMapper';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'SahabatWondr'>;
-
-const QUICK_PROMPTS = [
-  'Transfer ke Siti 200rb',
-  'Transfer ke Andi 500rb',
-  'Isi GoPay 100rb',
-  'Bayar listrik rumah',
-  'Split bill Resto Menteng ke Siti dan Dewi sama rata',
-  'Jadwalin transfer uang kos 1,5jt ke Dewi tiap tanggal 1',
-  'Kenapa pengeluaran bulan ini bengkak?',
-  'Cek progres quest aku',
-  'Bulan ini habis berapa buat makan?',
-  'Transfer ke Siti 11jt',
-] as const;
 
 const IDLE_STATUS_TEXT = 'NARA · Siap bantu transaksi';
 
@@ -51,8 +40,16 @@ export function SahabatWondrScreen({ navigation, route }: Props) {
   const insets = useSafeAreaInsets();
   const listRef = useRef<FlatList<ChatMessageItem>>(null);
 
-  const { messages, isThinking, thinkingReaction, sendMessage, sendVoiceMessage, resetChat } =
-    useAssistantChat();
+  const { capabilities, suggestions, quickPrompts } = useAssistantSuggestions();
+  const {
+    messages,
+    isThinking,
+    thinkingReaction,
+    sendMessage,
+    sendVoiceMessage,
+    retryMessage,
+    resetChat,
+  } = useAssistantChat({ welcomeText: buildWelcomeText(capabilities) });
   const { data: schedules = [] } = useRecurringSchedules();
   const { data: rewardsWallet } = useRewardsWallet();
 
@@ -104,13 +101,24 @@ export function SahabatWondrScreen({ navigation, route }: Props) {
       <ChatBubble
         item={item}
         showFollowUps={item.id === lastMessageId && !isThinking}
+        suggestions={suggestions}
         cardActions={cardActions}
         liveQuests={rewardsWallet?.quests}
         isActionBusy={isActionBusy}
         onFollowUpChip={handleFollowUpChip}
+        onRetry={retryMessage}
       />
     ),
-    [cardActions, handleFollowUpChip, isActionBusy, isThinking, lastMessageId, rewardsWallet?.quests]
+    [
+      cardActions,
+      handleFollowUpChip,
+      isActionBusy,
+      isThinking,
+      lastMessageId,
+      retryMessage,
+      rewardsWallet?.quests,
+      suggestions,
+    ]
   );
 
   return (
@@ -130,11 +138,13 @@ export function SahabatWondrScreen({ navigation, route }: Props) {
         style={styles.flex}
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       >
-        <RecurringScheduleBanner
-          schedules={schedules}
-          onRun={runRecurringSchedule}
-          onDelete={deleteRecurring}
-        />
+        {capabilities.recurringSchedules ? (
+          <RecurringScheduleBanner
+            schedules={schedules}
+            onRun={runRecurringSchedule}
+            onDelete={deleteRecurring}
+          />
+        ) : null}
 
         <FlatList
           ref={listRef}
@@ -149,14 +159,14 @@ export function SahabatWondrScreen({ navigation, route }: Props) {
           }
         />
 
-        <QuickPromptBar prompts={QUICK_PROMPTS} onSelect={handleQuickPrompt} />
+        <QuickPromptBar prompts={quickPrompts} onSelect={handleQuickPrompt} />
 
         <ChatComposer
           bottomInset={insets.bottom}
           isBusy={isThinking}
           onSend={handleSendFromComposer}
           onPressVoice={handleOpenVoice}
-          onPressReceipt={handleOpenReceipt}
+          onPressReceipt={capabilities.receiptScan ? handleOpenReceipt : undefined}
         />
       </KeyboardAvoidingView>
 
@@ -166,12 +176,14 @@ export function SahabatWondrScreen({ navigation, route }: Props) {
         onSubmitVoice={sendVoiceMessage}
       />
 
-      <ReceiptSplitModal
-        visible={receiptModalVisible}
-        onClose={() => setReceiptModalVisible(false)}
-        onCreateSplitBill={createSplitBill}
-        isBusy={isActionBusy}
-      />
+      {capabilities.receiptScan ? (
+        <ReceiptSplitModal
+          visible={receiptModalVisible}
+          onClose={() => setReceiptModalVisible(false)}
+          onCreateSplitBill={createSplitBill}
+          isBusy={isActionBusy}
+        />
+      ) : null}
 
       <BrandedLoader visible={isActionBusy} variant="overlay" />
     </SafeAreaView>

@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useEffectEvent, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Animated,
@@ -30,6 +30,11 @@ const SPEECH_RECORDING_OPTIONS: RecordingOptions = {
   numberOfChannels: 1,
   bitRate: 24000,
 };
+
+/** Voice commands are short; a cap keeps uploads small and speech-to-text within the server's time limit. */
+const MAX_VOICE_DURATION_SEC = 30;
+/** Show an auto-stop countdown during the last few seconds. */
+const AUTO_STOP_WARNING_SEC = 5;
 
 const VOICE_TRANSCRIPT_SAMPLES = [
   'Transfer ke Siti dua ratus ribu',
@@ -252,6 +257,18 @@ export function VoiceRecorderModal({
   const liveSeconds = Math.floor(
     (recorderState.durationMillis || audioRecorder.currentTime * 1000) / 1000
   );
+  const secondsLeft = Math.max(0, MAX_VOICE_DURATION_SEC - liveSeconds);
+  const isNearLimit = secondsLeft <= AUTO_STOP_WARNING_SEC;
+
+  // Stop and send automatically once the recording hits the limit.
+  const autoStopRecording = useEffectEvent(() => {
+    void handleStopAndNext();
+  });
+  useEffect(() => {
+    if (step !== 'RECORDING') return;
+    const timer = setTimeout(autoStopRecording, MAX_VOICE_DURATION_SEC * 1000);
+    return () => clearTimeout(timer);
+  }, [step]);
 
   return (
     <BottomSheetModal
@@ -350,10 +367,17 @@ export function VoiceRecorderModal({
             </View>
           </View>
 
-          <Text style={styles.timerText}>{formatTimer(liveSeconds)}</Text>
-          <View style={styles.liveBadge}>
+          <Text style={[styles.timerText, isNearLimit && styles.timerTextWarning]}>
+            {formatTimer(liveSeconds)}
+            <Text style={styles.timerLimit}> / {formatTimer(MAX_VOICE_DURATION_SEC)}</Text>
+          </Text>
+          <View style={styles.liveBadge} accessibilityLiveRegion="polite">
             <View style={styles.liveDot} />
-            <Text style={styles.liveLabel}>Sedang merekam audio...</Text>
+            <Text style={styles.liveLabel}>
+              {isNearLimit
+                ? `Berhenti otomatis dalam ${secondsLeft} dtk`
+                : 'Sedang merekam audio...'}
+            </Text>
           </View>
 
           <View style={styles.actionRow}>
@@ -517,6 +541,13 @@ const styles = StyleSheet.create({
     ...typography.h1,
     color: colors.textPrimary,
     fontVariant: ['tabular-nums'],
+  },
+  timerTextWarning: {
+    color: colors.expenseCoral,
+  },
+  timerLimit: {
+    ...typography.body,
+    color: colors.textMuted,
   },
   liveBadge: {
     flexDirection: 'row',

@@ -22,6 +22,7 @@ export type ApiErrorCode =
   | 'REFRESH_TOKEN_EXPIRED'
   | 'FEATURE_MAINTENANCE'
   | 'NETWORK_ERROR'
+  | 'TIMEOUT'
   | 'UNKNOWN_ERROR';
 
 export interface ApiValidationError {

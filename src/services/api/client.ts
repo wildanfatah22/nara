@@ -108,6 +108,13 @@ function normalizeAxiosError(err: AxiosError<ApiResponse<unknown>>): ApiClientEr
         err.message
       );
     }
+    if (err.code === AxiosError.ECONNABORTED || err.code === AxiosError.ETIMEDOUT) {
+      return new ApiClientError(
+        'Server butuh waktu terlalu lama untuk merespons. Coba lagi, ya.',
+        0,
+        'TIMEOUT'
+      );
+    }
     return new ApiClientError(
       'Koneksi terputus. Periksa jaringan internet kamu.',
       0,
