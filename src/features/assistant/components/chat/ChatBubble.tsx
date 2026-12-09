@@ -3,7 +3,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Mic, RotateCcw } from 'lucide-react-native';
 import { NaraMascot } from '@/components';
 import type { QuestItem } from '@/services/api/types';
-import { colors, interaction, naraColors, radius, spacing, typography } from '@/theme';
+import { colors, interaction, radius, spacing, typography } from '@/theme';
 import type { ChatMessageItem } from '../../hooks/useAssistantChat';
 import type { AssistantCardActions } from '../../hooks/useAssistantCardActions';
 import { getFollowUpChipsForIntent, type NaraFollowUpChip } from '../../utils/naraCompanionHelpers';
@@ -12,8 +12,12 @@ import { mapAssistantPayloadToNara } from '../../utils/naraStateMapper';
 import { describeChatMessage } from '../../utils/chatAccessibility';
 import { AssistantIntentCards } from '../AssistantIntentCards';
 
+const AVATAR_SIZE = 28;
+
 interface ChatBubbleProps {
   item: ChatMessageItem;
+  /** First message of a run from the same sender: shows NARA's face and the bubble's corner. */
+  isFirstInGroup: boolean;
   /** Follow-up chips and "Coba lagi" only show under the latest assistant reply while idle. */
   showFollowUps: boolean;
   /** The user's own recipient / e-wallet, used to fill the follow-up chips. */
@@ -25,9 +29,10 @@ interface ChatBubbleProps {
   onRetry: (messageId: string) => void;
 }
 
-/** One chat message: NARA avatar + bubble, optional action card and follow-up chips. */
+/** One chat message, grouped like a messaging app: NARA's face only on the first of a run. */
 export const ChatBubble = memo(function ChatBubble({
   item,
+  isFirstInGroup,
   showFollowUps,
   suggestions,
   cardActions,
@@ -44,10 +49,33 @@ export const ChatBubble = memo(function ChatBubble({
       : [];
   const canRetry = !isUser && showFollowUps && Boolean(item.retry);
 
+  if (isUser) {
+    return (
+      <View style={[styles.row, styles.rowUser, isFirstInGroup && styles.groupStart]}>
+        <View
+          style={[styles.bubble, styles.bubbleUser, isFirstInGroup && styles.cornerUser]}
+          accessible
+          accessibilityLabel={describeChatMessage(item)}
+        >
+          {item.isVoice ? (
+            <View style={styles.voiceTag}>
+              <Mic size={12} color={USER_META_COLOR} />
+              <Text style={styles.voiceTagText}>
+                Pesan suara
+                {item.voiceDurationSec ? `, ${item.voiceDurationSec} detik` : ''}
+              </Text>
+            </View>
+          ) : null}
+          <Text style={[styles.text, styles.textUser]}>{item.text}</Text>
+        </View>
+      </View>
+    );
+  }
+
   return (
-    <View style={[styles.row, isUser ? styles.rowUser : styles.rowBot]}>
-      {!isUser ? (
-        <View style={styles.avatar} importantForAccessibility="no-hide-descendants">
+    <View style={[styles.row, isFirstInGroup && styles.groupStart]}>
+      <View style={styles.avatarSlot} importantForAccessibility="no-hide-descendants">
+        {isFirstInGroup ? (
           <NaraMascot
             variant="head"
             mood={
@@ -55,27 +83,19 @@ export const ChatBubble = memo(function ChatBubble({
                 intentType: item.response?.intentType,
               }).mood
             }
-            size={payload ? 40 : 32}
+            size={AVATAR_SIZE}
             backdrop="ivory"
           />
-        </View>
-      ) : null}
+        ) : null}
+      </View>
 
-      <View style={[styles.wrap, isUser ? styles.wrapUser : styles.wrapBot]}>
+      <View style={styles.botColumn}>
         <View
-          style={[styles.bubble, isUser ? styles.bubbleUser : styles.bubbleBot]}
+          style={[styles.bubble, styles.bubbleBot, isFirstInGroup && styles.cornerBot]}
           accessible
           accessibilityLabel={describeChatMessage(item)}
         >
-          {isUser && item.isVoice ? (
-            <View style={styles.voiceTag}>
-              <Mic size={12} color={colors.brandLime} />
-              <Text style={styles.voiceTagText}>
-                Pesan Suara{item.voiceDurationSec ? ` · ${item.voiceDurationSec} dtk` : ''}
-              </Text>
-            </View>
-          ) : null}
-          <Text style={[styles.text, isUser && styles.textUser]}>{item.text}</Text>
+          <Text style={styles.text}>{item.text}</Text>
         </View>
 
         {payload && item.response ? (
@@ -94,9 +114,10 @@ export const ChatBubble = memo(function ChatBubble({
             style={({ pressed }) => [styles.retryBtn, pressed && interaction.pressed]}
             accessibilityRole="button"
             accessibilityLabel="Kirim ulang pesan terakhir"
+            hitSlop={8}
           >
             <RotateCcw size={14} color={colors.tealInk} />
-            <Text style={styles.retryText}>Coba lagi</Text>
+            <Text style={styles.retryText}>Kirim ulang</Text>
           </Pressable>
         ) : null}
 
@@ -106,7 +127,7 @@ export const ChatBubble = memo(function ChatBubble({
               <Pressable
                 key={chip.id}
                 onPress={() => onFollowUpChip(chip)}
-                style={({ pressed }) => [styles.followUpChip, pressed && interaction.pressed]}
+                style={({ pressed }) => [styles.followUpChip, pressed && styles.chipPressed]}
                 accessibilityRole="button"
               >
                 <Text style={styles.followUpText}>{chip.label}</Text>
@@ -119,6 +140,10 @@ export const ChatBubble = memo(function ChatBubble({
   );
 });
 
+const USER_META_COLOR = 'rgba(255, 255, 255, 0.72)';
+const BUBBLE_RADIUS = 18;
+const BUBBLE_CORNER = 6;
+
 const styles = StyleSheet.create({
   row: {
     flexDirection: 'row',
@@ -127,42 +152,42 @@ const styles = StyleSheet.create({
   },
   rowUser: {
     justifyContent: 'flex-end',
+    paddingLeft: spacing.xxxl + spacing.lg,
   },
-  rowBot: {
-    justifyContent: 'flex-start',
+  /** A new speaker gets more air above it than a follow-up line from the same one. */
+  groupStart: {
+    marginTop: spacing.md,
   },
-  avatar: {
-    marginTop: 2,
+  avatarSlot: {
+    width: AVATAR_SIZE,
   },
-  wrap: {
-    maxWidth: '86%',
-    gap: spacing.xs,
-  },
-  wrapUser: {
-    alignItems: 'flex-end',
-  },
-  wrapBot: {
+  botColumn: {
     flex: 1,
+    gap: spacing.sm,
+    paddingRight: spacing.lg,
   },
   bubble: {
-    borderRadius: radius.lg,
+    borderRadius: BUBBLE_RADIUS,
     paddingHorizontal: spacing.md + 2,
-    paddingVertical: spacing.sm + 3,
+    paddingVertical: spacing.sm + 2,
   },
   bubbleUser: {
     backgroundColor: colors.surfaceDark,
-    borderBottomRightRadius: 4,
+  },
+  cornerUser: {
+    borderTopRightRadius: BUBBLE_CORNER,
   },
   bubbleBot: {
-    backgroundColor: colors.bgPrimary,
-    borderWidth: 1,
-    borderColor: colors.borderLight,
-    borderTopLeftRadius: 4,
+    alignSelf: 'flex-start',
+    backgroundColor: colors.tileGray,
+  },
+  cornerBot: {
+    borderTopLeftRadius: BUBBLE_CORNER,
   },
   text: {
-    ...typography.body,
+    fontSize: 15,
+    lineHeight: 21,
     color: colors.textPrimary,
-    lineHeight: 20,
   },
   textUser: {
     color: colors.bgPrimary,
@@ -171,46 +196,42 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 5,
-    marginBottom: 4,
+    marginBottom: 2,
   },
   voiceTagText: {
-    ...typography.micro,
-    color: colors.brandLime,
-    fontWeight: '700',
+    ...typography.caption,
+    color: USER_META_COLOR,
   },
   retryBtn: {
     alignSelf: 'flex-start',
     flexDirection: 'row',
     alignItems: 'center',
-    gap: spacing.xs,
-    borderRadius: radius.pill,
-    borderWidth: 1,
-    borderColor: colors.tealInk,
-    paddingHorizontal: spacing.sm + 4,
-    paddingVertical: spacing.xs + 1,
+    gap: spacing.xs + 2,
+    paddingVertical: spacing.xs,
   },
   retryText: {
-    ...typography.captionMedium,
+    ...typography.bodyBold,
     color: colors.tealInk,
-    fontWeight: '700',
   },
   followUps: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    gap: spacing.xs + 2,
-    marginTop: 2,
+    gap: spacing.sm,
   },
   followUpChip: {
-    backgroundColor: naraColors.ivory,
+    backgroundColor: colors.bgPrimary,
     borderWidth: 1,
-    borderColor: naraColors.ivorySand,
+    borderColor: colors.borderLight,
     borderRadius: radius.pill,
-    paddingHorizontal: spacing.sm + 4,
-    paddingVertical: spacing.xs + 1,
+    paddingHorizontal: spacing.md + 2,
+    paddingVertical: spacing.sm,
+  },
+  chipPressed: {
+    backgroundColor: colors.tileGray,
   },
   followUpText: {
-    ...typography.captionMedium,
-    color: naraColors.navy,
-    fontWeight: '700',
+    ...typography.bodyMedium,
+    fontSize: 13,
+    color: colors.textPrimary,
   },
 });

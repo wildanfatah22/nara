@@ -1,14 +1,14 @@
 import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { NaraMascot } from '@/components';
-import { colors, radius, spacing, typography } from '@/theme';
+import { colors, spacing, typography } from '@/theme';
 import type { OptimisticNaraThinking } from '../../utils/tier0PreClassifier';
 
 /** List footer while NARA is working on a reply. */
 export function ChatThinkingRow({ reaction }: { reaction: OptimisticNaraThinking }) {
   return (
     <View style={styles.row} accessibilityLiveRegion="polite">
-      <NaraMascot variant="head" mood={reaction.mood} size={44} backdrop="ivory" animated />
+      <NaraMascot variant="head" mood={reaction.mood} size={28} backdrop="ivory" animated />
       <View style={styles.bubble}>
         <Text style={styles.text}>{reaction.captionHint}</Text>
       </View>
@@ -19,21 +19,20 @@ export function ChatThinkingRow({ reaction }: { reaction: OptimisticNaraThinking
 const styles = StyleSheet.create({
   row: {
     flexDirection: 'row',
-    alignItems: 'center',
+    alignItems: 'flex-start',
     gap: spacing.sm,
-    paddingVertical: spacing.xs,
+    marginTop: spacing.md,
   },
   bubble: {
-    backgroundColor: colors.bgPrimary,
-    borderRadius: radius.lg,
-    borderTopLeftRadius: 4,
-    borderWidth: 1,
-    borderColor: colors.borderLight,
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.sm,
+    backgroundColor: colors.tileGray,
+    borderRadius: 18,
+    borderTopLeftRadius: 6,
+    paddingHorizontal: spacing.md + 2,
+    paddingVertical: spacing.sm + 2,
   },
   text: {
-    ...typography.captionMedium,
+    ...typography.body,
+    fontStyle: 'italic',
     color: colors.textSecondary,
   },
 });

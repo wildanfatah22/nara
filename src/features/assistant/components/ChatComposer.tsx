@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
-import { Mic, Receipt, Send } from 'lucide-react-native';
-import { colors, radius, spacing, typography } from '@/theme';
+import { ArrowUp, Mic, Receipt } from 'lucide-react-native';
+import { colors, spacing, typography } from '@/theme';
 import { ASSISTANT_MESSAGE_MAX_LENGTH } from '../utils/chatMessages';
 
 /** Show the character counter once the user gets close to the limit. */
@@ -38,7 +38,7 @@ export const ChatComposer = React.memo(function ChatComposer({
     onSend(trimmed);
   };
 
-  const canSend = Boolean(inputText.trim()) && !isBusy;
+  const hasText = Boolean(inputText.trim());
   const remaining = ASSISTANT_MESSAGE_MAX_LENGTH - inputText.length;
   const showCounter = inputText.length >= COUNTER_VISIBLE_FROM;
 
@@ -55,75 +55,69 @@ export const ChatComposer = React.memo(function ChatComposer({
         </Text>
       ) : null}
       <View style={styles.composer}>
-        <Pressable
-          onPress={onPressVoice}
-          disabled={isBusy}
-          style={({ pressed }) => [
-            styles.micBtn,
-            isBusy && styles.btnDisabled,
-            pressed && styles.pressed,
-          ]}
-          accessibilityRole="button"
-          accessibilityLabel="Input suara"
-          accessibilityState={{ disabled: isBusy }}
-        >
-          <Mic size={20} color={colors.textPrimary} />
-        </Pressable>
-
         {onPressReceipt ? (
           <Pressable
             onPress={onPressReceipt}
-            style={({ pressed }) => [styles.micBtn, pressed && styles.pressed]}
+            style={({ pressed }) => [styles.sideBtn, pressed && styles.sidePressed]}
             accessibilityRole="button"
-            accessibilityLabel="Scan struk split bill"
+            accessibilityLabel="Foto struk untuk patungan"
           >
-            <Receipt size={19} color={colors.brandOrangeDark} />
+            <Receipt size={20} color={colors.textPrimary} />
           </Pressable>
         ) : null}
 
         <TextInput
           value={inputText}
           onChangeText={setInputText}
-          placeholder="Ketik perintah, mis. transfer ke Andi 500rb"
+          placeholder="Contoh: transfer ke Andi 50rb"
           placeholderTextColor={colors.textMuted}
           returnKeyType="send"
           onSubmitEditing={handleSend}
           maxLength={ASSISTANT_MESSAGE_MAX_LENGTH}
+          multiline
+          submitBehavior="submit"
           style={styles.textInput}
           accessibilityLabel="Pesan untuk NARA"
-          accessibilityHint={isBusy ? 'NARA sedang menjawab pesan sebelumnya' : undefined}
+          accessibilityHint={isBusy ? 'NARA masih menjawab pesan sebelumnya' : undefined}
         />
 
+        {/* One button, like most messaging apps: mic while empty, send once there is text. */}
         <Pressable
-          onPress={handleSend}
-          disabled={!canSend}
+          onPress={hasText ? handleSend : onPressVoice}
+          disabled={isBusy}
           style={({ pressed }) => [
-            styles.sendBtn,
-            !canSend && styles.sendBtnDisabled,
-            pressed && styles.pressed,
+            styles.actionBtn,
+            isBusy && styles.actionDisabled,
+            pressed && styles.actionPressed,
           ]}
           accessibilityRole="button"
-          accessibilityLabel="Kirim pesan"
-          accessibilityState={{ disabled: !canSend }}
+          accessibilityLabel={hasText ? 'Kirim pesan' : 'Rekam pesan suara'}
+          accessibilityState={{ disabled: isBusy }}
         >
-          <Send size={18} color={colors.textPrimary} />
+          {hasText ? (
+            <ArrowUp size={20} color={colors.bgPrimary} strokeWidth={2.5} />
+          ) : (
+            <Mic size={20} color={colors.bgPrimary} />
+          )}
         </Pressable>
       </View>
     </View>
   );
 });
 
+const ACTION_SIZE = 44;
+
 const styles = StyleSheet.create({
   wrap: {
     paddingHorizontal: spacing.md,
     paddingTop: spacing.sm,
     backgroundColor: colors.bgPrimary,
-    borderTopWidth: 1,
+    borderTopWidth: StyleSheet.hairlineWidth,
     borderTopColor: colors.borderLight,
   },
   composer: {
     flexDirection: 'row',
-    alignItems: 'center',
+    alignItems: 'flex-end',
     gap: spacing.sm,
   },
   counter: {
@@ -135,39 +129,41 @@ const styles = StyleSheet.create({
   counterLimit: {
     color: colors.expenseCoral,
   },
-  btnDisabled: {
-    opacity: 0.5,
-  },
-  micBtn: {
-    width: 42,
-    height: 42,
-    borderRadius: 21,
-    backgroundColor: colors.bgSecondary,
+  sideBtn: {
+    width: ACTION_SIZE,
+    height: ACTION_SIZE,
+    borderRadius: ACTION_SIZE / 2,
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  sidePressed: {
+    backgroundColor: colors.tileGray,
   },
   textInput: {
     flex: 1,
-    minHeight: 42,
-    maxHeight: 96,
-    backgroundColor: colors.bgSecondary,
-    borderRadius: radius.pill,
+    minHeight: ACTION_SIZE,
+    maxHeight: 112,
+    backgroundColor: colors.tileGray,
+    borderRadius: ACTION_SIZE / 2,
     paddingHorizontal: spacing.lg,
-    ...typography.body,
+    paddingTop: 11,
+    paddingBottom: 11,
+    fontSize: 15,
+    lineHeight: 20,
     color: colors.textPrimary,
   },
-  sendBtn: {
-    width: 42,
-    height: 42,
-    borderRadius: 21,
-    backgroundColor: colors.brandTeal,
+  actionBtn: {
+    width: ACTION_SIZE,
+    height: ACTION_SIZE,
+    borderRadius: ACTION_SIZE / 2,
+    backgroundColor: colors.surfaceDark,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  sendBtnDisabled: {
-    backgroundColor: colors.surfaceMuted,
+  actionDisabled: {
+    opacity: 0.35,
   },
-  pressed: {
-    opacity: 0.72,
+  actionPressed: {
+    opacity: 0.8,
   },
 });

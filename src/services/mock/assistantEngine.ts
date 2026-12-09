@@ -367,7 +367,7 @@ export function processAssistantChat(
         intentId,
         intentType: 'GENERAL_HELP',
         replyText:
-          'Analisis Anomali sedang dinonaktifkan di AI Privacy Vault (UU PDP). Aktifkan kembali izin "Analisis Anomali Pengeluaran" di Profil Sahabat jika kamu ingin memeriksa lonjakan kategori.',
+          'Kamu mematikan izin analisis pengeluaran di AI Privacy Vault, jadi aku belum bisa cek kategori yang naik. Nyalakan lagi izin "Analisis Anomali Pengeluaran" di Profil Sahabat kalau mau aku cek.',
         payload: null,
       };
     }
@@ -715,7 +715,7 @@ export function processAssistantChat(
     intentId,
     intentType: 'GENERAL_HELP',
     replyText:
-      'Halo! Saya Sahabat Wondr. Kamu bisa minta saya:\n• Transfer cepat: "Transfer ke Siti 200rb"\n• Top-up & Tagihan: "Isi GoPay 100rb" atau "Bayar listrik rumah"\n• Cek Pengeluaran: "Bulan ini habis berapa buat makan?"',
+      'Coba tulis seperti "transfer ke Siti 200rb", "isi GoPay 100rb", atau "bayar listrik rumah". Mau cek pengeluaran juga bisa, misalnya "bulan ini habis berapa buat makan?"',
     payload: null,
   };
 }

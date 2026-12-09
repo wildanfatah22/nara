@@ -32,16 +32,16 @@ export function MutationQueryCard({
         accessible
         accessibilityLabel={describeAssistantCard(payload) ?? undefined}
       >
-        <Text style={styles.cardEyebrow}>ANALISIS MUTASI DETERMINISTIK</Text>
+        <Text style={styles.cardEyebrow}>Total pengeluaran</Text>
         <Text style={styles.mutationTotal}>{formatIDR(payload.totalAmount)}</Text>
         <Text style={styles.cardSub}>
-          {payload.categoryLabel} · {payload.periodLabel} ({payload.transactionCount} transaksi)
+          {payload.categoryLabel}, {payload.periodLabel}. {payload.transactionCount} transaksi.
         </Text>
       </View>
 
       {payload.topTransactions.length > 0 ? (
         <View style={styles.txList}>
-          <Text style={styles.txHeader}>Transaksi terbesar:</Text>
+          <Text style={styles.txHeader}>Transaksi terbesar</Text>
           {payload.topTransactions.map((tx) => (
             <Pressable
               key={tx.id}
@@ -55,7 +55,7 @@ export function MutationQueryCard({
                   {tx.subtitle}
                 </Text>
                 <Text style={styles.txDate}>
-                  {tx.dateLabel} · {tx.title}
+                  {tx.dateLabel}, {tx.title}
                 </Text>
               </View>
               <View style={styles.txRight}>
@@ -86,10 +86,10 @@ export function SplitBillIntentCard({
 }) {
   return (
     <View style={styles.intentCard}>
-      <Text style={styles.cardEyebrow}>SPLIT BILL OTOMATIS</Text>
+      <Text style={styles.cardEyebrow}>Patungan</Text>
       <Text style={styles.cardTitle}>{payload.merchantName}</Text>
       <Text style={styles.cardSub}>
-        {payload.transactionDateLabel} · Total {formatIDR(payload.totalAmount)}
+        {payload.transactionDateLabel}, total {formatIDR(payload.totalAmount)}
       </Text>
 
       <View style={styles.divider} />
@@ -110,7 +110,7 @@ export function SplitBillIntentCard({
       </View>
 
       <PrimaryButton
-        label="Kirim & Bagikan Split Bill"
+        label="Kirim tagihan patungan"
         disabled={isActionBusy}
         leftIcon={<Share2 size={16} color={colors.textPrimary} />}
         onPress={() => onCreateSplitBill(payload, intentId)}
@@ -139,11 +139,11 @@ export function RecurringIntentCard({
     <View style={styles.intentCard}>
       <View style={styles.eyebrowRow}>
         <CalendarClock size={14} color={colors.brandOrangeDark} />
-        <Text style={styles.cardEyebrow}>JADWAL RUTIN (PENDING APPROVAL)</Text>
+        <Text style={styles.cardEyebrow}>Jadwal rutin, belum aktif</Text>
       </View>
       <Text style={styles.cardTitle}>{d.title}</Text>
       <Text style={styles.cardSub}>
-        {d.recipientName} · {d.bankName} ({d.accountNumber})
+        {d.recipientName}, {d.bankName} {d.accountNumber}
       </Text>
 
       <View style={styles.divider} />
@@ -162,7 +162,7 @@ export function RecurringIntentCard({
       </View>
 
       <PrimaryButton
-        label="Simpan Jadwal Rutin"
+        label="Simpan jadwal"
         disabled={isActionBusy}
         onPress={() => onSaveRecurring(payload, intentId)}
         style={styles.cardCta}
@@ -201,7 +201,7 @@ export function SpendingAnomalyCardList({
           <View style={styles.eyebrowRow}>
             <TrendingUp size={14} color={colors.expenseCoral} />
             <Text style={[styles.cardEyebrow, { color: colors.expenseCoral }]}>
-              DETEKSI ANOMALI PENGELUARAN
+              Pengeluaran naik
             </Text>
           </View>
 
@@ -236,10 +236,10 @@ export function SpendingAnomalyCardList({
                   </View>
                 </View>
                 <Text style={styles.cardSub}>
-                  Saat ini {formatIDR(anom.currentAmount)} · Rata-rata{' '}
+                  Sekarang {formatIDR(anom.currentAmount)}, biasanya{' '}
                   {formatIDR(anom.baselineAverage)}
                 </Text>
-                <Text style={styles.deltaText}>Selisih +{formatIDR(anom.deltaAmount)}</Text>
+                <Text style={styles.deltaText}>Naik {formatIDR(anom.deltaAmount)}</Text>
               </View>
               <ChevronRight size={16} color={colors.textSecondary} />
             </Pressable>
@@ -292,7 +292,7 @@ export function QuestProgressCardList({
       ))}
 
       <PrimaryButton
-        label={`Dompet Badge (${payload.unlockedBadgeCount}) & Voucher (${payload.availableVoucherCount})`}
+        label={`Lihat ${payload.unlockedBadgeCount} badge dan ${payload.availableVoucherCount} voucher`}
         variant="secondary"
         onPress={onOpenRewardsWallet}
       />

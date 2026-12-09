@@ -2,7 +2,7 @@ import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { NaraMascot } from '@/components';
 import type { AssistantPayload } from '@/services/api/types';
-import { colors, naraColors, radius, spacing, typography } from '@/theme';
+import { colors, radius, spacing, typography } from '@/theme';
 import { mapAssistantPayloadToNara } from '../../utils/naraStateMapper';
 
 export function IntentNaraBanner({
@@ -31,7 +31,7 @@ export function IntentNaraBanner({
 export const intentCardStyles = StyleSheet.create({
   intentCard: {
     backgroundColor: colors.bgPrimary,
-    borderRadius: radius.lg,
+    borderRadius: radius.md,
     borderWidth: 1,
     borderColor: colors.borderLight,
     padding: spacing.md,
@@ -43,10 +43,8 @@ export const intentCardStyles = StyleSheet.create({
     gap: spacing.xs + 2,
   },
   cardEyebrow: {
-    ...typography.micro,
-    color: colors.brandOrangeDark,
-    fontWeight: '700',
-    letterSpacing: 0.5,
+    ...typography.caption,
+    color: colors.textSecondary,
   },
   cardTitle: {
     ...typography.bodyBold,
@@ -110,7 +108,7 @@ export const intentCardStyles = StyleSheet.create({
   candidateCard: {
     width: 178,
     backgroundColor: colors.bgPrimary,
-    borderRadius: radius.lg,
+    borderRadius: radius.md,
     borderWidth: 1,
     borderColor: colors.borderLight,
     padding: spacing.md,
@@ -310,16 +308,10 @@ export const intentCardStyles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.sm,
-    backgroundColor: naraColors.ivory,
-    borderRadius: radius.md,
-    paddingHorizontal: spacing.sm + 2,
-    paddingVertical: spacing.xs + 2,
-    borderWidth: 1,
-    borderColor: naraColors.ivorySand,
   },
   naraBannerText: {
-    ...typography.captionMedium,
-    color: naraColors.navy,
+    ...typography.bodyMedium,
+    color: colors.textPrimary,
     flex: 1,
   },
 });

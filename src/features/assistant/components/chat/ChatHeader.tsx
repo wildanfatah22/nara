@@ -15,6 +15,8 @@ interface ChatHeaderProps {
   onReset: () => void;
 }
 
+const ICON_COLOR = colors.textPrimary;
+
 /** Chat app bar: back, NARA + live status (opens Privacy Vault), profile, rewards, reset. */
 export function ChatHeader({
   mood,
@@ -29,38 +31,38 @@ export function ChatHeader({
   return (
     <View style={styles.header}>
       <IconButton label="Kembali" onPress={onBack}>
-        <ArrowLeft size={22} color={colors.textPrimary} />
+        <ArrowLeft size={22} color={ICON_COLOR} />
       </IconButton>
 
       <Pressable
         onPress={onOpenPrivacy}
-        style={styles.center}
+        style={({ pressed }) => [styles.identity, pressed && interaction.pressed]}
         accessibilityRole="button"
         accessibilityLabel={`Sahabat Wondr. ${statusText}. Buka AI Privacy Vault`}
       >
-        <View style={styles.titleRow}>
-          <NaraMascot variant="head" mood={mood} size={40} backdrop="ivory" animated={isThinking} />
-          <View style={styles.titleCol}>
-            <Text style={styles.title}>Sahabat Wondr</Text>
-            <View style={styles.titleRow}>
-              <ShieldCheck size={12} color={colors.brandTealPressed} />
-              <Text style={styles.status} numberOfLines={1}>
-                {statusText}
-              </Text>
-            </View>
+        <NaraMascot variant="head" mood={mood} size={36} backdrop="ivory" animated={isThinking} />
+        <View style={styles.titleCol}>
+          <Text style={styles.title} numberOfLines={1}>
+            Sahabat Wondr
+          </Text>
+          <View style={styles.statusRow}>
+            <ShieldCheck size={11} color={colors.tealInk} />
+            <Text style={styles.status} numberOfLines={1}>
+              {statusText}
+            </Text>
           </View>
         </View>
       </Pressable>
 
-      <View style={styles.right}>
-        <IconButton label="Profil Sahabat dan Badge" onPress={onOpenProfile}>
-          <Award size={18} color={colors.brandTealPressed} />
+      <View style={styles.actions}>
+        <IconButton label="Profil Sahabat dan badge" onPress={onOpenProfile}>
+          <Award size={19} color={ICON_COLOR} />
         </IconButton>
-        <IconButton label="Quest dan Reward" onPress={onOpenRewards}>
-          <Trophy size={18} color={colors.brandOrangeDark} />
+        <IconButton label="Quest dan reward" onPress={onOpenRewards}>
+          <Trophy size={19} color={ICON_COLOR} />
         </IconButton>
-        <IconButton label="Reset percakapan" onPress={onReset}>
-          <RotateCcw size={18} color={colors.textPrimary} />
+        <IconButton label="Mulai percakapan baru" onPress={onReset}>
+          <RotateCcw size={19} color={ICON_COLOR} />
         </IconButton>
       </View>
     </View>
@@ -79,9 +81,10 @@ function IconButton({
   return (
     <Pressable
       onPress={onPress}
-      style={({ pressed }) => [styles.iconBtn, pressed && interaction.pressed]}
+      style={({ pressed }) => [styles.iconBtn, pressed && styles.iconPressed]}
       accessibilityRole="button"
       accessibilityLabel={label}
+      hitSlop={4}
     >
       {children}
     </Pressable>
@@ -92,47 +95,50 @@ const styles = StyleSheet.create({
   header: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: spacing.lg,
-    paddingVertical: spacing.md,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.borderLight,
+    paddingLeft: spacing.xs,
+    paddingRight: spacing.sm,
+    paddingVertical: spacing.sm,
     backgroundColor: colors.bgPrimary,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: colors.borderLight,
   },
   iconBtn: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
+    width: 40,
+    height: 40,
+    borderRadius: 20,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  center: {
+  iconPressed: {
+    backgroundColor: colors.tileGray,
+  },
+  identity: {
     flex: 1,
+    flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'center',
-    paddingHorizontal: spacing.xs,
+    gap: spacing.sm + 2,
+    paddingLeft: spacing.xs,
   },
   titleCol: {
     flexShrink: 1,
-    gap: 1,
-  },
-  right: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 2,
-  },
-  titleRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
   },
   title: {
     ...typography.h3,
+    fontWeight: '700',
     color: colors.textPrimary,
   },
+  statusRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+  },
   status: {
-    ...typography.micro,
+    ...typography.caption,
     color: colors.textSecondary,
     flexShrink: 1,
+  },
+  actions: {
+    flexDirection: 'row',
+    alignItems: 'center',
   },
 });

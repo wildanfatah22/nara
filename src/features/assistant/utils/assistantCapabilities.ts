@@ -31,5 +31,5 @@ export function buildWelcomeText(capabilities: AssistantCapabilities): string {
   skills.push('cek pengeluaran borosmu');
 
   const list = `${skills.slice(0, -1).join(', ')}, atau ${skills[skills.length - 1]}`;
-  return `Halo! Saya Sahabat Wondr. Ketik perintah ${list}. Saya siapkan semuanya secara aman.`;
+  return `Aku bisa bantu ${list}. Uang baru berpindah setelah kamu cek dan masukkan PIN.`;
 }

@@ -124,7 +124,7 @@ export function mapAssistantPayloadToNara(
         mood: 'confident',
         pose: 'explaining',
         prop: 'chart',
-        captionHint: 'Ini catatan mutasi deterministikmu',
+        captionHint: 'Ini rincian pengeluaranmu',
       };
 
     case 'SPENDING_ANOMALY':

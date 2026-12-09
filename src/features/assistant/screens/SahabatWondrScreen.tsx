@@ -15,7 +15,6 @@ import { ChatBubble } from '../components/chat/ChatBubble';
 import { ChatHeader } from '../components/chat/ChatHeader';
 import { ChatThinkingRow } from '../components/chat/ChatThinkingRow';
 import { ChatWelcomeHero } from '../components/chat/ChatWelcomeHero';
-import { QuickPromptBar } from '../components/chat/QuickPromptBar';
 import { RecurringScheduleBanner } from '../components/chat/RecurringScheduleBanner';
 import { ChatComposer } from '../components/ChatComposer';
 import { ReceiptSplitModal } from '../components/ReceiptSplitModal';
@@ -31,7 +30,8 @@ import { mapAssistantPayloadToNara } from '../utils/naraStateMapper';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'SahabatWondr'>;
 
-const IDLE_STATUS_TEXT = 'NARA · Siap bantu transaksi';
+const IDLE_STATUS_TEXT = 'Siap bantu transaksimu';
+const NO_STARTERS: readonly string[] = [];
 
 function findLast(
   messages: ChatMessageItem[],
@@ -60,7 +60,8 @@ export function SahabatWondrScreen({ navigation, route }: Props) {
   const { data: schedules = [] } = useRecurringSchedules();
   const { data: rewardsWallet } = useRewardsWallet();
 
-  const lastUserCommand = useMemo(() => findLast(messages, 'USER')?.text ?? '', [messages]);
+  const lastUserMessage = useMemo(() => findLast(messages, 'USER'), [messages]);
+  const lastUserCommand = lastUserMessage?.text ?? '';
   const lastAssistantMessage = useMemo(() => findLast(messages, 'ASSISTANT'), [messages]);
   useAnnounceNewReply(lastAssistantMessage);
 
@@ -105,9 +106,10 @@ export function SahabatWondrScreen({ navigation, route }: Props) {
 
   const lastMessageId = messages[messages.length - 1]?.id;
   const renderBubble = useCallback(
-    ({ item }: { item: ChatMessageItem }) => (
+    ({ item, index }: { item: ChatMessageItem; index: number }) => (
       <ChatBubble
         item={item}
+        isFirstInGroup={index === 0 || messages[index - 1]?.sender !== item.sender}
         showFollowUps={item.id === lastMessageId && !isThinking}
         suggestions={suggestions}
         cardActions={cardActions}
@@ -123,6 +125,7 @@ export function SahabatWondrScreen({ navigation, route }: Props) {
       isActionBusy,
       isThinking,
       lastMessageId,
+      messages,
       retryMessage,
       rewardsWallet?.quests,
       suggestions,
@@ -161,13 +164,17 @@ export function SahabatWondrScreen({ navigation, route }: Props) {
           renderItem={renderBubble}
           contentContainerStyle={styles.chatContent}
           onContentSizeChange={scrollToEnd}
-          ListHeaderComponent={ChatWelcomeHero}
+          ListHeaderComponent={
+            <ChatWelcomeHero
+              starters={lastUserMessage ? NO_STARTERS : quickPrompts}
+              onSelectStarter={handleQuickPrompt}
+              disabled={isThinking}
+            />
+          }
           ListFooterComponent={
             isThinking ? <ChatThinkingRow reaction={thinkingReaction} /> : undefined
           }
         />
-
-        <QuickPromptBar prompts={quickPrompts} onSelect={handleQuickPrompt} disabled={isThinking} />
 
         <ChatComposer
           bottomInset={insets.bottom}
@@ -238,9 +245,9 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   chatContent: {
-    padding: spacing.lg,
-    gap: spacing.md,
-    backgroundColor: colors.bgSecondary,
+    paddingHorizontal: spacing.lg,
+    paddingBottom: spacing.lg,
+    gap: spacing.xs,
     flexGrow: 1,
   },
 });

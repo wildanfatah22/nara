@@ -16,6 +16,7 @@ import {
   describeRecipientCandidate,
   describeTopupOption,
 } from '../../utils/chatAccessibility';
+import { DraftSlip } from './DraftSlip';
 import { IntentNaraBanner, intentCardStyles as styles } from './intentCardStyles';
 
 export function TransferDraftCard({
@@ -30,53 +31,31 @@ export function TransferDraftCard({
     intentId: string
   ) => void;
 }) {
+  const { recipient } = payload.inquiry;
   const total = payload.amount + payload.adminFee;
   return (
-    <View style={styles.intentCard}>
-      <View
-        style={styles.summaryGroup}
-        accessible
-        accessibilityLabel={describeAssistantCard(payload) ?? undefined}
-      >
-        <Text style={styles.cardEyebrow}>DRAF TRANSFER SIAP</Text>
-        <Text style={styles.cardTitle}>{payload.inquiry.recipient.accountHolderName}</Text>
-        <Text style={styles.cardSub}>
-          {payload.inquiry.recipient.bankName} · {payload.inquiry.recipient.accountNumber}
-        </Text>
-
-        <View style={styles.divider} />
-
-        <View style={styles.kvRow}>
-          <Text style={styles.kvLabel}>Sumber dana</Text>
-          <Text style={styles.kvVal}>{payload.sourceAccount.productName}</Text>
-        </View>
-        <View style={styles.kvRow}>
-          <Text style={styles.kvLabel}>Nominal</Text>
-          <Text style={styles.kvVal}>{formatIDR(payload.amount)}</Text>
-        </View>
-        <View style={styles.kvRow}>
-          <Text style={styles.kvLabel}>Biaya BI Fast</Text>
-          <Text style={styles.kvVal}>{formatIDR(payload.adminFee)}</Text>
-        </View>
-        <View style={styles.kvRow}>
-          <Text style={styles.kvLabelBold}>Total</Text>
-          <Text style={styles.kvValBold}>{formatIDR(total)}</Text>
-        </View>
-      </View>
-
-      {payload.isExtremeAmount && payload.extremeWarningText ? (
-        <View style={styles.warningBox}>
-          <NaraMascot variant="head" mood="concerned" size={40} backdrop="white" />
-          <Text style={styles.warningText}>{payload.extremeWarningText}</Text>
-        </View>
-      ) : null}
-
-      <PrimaryButton
-        label="Lanjut ke Konfirmasi"
-        onPress={() => onConfirmTransfer(payload, intentId)}
-        style={styles.cardCta}
-      />
-    </View>
+    <DraftSlip
+      lead="Transfer ke"
+      title={recipient.accountHolderName}
+      subtitle={`${recipient.bankName} ${recipient.accountNumber}`}
+      amount={formatIDR(payload.amount)}
+      rows={[
+        { label: 'Dari rekening', value: payload.sourceAccount.productName },
+        { label: 'Biaya transfer', value: formatIDR(payload.adminFee) },
+        { label: 'Total dipotong', value: formatIDR(total), emphasis: true },
+      ]}
+      accessibilityLabel={describeAssistantCard(payload) ?? undefined}
+      notice={
+        payload.isExtremeAmount && payload.extremeWarningText ? (
+          <View style={styles.warningBox}>
+            <NaraMascot variant="head" mood="concerned" size={36} backdrop="white" />
+            <Text style={styles.warningText}>{payload.extremeWarningText}</Text>
+          </View>
+        ) : null
+      }
+      ctaLabel="Lanjut ke konfirmasi"
+      onPressCta={() => onConfirmTransfer(payload, intentId)}
+    />
   );
 }
 
@@ -108,7 +87,7 @@ export function DisambiguationCarousel({
             {cand.accountHolderName}
           </Text>
           <Text style={styles.candBank}>
-            {cand.bankName} · ****{cand.last4Digits}
+            {cand.bankName} ****{cand.last4Digits}
           </Text>
           <View style={styles.selectPill}>
             <Text style={styles.selectPillText}>Pilih</Text>
@@ -131,7 +110,7 @@ export function NotFoundRecipientCard({
     <View style={styles.intentCard}>
       <IntentNaraBanner payload={payload} />
       <PrimaryButton
-        label="Cari Rekening Baru"
+        label="Tambah penerima baru"
         variant="secondary"
         leftIcon={<Search size={16} color={colors.textPrimary} />}
         onPress={onOpenNewRecipient}
@@ -173,7 +152,7 @@ export function InsufficientBalanceCard({
 
       {payload.alternativeSources.length > 0 ? (
         <View style={styles.altList}>
-          <Text style={styles.altHeading}>Ganti ke sumber dana lain:</Text>
+          <Text style={styles.altHeading}>Pakai rekening lain</Text>
           {payload.alternativeSources.map((alt) => (
             <Pressable
               key={alt.id}
@@ -206,48 +185,27 @@ export function TopupBillCard({
     intentId: string
   ) => void;
 }) {
-  const total = payload.amount + payload.option.adminFee;
+  const { option } = payload;
+  const total = payload.amount + option.adminFee;
   return (
-    <View style={styles.intentCard}>
-      <View
-        style={styles.summaryGroup}
-        accessible
-        accessibilityLabel={describeAssistantCard(payload) ?? undefined}
-      >
-        <Text style={styles.cardEyebrow}>
-          {payload.option.category === 'EWALLET' ? 'TOP-UP KONTEKSTUAL' : 'TAGIHAN KONTEKSTUAL'}
-        </Text>
-        <Text style={styles.cardTitle}>{payload.option.customerLabel}</Text>
-        <Text style={styles.cardSub}>
-          {payload.option.providerName} · ID {payload.option.customerId}
-        </Text>
-
-        <View style={styles.divider} />
-
-        <View style={styles.kvRow}>
-          <Text style={styles.kvLabel}>Sumber dana</Text>
-          <Text style={styles.kvVal}>{payload.sourceAccount.productName}</Text>
-        </View>
-        <View style={styles.kvRow}>
-          <Text style={styles.kvLabel}>Nominal</Text>
-          <Text style={styles.kvVal}>{formatIDR(payload.amount)}</Text>
-        </View>
-        <View style={styles.kvRow}>
-          <Text style={styles.kvLabel}>Biaya admin</Text>
-          <Text style={styles.kvVal}>{formatIDR(payload.option.adminFee)}</Text>
-        </View>
-        <View style={styles.kvRow}>
-          <Text style={styles.kvLabelBold}>Total</Text>
-          <Text style={styles.kvValBold}>{formatIDR(total)}</Text>
-        </View>
-      </View>
-
-      <PrimaryButton
-        label="Lanjut ke Konfirmasi"
-        onPress={() => onConfirmTopupBill(payload, intentId)}
-        style={styles.cardCta}
-      />
-    </View>
+    <DraftSlip
+      lead={option.category === 'EWALLET' ? `Isi saldo ${option.providerName}` : 'Bayar tagihan'}
+      title={option.customerLabel}
+      subtitle={
+        option.category === 'EWALLET'
+          ? `ID ${option.customerId}`
+          : `${option.providerName}, ID ${option.customerId}`
+      }
+      amount={formatIDR(payload.amount)}
+      rows={[
+        { label: 'Dari rekening', value: payload.sourceAccount.productName },
+        { label: 'Biaya admin', value: formatIDR(option.adminFee) },
+        { label: 'Total dipotong', value: formatIDR(total), emphasis: true },
+      ]}
+      accessibilityLabel={describeAssistantCard(payload) ?? undefined}
+      ctaLabel="Lanjut ke konfirmasi"
+      onPressCta={() => onConfirmTopupBill(payload, intentId)}
+    />
   );
 }
 
@@ -272,7 +230,7 @@ export function TopupBillMultiCard({
             <Text style={styles.cardTitle}>{opt.customerLabel}</Text>
             <Text style={styles.cardSub}>
               ID {opt.customerId}
-              {opt.billAmount ? ` · Tagihan ${formatIDR(opt.billAmount)}` : ''}
+              {opt.billAmount ? `, tagihan ${formatIDR(opt.billAmount)}` : ''}
             </Text>
           </View>
           <ChevronRight size={18} color={colors.textSecondary} />
