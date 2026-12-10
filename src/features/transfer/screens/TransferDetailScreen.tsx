@@ -23,7 +23,7 @@ import {
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { RootStackParamList } from '@/app/navigation/types';
 import { BottomSheetModal, CustomNumpad, PrimaryButton, SourceAccountPickerModal, ScreenHeader } from '@/components';
-import { useTransaksiData } from '@/features/transaksi/hooks/useTransaksiData';
+import { useAccounts } from '@/features/transaksi/hooks/useTransaksiData';
 import type { TransferMethodOption, TransferPurposeOption } from '@/services/api/types';
 import { useUiStore } from '@/store/uiStore';
 import { colors, radius, spacing, typography } from '@/theme';
@@ -45,7 +45,7 @@ export function TransferDetailScreen({ navigation, route }: Props) {
   const insets = useSafeAreaInsets();
   const openComingSoon = useUiStore((s) => s.openComingSoon);
 
-  const { accounts } = useTransaksiData();
+  const { accounts } = useAccounts();
   const [selectedSourceId, setSelectedSourceId] = useState<string | null>(null);
   const [sourcePickerVisible, setSourcePickerVisible] = useState(false);
   const sourceAccount =

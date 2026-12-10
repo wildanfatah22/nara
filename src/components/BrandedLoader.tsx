@@ -1,6 +1,7 @@
 import React, { useEffect } from 'react';
 import { Modal, StyleSheet, View } from 'react-native';
 import Animated, {
+  cancelAnimation,
   Easing,
   useAnimatedStyle,
   useSharedValue,
@@ -24,17 +25,19 @@ export function BrandedLoader({ visible = true, variant = 'light' }: BrandedLoad
   const rotation = useSharedValue(0);
 
   useEffect(() => {
-    if (!visible) return;
-    rotation.value = 0;
-    rotation.value = withRepeat(
-      withTiming(360, { duration: 1100, easing: Easing.linear }),
-      -1,
-      false
-    );
+    // Hidden loaders stay mounted on some screens; stop the infinite spin so it doesn't keep
+    // running on the UI thread.
+    if (!visible) {
+      cancelAnimation(rotation);
+      return;
+    }
+    rotation.set(0);
+    rotation.set(withRepeat(withTiming(360, { duration: 1100, easing: Easing.linear }), -1, false));
+    return () => cancelAnimation(rotation);
   }, [visible, rotation]);
 
   const animatedStyle = useAnimatedStyle(() => ({
-    transform: [{ rotate: `${rotation.value}deg` }],
+    transform: [{ rotate: `${rotation.get()}deg` }],
   }));
 
   const loaderSpinner = (

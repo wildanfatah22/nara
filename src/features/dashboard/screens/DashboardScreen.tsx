@@ -25,12 +25,10 @@ const DASHBOARD_TABS = [
 export function DashboardScreen({ navigation }: Props) {
   const insets = useSafeAreaInsets();
   const touchActivity = useAuthStore((s) => s.touchActivity);
-  const {
-    activeDashboardTab,
-    setActiveDashboardTab,
-    shouldShowDashboardSkeleton,
-    setShouldShowDashboardSkeleton,
-  } = useUiStore();
+  const activeDashboardTab = useUiStore((s) => s.activeDashboardTab);
+  const setActiveDashboardTab = useUiStore((s) => s.setActiveDashboardTab);
+  const shouldShowDashboardSkeleton = useUiStore((s) => s.shouldShowDashboardSkeleton);
+  const setShouldShowDashboardSkeleton = useUiStore((s) => s.setShouldShowDashboardSkeleton);
 
   const selectedInsightPeriod = useUiStore((s) => s.selectedInsightPeriod);
   const [notifVisible, setNotifVisible] = useState(false);

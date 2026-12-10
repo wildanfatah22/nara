@@ -1,4 +1,10 @@
-import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
+import {
+  keepPreviousData,
+  useMutation,
+  useQuery,
+  useQueryClient,
+  type QueryClient,
+} from '@tanstack/react-query';
 import { apiService } from '@/services';
 import { BALANCE_AFFECTED_KEYS, queryKeys } from '@/services/api/queryKeys';
 import type {
@@ -32,6 +38,8 @@ export function useRecipients(tab: RecipientTab, searchQuery: string) {
   return useQuery({
     queryKey: queryKeys.transfers.recipients(tab, searchQuery),
     queryFn: () => apiService.getRecipients({ tab, q: searchQuery }),
+    // Keep the current list on screen while the next search result loads (no flicker).
+    placeholderData: keepPreviousData,
   });
 }
 

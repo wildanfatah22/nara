@@ -12,7 +12,7 @@ import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { RootStackParamList } from '@/app/navigation/types';
 import { SegmentedPillTabs, SkeletonShimmer } from '@/components';
 import { ENV } from '@/config/env';
-import { useTransaksiData } from '@/features/transaksi/hooks/useTransaksiData';
+import { useAccounts } from '@/features/transaksi/hooks/useTransaksiData';
 import type { RecapType } from '@/services/api/types';
 import { useUiStore } from '@/store/uiStore';
 import { colors, radius, spacing, typography } from '@/theme';
@@ -41,7 +41,7 @@ export function RekapDetailScreen({ navigation }: Props) {
   const selectedPeriod = useUiStore((s) => s.selectedInsightPeriod);
   const setSelectedPeriod = useUiStore((s) => s.setSelectedInsightPeriod);
 
-  const { accounts } = useTransaksiData();
+  const { accounts } = useAccounts();
   const recapQuery = useFinancialRecap(selectedPeriod, selectedAccountIds, recapType);
 
   const periodIdx = AVAILABLE_PERIODS.indexOf(selectedPeriod);

@@ -1,24 +1,10 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import {
-  FlatList,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  View,
-} from 'react-native';
+import { FlatList, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import {
-  Info,
-  QrCode,
-  ReceiptText,
-  Send,
-  SlidersHorizontal,
-  Wallet,
-} from 'lucide-react-native';
+import { Info, QrCode, ReceiptText, Send, SlidersHorizontal, Wallet } from 'lucide-react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { RootStackParamList } from '@/app/navigation/types';
-import { SkeletonShimmer, ScreenHeader } from '@/components';
+import { QueryErrorState, SkeletonShimmer, ScreenHeader } from '@/components';
 import { ENV } from '@/config/env';
 import type { TransactionHistoryItem } from '@/services/api/types';
 import { DEFAULT_HISTORY_FILTER, useUiStore } from '@/store/uiStore';
@@ -53,9 +39,7 @@ export function TransactionHistoryScreen({ navigation }: Props) {
   const filter = useUiStore((s) => s.transactionHistoryFilter);
   const setFilter = useUiStore((s) => s.setTransactionHistoryFilter);
   const shouldShowHistorySkeleton = useUiStore((s) => s.shouldShowHistorySkeleton);
-  const setShouldShowHistorySkeleton = useUiStore(
-    (s) => s.setShouldShowHistorySkeleton
-  );
+  const setShouldShowHistorySkeleton = useUiStore((s) => s.setShouldShowHistorySkeleton);
 
   const [aboutVisible, setAboutVisible] = useState(false);
 
@@ -184,12 +168,20 @@ export function TransactionHistoryScreen({ navigation }: Props) {
           keyExtractor={(r) => r.key}
           contentContainerStyle={styles.listContent}
           ListEmptyComponent={
-            <View style={styles.emptyBox}>
-              <Text style={styles.emptyTitle}>Tidak ada transaksi ditemukan</Text>
-              <Text style={styles.emptyDesc}>
-                Coba ubah bulan atau kriteria filter untuk melihat riwayat transaksi lainnya.
-              </Text>
-            </View>
+            historyQuery.isError ? (
+              <QueryErrorState
+                subject="riwayat transaksi"
+                onRetry={() => void historyQuery.refetch()}
+                isRetrying={historyQuery.isFetching}
+              />
+            ) : (
+              <View style={styles.emptyBox}>
+                <Text style={styles.emptyTitle}>Tidak ada transaksi ditemukan</Text>
+                <Text style={styles.emptyDesc}>
+                  Coba ubah bulan atau kriteria filter untuk melihat riwayat transaksi lainnya.
+                </Text>
+              </View>
+            )
           }
           renderItem={({ item: row }) => {
             if (row.kind === 'date') {
@@ -217,17 +209,10 @@ export function TransactionHistoryScreen({ navigation }: Props) {
                 </View>
 
                 <View style={styles.txRight}>
-                  <Text
-                    style={[
-                      styles.txAmount,
-                      isIncome && styles.incomeText,
-                    ]}
-                  >
+                  <Text style={[styles.txAmount, isIncome && styles.incomeText]}>
                     {isIncome ? `+${formatIDR(tx.amount)}` : `-${formatIDR(tx.amount)}`}
                   </Text>
-                  <Text style={[styles.txStatus, { color: statusColor }]}>
-                    {tx.statusLabel}
-                  </Text>
+                  <Text style={[styles.txStatus, { color: statusColor }]}>{tx.statusLabel}</Text>
                 </View>
               </View>
             );
@@ -235,10 +220,7 @@ export function TransactionHistoryScreen({ navigation }: Props) {
         />
       )}
 
-      <AboutProofBottomSheet
-        visible={aboutVisible}
-        onClose={() => setAboutVisible(false)}
-      />
+      <AboutProofBottomSheet visible={aboutVisible} onClose={() => setAboutVisible(false)} />
     </SafeAreaView>
   );
 }

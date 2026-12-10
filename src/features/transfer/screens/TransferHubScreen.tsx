@@ -21,6 +21,7 @@ import {
 } from 'lucide-react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { RootStackParamList } from '@/app/navigation/types';
+import { useDebouncedValue } from '@/hooks/useDebouncedValue';
 import { BrandedLoader, SegmentedPillTabs, ScreenHeader } from '@/components';
 import { ApiClientError, type RecipientItem, type RecipientTab } from '@/services/api/types';
 import { useUiStore } from '@/store/uiStore';
@@ -42,6 +43,8 @@ type ListRow =
   | { kind: 'header'; key: string; letter: string }
   | { kind: 'item'; key: string; item: RecipientItem };
 
+const SEARCH_DEBOUNCE_MS = 300;
+
 export function TransferHubScreen({ navigation }: Props) {
   const openComingSoon = useUiStore((s) => s.openComingSoon);
   const showToast = useUiStore((s) => s.showToast);
@@ -50,7 +53,9 @@ export function TransferHubScreen({ navigation }: Props) {
   const [searchQuery, setSearchQuery] = useState('');
   const [saveTarget, setSaveTarget] = useState<SaveRecipientTarget | null>(null);
 
-  const recipientsQuery = useRecipients(activeTab, searchQuery);
+  // One request after typing pauses, not one per keystroke.
+  const debouncedQuery = useDebouncedValue(searchQuery.trim(), SEARCH_DEBOUNCE_MS);
+  const recipientsQuery = useRecipients(activeTab, debouncedQuery);
   const inquiryMutation = useInquiryMutation();
 
   const data = recipientsQuery.data;

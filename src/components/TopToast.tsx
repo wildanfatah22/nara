@@ -7,7 +7,8 @@ import { colors, radius, spacing, typography } from '@/theme';
 
 export function TopToast() {
   const insets = useSafeAreaInsets();
-  const { toast, hideToast } = useUiStore();
+  const toast = useUiStore((s) => s.toast);
+  const hideToast = useUiStore((s) => s.hideToast);
 
   useEffect(() => {
     if (!toast.visible) return;

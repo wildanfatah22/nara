@@ -63,6 +63,8 @@ interface UiState {
   markWrappedViewed: () => void;
   dismissDockNudge: () => void;
   resetPrivacyMasks: () => void;
+  /** Logout: forget everything tied to the previous user (selected accounts, filters, voucher). */
+  resetUserScopedState: () => void;
 }
 
 export const useUiStore = create<UiState>((set) => ({
@@ -116,4 +118,21 @@ export const useUiStore = create<UiState>((set) => ({
       isPortfolioHidden: true,
       activeDashboardTab: 'transaksi',
     }),
+  resetUserScopedState: () => {
+    // Re-read the period so a session that spans a month change starts on the current month.
+    const period = getDefaultActivePeriod(ENV.USE_MOCK_API);
+    set({
+      isBalanceHidden: true,
+      isPortfolioHidden: true,
+      activeDashboardTab: 'transaksi',
+      selectedInsightAccountIds: [],
+      selectedInsightPeriod: period,
+      transactionHistoryFilter: { ...DEFAULT_HISTORY_FILTER, monthKey: period },
+      selectedVoucherId: null,
+      hasSeenProfileHint: false,
+      hasViewedWrapped: false,
+      hasDismissedDockNudge: false,
+      comingSoonTitle: null,
+    });
+  },
 }));

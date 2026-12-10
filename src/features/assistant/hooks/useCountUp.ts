@@ -2,6 +2,9 @@ import { useEffect, useState } from 'react';
 import { AccessibilityInfo } from 'react-native';
 import { easeOutCubic } from '../utils/wrappedPresentation';
 
+/** ~30 fps is smooth for a ticking number and halves the JS re-renders of per-frame updates. */
+const TICK_MS = 33;
+
 interface CountUpOptions {
   durationMs?: number;
   decimals?: number;
@@ -47,14 +50,19 @@ export function useCountUp(
     const factor = Math.pow(10, decimals);
     const startedAt = Date.now();
     let frame = 0;
+    let lastTickAt = 0;
 
     const tick = () => {
-      const t = (Date.now() - startedAt) / durationMs;
+      const now = Date.now();
+      const t = (now - startedAt) / durationMs;
       if (t >= 1) {
         setValue(target);
         return;
       }
-      setValue(Math.round(target * easeOutCubic(t) * factor) / factor);
+      if (now - lastTickAt >= TICK_MS) {
+        lastTickAt = now;
+        setValue(Math.round(target * easeOutCubic(t) * factor) / factor);
+      }
       frame = requestAnimationFrame(tick);
     };
     frame = requestAnimationFrame(tick);

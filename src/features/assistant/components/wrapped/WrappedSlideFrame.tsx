@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { memo } from 'react';
 import { Animated, Pressable, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useStoryBeat } from '../../hooks/useStoryBeat';
@@ -28,7 +28,7 @@ interface WrappedSlideFrameProps {
  * Shared page chrome for every story: dark canvas, animated aura, edge taps, hold-to-pause,
  * scroll-driven parallax and the question → answer → details beat clock.
  */
-export function WrappedSlideFrame({
+export const WrappedSlideFrame = memo(function WrappedSlideFrame({
   slideKey,
   scrollX,
   isActive,
@@ -95,4 +95,4 @@ export function WrappedSlideFrame({
       </Animated.View>
     </View>
   );
-}
+});

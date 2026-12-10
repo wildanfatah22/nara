@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { memo } from 'react';
 import type {
   AccountItem,
   AssistantPayload,
@@ -56,7 +56,7 @@ export interface AssistantIntentCardsProps {
   liveQuests?: QuestItem[];
 }
 
-export function AssistantIntentCards({
+export const AssistantIntentCards = memo(function AssistantIntentCards({
   payload,
   intentId,
   isActionBusy = false,
@@ -154,4 +154,4 @@ export function AssistantIntentCards({
     default:
       return null;
   }
-}
+});

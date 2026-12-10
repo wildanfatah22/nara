@@ -9,7 +9,7 @@ import {
   type NativeSyntheticEvent,
 } from 'react-native';
 import { PieChart } from 'lucide-react-native';
-import { SkeletonShimmer } from '@/components';
+import { QueryErrorState, SkeletonShimmer } from '@/components';
 import { useUiStore } from '@/store/uiStore';
 import { colors, radius, spacing, typography } from '@/theme';
 import { useTransaksiData } from '../hooks/useTransaksiData';
@@ -46,7 +46,8 @@ export function TransaksiTabView({
   onPressRewards,
 }: TransaksiTabViewProps) {
   const openComingSoon = useUiStore((s) => s.openComingSoon);
-  const { accounts, promos, ewallets, isLoading } = useTransaksiData();
+  const { accounts, promos, ewallets, isLoading, isAccountsError, refetchAccounts } =
+    useTransaksiData();
   const [activeAccountIdx, setActiveAccountIdx] = useState(0);
 
   const handleAccountScrollEnd = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
@@ -82,6 +83,10 @@ export function TransaksiTabView({
             <Text style={styles.sectionLink}>Lihat Semua</Text>
           </Pressable>
         </View>
+
+        {isAccountsError ? (
+          <QueryErrorState subject="rekening" onRetry={() => void refetchAccounts()} />
+        ) : null}
 
         <FlatList
           data={accounts}

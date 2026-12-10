@@ -18,7 +18,7 @@ import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { RootStackParamList } from '@/app/navigation/types';
 import { BottomSheetModal, CustomNumpad, SourceAccountPickerModal, ScreenHeader } from '@/components';
 import { useRewardsWallet } from '@/features/assistant/hooks/useRewards';
-import { useTransaksiData } from '@/features/transaksi/hooks/useTransaksiData';
+import { useAccounts } from '@/features/transaksi/hooks/useTransaksiData';
 import { useNumpadAmount } from '@/features/transfer/hooks/useNumpadAmount';
 import { draftFromQris } from '@/features/transfer/utils/transferDraftBuilders';
 import { useUiStore } from '@/store/uiStore';
@@ -34,7 +34,7 @@ const QRIS_MIN_AMOUNT = 1000;
 
 export function QrisPaymentScreen({ navigation, route }: Props) {
   const insets = useSafeAreaInsets();
-  const { accounts } = useTransaksiData();
+  const { accounts } = useAccounts();
   const { data: rewardsWallet } = useRewardsWallet();
   const selectedVoucherId = useUiStore((s) => s.selectedVoucherId);
   const setSelectedVoucherId = useUiStore((s) => s.setSelectedVoucherId);

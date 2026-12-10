@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Animated, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { RefreshCw, ShieldCheck } from 'lucide-react-native';
@@ -35,6 +35,13 @@ import {
 
 type Props = NativeStackScreenProps<RootStackParamList, 'WondrWrapped'>;
 
+const slideKeyExtractor = (item: WrappedSlideKey) => `wrapped-${item}`;
+const getSlideLayout = (_: unknown, index: number) => ({
+  length: WRAPPED_SCREEN_WIDTH,
+  offset: WRAPPED_SCREEN_WIDTH * index,
+  index,
+});
+
 export function WondrWrappedScreen({ navigation }: Props) {
   const user = useAuthStore((s) => s.user);
   const selectedPeriod = useUiStore((s) => s.selectedInsightPeriod);
@@ -63,7 +70,7 @@ export function WondrWrappedScreen({ navigation }: Props) {
     isPaused,
     flatListRef,
     scrollX,
-    progressAnim,
+    progress,
     setIsHolding,
     toggleManualPause,
     goNext,
@@ -78,6 +85,8 @@ export function WondrWrappedScreen({ navigation }: Props) {
     const raw = wrapped?.topPartner.name ?? 'Siti';
     return raw.split(' ')[0] ?? raw;
   }, [wrapped?.topPartner.name]);
+
+  const handleScrollBeginDrag = useCallback(() => setIsHolding(true), [setIsHolding]);
 
   const renderSlide = ({ item: key }: { item: WrappedSlideKey }) => {
     if (!wrapped) return null;
@@ -223,8 +232,8 @@ export function WondrWrappedScreen({ navigation }: Props) {
     <View style={styles.root}>
       <Animated.FlatList
         ref={flatListRef}
-        data={[...WRAPPED_SLIDE_KEYS]}
-        keyExtractor={(item) => `wrapped-${item}`}
+        data={WRAPPED_SLIDE_KEYS}
+        keyExtractor={slideKeyExtractor}
         renderItem={renderSlide}
         horizontal
         pagingEnabled
@@ -232,23 +241,19 @@ export function WondrWrappedScreen({ navigation }: Props) {
         showsHorizontalScrollIndicator={false}
         initialNumToRender={1}
         windowSize={3}
-        onScrollBeginDrag={() => setIsHolding(true)}
+        onScrollBeginDrag={handleScrollBeginDrag}
         onMomentumScrollEnd={handleMomentumScrollEnd}
         onScroll={Animated.event([{ nativeEvent: { contentOffset: { x: scrollX } } }], {
           useNativeDriver: true,
         })}
         scrollEventThrottle={16}
-        getItemLayout={(_, index) => ({
-          length: WRAPPED_SCREEN_WIDTH,
-          offset: WRAPPED_SCREEN_WIDTH * index,
-          index,
-        })}
+        getItemLayout={getSlideLayout}
       />
 
       <WrappedStoryChrome
         slideIdx={slideIdx}
         accent={accent}
-        progressAnim={progressAnim}
+        progress={progress}
         isManualPaused={isManualPaused}
         isPaused={isPaused}
         onSelectSlide={scrollToSlide}

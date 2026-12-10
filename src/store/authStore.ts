@@ -39,7 +39,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     await secureStorage.clearTokens();
     queryClient.clear();
     clearAssistantChat();
-    useUiStore.getState().resetPrivacyMasks();
+    useUiStore.getState().resetUserScopedState();
     set({
       isAuthenticated: false,
       user: null,

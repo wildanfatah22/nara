@@ -11,11 +11,18 @@ export function usePromos(placement: PromoPlacement) {
   });
 }
 
-export function useTransaksiData() {
-  const accountsQuery = useQuery({
+/** The user's accounts only, for screens that don't need promos or e-wallets. */
+export function useAccounts() {
+  const query = useQuery({
     queryKey: queryKeys.accounts,
     queryFn: () => apiService.getAccounts(),
   });
+  return { ...query, accounts: query.data ?? [] };
+}
+
+/** Everything the Transaksi tab shows: accounts, dashboard promos and e-wallet balances. */
+export function useTransaksiData() {
+  const accountsQuery = useAccounts();
 
   const promosQuery = useQuery({
     queryKey: queryKeys.promos('dashboard'),
@@ -28,17 +35,12 @@ export function useTransaksiData() {
   });
 
   return {
-    accounts: accountsQuery.data ?? [],
+    accounts: accountsQuery.accounts,
     promos: promosQuery.data ?? [],
     ewallets: ewalletsQuery.data ?? [],
-    isLoading:
-      accountsQuery.isLoading || promosQuery.isLoading || ewalletsQuery.isLoading,
-    refetchAll: async () => {
-      await Promise.all([
-        accountsQuery.refetch(),
-        promosQuery.refetch(),
-        ewalletsQuery.refetch(),
-      ]);
-    },
+    isLoading: accountsQuery.isLoading || promosQuery.isLoading || ewalletsQuery.isLoading,
+    /** Accounts are what the tab can't do without; promos / e-wallets fail quietly. */
+    isAccountsError: accountsQuery.isError && accountsQuery.accounts.length === 0,
+    refetchAccounts: accountsQuery.refetch,
   };
 }

@@ -88,3 +88,28 @@ export function applyVoiceFailure(
 export function removeMessage(messages: readonly ChatMessageItem[], id: string): ChatMessageItem[] {
   return messages.filter((msg) => msg.id !== id);
 }
+
+/** One chat list row: the message plus the layout flags its bubble needs. */
+export interface ChatRow {
+  item: ChatMessageItem;
+  /** First of a run from the same sender (shows NARA's avatar / group spacing). */
+  isFirstInGroup: boolean;
+  /** Follow-up chips only under the latest message, and not while NARA is replying. */
+  showFollowUps: boolean;
+}
+
+/**
+ * Precomputes per-row flags so the list's `renderItem` doesn't need the whole message array
+ * (which would give it a new identity, and re-render every bubble, on each message).
+ */
+export function buildChatRows(
+  messages: readonly ChatMessageItem[],
+  isThinking: boolean
+): ChatRow[] {
+  const lastIndex = messages.length - 1;
+  return messages.map((item, index) => ({
+    item,
+    isFirstInGroup: index === 0 || messages[index - 1]?.sender !== item.sender,
+    showFollowUps: index === lastIndex && !isThinking,
+  }));
+}

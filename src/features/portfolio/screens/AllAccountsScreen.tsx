@@ -5,7 +5,7 @@ import { ChevronDown, ChevronRight, ChevronUp } from 'lucide-react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { RootStackParamList } from '@/app/navigation/types';
 import { SegmentedPillTabs, SkeletonShimmer, ScreenHeader } from '@/components';
-import { useTransaksiData } from '@/features/transaksi/hooks/useTransaksiData';
+import { useAccounts } from '@/features/transaksi/hooks/useTransaksiData';
 import { useUiStore } from '@/store/uiStore';
 import { colors, radius, spacing, typography } from '@/theme';
 import { formatIDR } from '@/utils/formatters';
@@ -21,7 +21,7 @@ const TABS = [
 export function AllAccountsScreen({ navigation, route }: Props) {
   const insets = useSafeAreaInsets();
   const openComingSoon = useUiStore((s) => s.openComingSoon);
-  const { accounts, isLoading } = useTransaksiData();
+  const { accounts, isLoading } = useAccounts();
 
   const [activeTab, setActiveTab] = useState<AccountTab>(
     route.params?.initialTab ?? 'SAVINGS'

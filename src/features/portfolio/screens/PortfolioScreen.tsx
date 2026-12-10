@@ -13,9 +13,9 @@ import {
 } from 'lucide-react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { RootStackParamList } from '@/app/navigation/types';
-import { SegmentedPillTabs, SkeletonShimmer, ScreenHeader } from '@/components';
+import { QueryErrorState, SegmentedPillTabs, SkeletonShimmer, ScreenHeader } from '@/components';
 import { useGrowthOverview } from '@/features/growth/hooks/useGrowthData';
-import { useTransaksiData } from '@/features/transaksi/hooks/useTransaksiData';
+import { useAccounts } from '@/features/transaksi/hooks/useTransaksiData';
 import { useUiStore } from '@/store/uiStore';
 import { colors, radius, spacing, typography } from '@/theme';
 import { formatIDR, formatIDRMasked } from '@/utils/formatters';
@@ -35,8 +35,16 @@ export function PortfolioScreen({ navigation }: Props) {
   const togglePortfolioHidden = useUiStore((s) => s.togglePortfolioHidden);
   const openComingSoon = useUiStore((s) => s.openComingSoon);
 
-  const { accounts, isLoading: isAccountsLoading } = useTransaksiData();
-  const { data: growthData, isLoading: isGrowthLoading } = useGrowthOverview();
+  const accountsQuery = useAccounts();
+  const growthQuery = useGrowthOverview();
+  const { accounts, isLoading: isAccountsLoading } = accountsQuery;
+  const { data: growthData, isLoading: isGrowthLoading } = growthQuery;
+  // A failed load must not show a Rp0 total as if it were the real balance.
+  const isPortfolioError = accountsQuery.isError || growthQuery.isError;
+  const retryPortfolio = () => {
+    if (accountsQuery.isError) void accountsQuery.refetch();
+    if (growthQuery.isError) void growthQuery.refetch();
+  };
 
   const [activeTab, setActiveTab] = useState<PortfolioTab>('ASET');
   const [expanded, setExpanded] = useState<ExpandedSection>('SAVINGS');
@@ -119,7 +127,9 @@ export function PortfolioScreen({ navigation }: Props) {
 
             <View style={styles.summaryAmountRow}>
               <Text style={styles.summaryAmount}>
-                {displayAmount(activeTab === 'ASET' ? totalAssets : totalLoans)}
+                {isPortfolioError
+                  ? '-'
+                  : displayAmount(activeTab === 'ASET' ? totalAssets : totalLoans)}
               </Text>
               <Pressable
                 onPress={togglePortfolioHidden}
@@ -138,7 +148,13 @@ export function PortfolioScreen({ navigation }: Props) {
             </View>
           </View>
 
-          {isAccountsLoading || isGrowthLoading ? (
+          {isPortfolioError ? (
+            <QueryErrorState
+              subject="portofolio"
+              onRetry={retryPortfolio}
+              isRetrying={accountsQuery.isFetching || growthQuery.isFetching}
+            />
+          ) : isAccountsLoading || isGrowthLoading ? (
             <View style={styles.skeletonWrap}>
               <SkeletonShimmer height={74} borderRadius={radius.lg} />
               <SkeletonShimmer height={74} borderRadius={radius.lg} />
