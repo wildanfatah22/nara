@@ -9,7 +9,8 @@ interface ChatHeaderProps {
   statusText: string;
   isThinking: boolean;
   onBack: () => void;
-  onOpenPrivacy: () => void;
+  /** Omit to make the NARA identity non-interactive (Privacy Vault hidden). */
+  onOpenPrivacy?: () => void;
   onOpenProfile: () => void;
   onOpenRewards: () => void;
   onReset: () => void;
@@ -17,7 +18,7 @@ interface ChatHeaderProps {
 
 const ICON_COLOR = colors.textPrimary;
 
-/** Chat app bar: back, NARA + live status (opens Privacy Vault), profile, rewards, reset. */
+/** Chat app bar: back, NARA + live status (opens Privacy Vault when on), profile, rewards, reset. */
 export function ChatHeader({
   mood,
   statusText,
@@ -36,9 +37,14 @@ export function ChatHeader({
 
       <Pressable
         onPress={onOpenPrivacy}
+        disabled={!onOpenPrivacy}
         style={({ pressed }) => [styles.identity, pressed && interaction.pressed]}
-        accessibilityRole="button"
-        accessibilityLabel={`Sahabat Wondr. ${statusText}. Buka AI Privacy Vault`}
+        accessibilityRole={onOpenPrivacy ? 'button' : 'header'}
+        accessibilityLabel={
+          onOpenPrivacy
+            ? `Sahabat Wondr. ${statusText}. Buka AI Privacy Vault`
+            : `Sahabat Wondr. ${statusText}`
+        }
       >
         <NaraMascot variant="head" mood={mood} size={36} backdrop="ivory" animated={isThinking} />
         <View style={styles.titleCol}>

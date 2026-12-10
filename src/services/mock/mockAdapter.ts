@@ -50,6 +50,7 @@ import {
   type WondrApiService,
   type WondrWrappedData,
 } from '@/services/api/types';
+import { FEATURES } from '@/config/features';
 import { formatWIBTimestamp, getInitials, maskAccountNumber } from '@/utils/formatters';
 import {
   MAX_RECIPIENT_ALIAS_LENGTH,
@@ -1150,7 +1151,8 @@ export class MockApiService implements WondrApiService {
     await this.ensureHydrated();
     await delay(260);
 
-    if (!this.db.privacySettings.allowWrappedAnalytics) {
+    // Consent only applies while the Privacy Vault is shown in the app (see FEATURES).
+    if (FEATURES.privacyVault && !this.db.privacySettings.allowWrappedAnalytics) {
       throw new ApiClientError(
         'Akses wondr Wrapped dinonaktifkan di AI Privacy Vault.',
         403,

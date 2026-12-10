@@ -10,6 +10,7 @@ import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { RootStackParamList } from '@/app/navigation/types';
 import { BrandedLoader } from '@/components';
+import { FEATURES } from '@/config/features';
 import { colors, spacing } from '@/theme';
 import { ChatBubble } from '../components/chat/ChatBubble';
 import { ChatHeader } from '../components/chat/ChatHeader';
@@ -139,7 +140,9 @@ export function SahabatWondrScreen({ navigation, route }: Props) {
         statusText={headerStatusText}
         isThinking={isThinking}
         onBack={() => navigation.goBack()}
-        onOpenPrivacy={() => navigation.navigate('PrivacyVault')}
+        onOpenPrivacy={
+          FEATURES.privacyVault ? () => navigation.navigate('PrivacyVault') : undefined
+        }
         onOpenProfile={() => navigation.navigate('SahabatProfile')}
         onOpenRewards={() => navigation.navigate('RewardsWallet')}
         onReset={resetChat}

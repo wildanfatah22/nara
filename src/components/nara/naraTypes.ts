@@ -27,7 +27,6 @@ export interface NaraMascotProps {
   variant?: NaraVariant;
   mood?: NaraMood;
   pose?: NaraPose;
-  prop?: NaraProp;
   /** Target box size in px (longest side). Defaults to 96 for full, 36 for head. */
   size?: number;
   /** Enable lightweight GPU micro-animation (float / blink / wave). */
@@ -91,4 +90,30 @@ export function resolveNaraPresentation(params: {
     pose,
     clearSpace,
   };
+}
+
+/** The rendered full-body poses (soft clay renders in assets/nara/). */
+export type NaraPoseImage =
+  | 'idle'
+  | 'blink'
+  | 'hello'
+  | 'think'
+  | 'celebrate'
+  | 'oops'
+  | 'sleep'
+  | 'point'
+  | 'love';
+
+/**
+ * Picks the full-body render for a mood + pose. Waving always reads as hello; otherwise the
+ * mood wins when it changes the face (worried, thinking), then the pose decides the wings.
+ */
+export function resolveNaraPoseImage(mood: NaraMood, pose: NaraPose): NaraPoseImage {
+  if (pose === 'waving') return 'hello';
+  if (mood === 'concerned' || mood === 'surprised') return 'oops';
+  if (mood === 'thinking' || mood === 'curious') return 'think';
+  if (pose === 'celebrating' || pose === 'flying' || mood === 'excited') return 'celebrate';
+  if (pose === 'pointing' || pose === 'explaining') return 'point';
+  if (mood === 'encouraging') return 'love';
+  return 'idle';
 }

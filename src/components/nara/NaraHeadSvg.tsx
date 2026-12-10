@@ -27,27 +27,45 @@ interface NaraHeadGroupProps {
   mood?: NaraMood;
   showAccents?: boolean;
   animated?: boolean;
-  crestGradId: string;
   headGradId: string;
 }
 
+/** Crest base, where the three feathers fan out (matches the clay model in docs/mascot). */
+const CREST_BASE = '60, 38';
+
 /**
- * Shared SVG <Defs> gradients for NARA's crest and head.
+ * One rounded crest feather: deep teal with an orange tip, standing on the crest base.
+ * The middle one is the tall "compass needle"; the side ones fan out at ±40°.
  */
-export function NaraHeadDefs({
-  crestGradId,
-  headGradId,
-}: {
-  crestGradId: string;
-  headGradId: string;
-}) {
+function CrestFeather({ length, width, angle }: { length: number; width: number; angle: number }) {
+  const left = 60 - width / 2;
+  const top = 38 - length;
+  const r = width / 2;
+  const tipEnd = top + width * 1.25;
+  return (
+    <G rotation={angle} origin={CREST_BASE}>
+      <Rect
+        x={left}
+        y={top}
+        width={width}
+        height={length + 2}
+        rx={r}
+        fill={naraColors.turquoiseDeep}
+      />
+      <Path
+        d={`M ${left} ${tipEnd} L ${left} ${top + r} A ${r} ${r} 0 0 1 ${left + width} ${top + r} L ${left + width} ${tipEnd} Z`}
+        fill={naraColors.orange}
+      />
+    </G>
+  );
+}
+
+/**
+ * Shared SVG <Defs> gradient for NARA's head.
+ */
+function NaraHeadDefs({ headGradId }: { headGradId: string }) {
   return (
     <>
-      <LinearGradient id={crestGradId} x1="0" y1="0" x2="0" y2="1">
-        <Stop offset="0%" stopColor={naraColors.orange} />
-        <Stop offset="55%" stopColor={naraColors.orangeDeep} />
-        <Stop offset="100%" stopColor={naraColors.navy} />
-      </LinearGradient>
       <LinearGradient id={headGradId} x1="0.15" y1="0.05" x2="0.85" y2="0.95">
         <Stop offset="0%" stopColor={naraColors.turquoiseHighlight} />
         <Stop offset="45%" stopColor={naraColors.turquoise} />
@@ -61,11 +79,10 @@ export function NaraHeadDefs({
  * Modular SVG <G> layer for NARA's head & 3-feather crest across all 9 moods.
  * Coordinate space: 120 x 124.
  */
-export function NaraHeadGroup({
+function NaraHeadGroup({
   mood = 'happy',
   showAccents = true,
   animated = false,
-  crestGradId,
   headGradId,
 }: NaraHeadGroupProps) {
   const blinkScaleY = useSharedValue(1);
@@ -87,10 +104,7 @@ export function NaraHeadGroup({
   }, [animated, blinkScaleY, mood]);
 
   const eyesAnimatedProps = useAnimatedProps(() => ({
-    transform: [
-      { translateY: 72.5 * (1 - blinkScaleY.value) },
-      { scaleY: blinkScaleY.value },
-    ],
+    transform: [{ translateY: 72.5 * (1 - blinkScaleY.value) }, { scaleY: blinkScaleY.value }],
   }));
   const renderBrows = () => {
     switch (mood) {
@@ -208,10 +222,7 @@ export function NaraHeadGroup({
       case 'calm':
         return (
           <G>
-            <Path
-              d="M 52.5 79 Q 60 72 67.5 79 Q 60 86.5 52.5 79 Z"
-              fill={naraColors.orange}
-            />
+            <Path d="M 52.5 79 Q 60 72 67.5 79 Q 60 86.5 52.5 79 Z" fill={naraColors.orange} />
             <Path
               d="M 54.5 80.5 Q 60 84.5 65.5 80.5"
               stroke={naraColors.orangeTextOnIvory}
@@ -219,42 +230,27 @@ export function NaraHeadGroup({
               strokeLinecap="round"
               fill="none"
             />
-            <Circle cx={57.6} cy={77.2} r={0.8} fill={naraColors.orangeTextOnIvory} />
-            <Circle cx={62.4} cy={77.2} r={0.8} fill={naraColors.orangeTextOnIvory} />
           </G>
         );
       case 'curious':
       case 'thinking':
         return (
           <G>
-            <Path
-              d="M 53 78.5 Q 60 72 67 78.5 Q 60 83.5 53 78.5 Z"
-              fill={naraColors.orange}
-            />
+            <Path d="M 53 78.5 Q 60 72 67 78.5 Q 60 83.5 53 78.5 Z" fill={naraColors.orange} />
             <Ellipse cx={60} cy={84.5} rx={2.5} ry={2.9} fill={naraColors.orangeTextOnIvory} />
-            <Circle cx={57.8} cy={76.8} r={0.75} fill={naraColors.orangeTextOnIvory} />
-            <Circle cx={62.2} cy={76.8} r={0.75} fill={naraColors.orangeTextOnIvory} />
           </G>
         );
       case 'surprised':
         return (
           <G>
-            <Path
-              d="M 52.5 78 Q 60 71.5 67.5 78 Q 60 82.5 52.5 78 Z"
-              fill={naraColors.orange}
-            />
+            <Path d="M 52.5 78 Q 60 71.5 67.5 78 Q 60 82.5 52.5 78 Z" fill={naraColors.orange} />
             <Ellipse cx={60} cy={86} rx={3.6} ry={4.8} fill={naraColors.orangeTextOnIvory} />
-            <Circle cx={57.8} cy={76.5} r={0.75} fill={naraColors.orangeTextOnIvory} />
-            <Circle cx={62.2} cy={76.5} r={0.75} fill={naraColors.orangeTextOnIvory} />
           </G>
         );
       case 'concerned':
         return (
           <G>
-            <Path
-              d="M 53 79 Q 60 72.5 67 79 Q 60 84 53 79 Z"
-              fill={naraColors.orange}
-            />
+            <Path d="M 53 79 Q 60 72.5 67 79 Q 60 84 53 79 Z" fill={naraColors.orange} />
             <Path
               d="M 55.5 87 Q 60 83.5 64.5 87"
               stroke={naraColors.orangeTextOnIvory}
@@ -262,23 +258,13 @@ export function NaraHeadGroup({
               strokeLinecap="round"
               fill="none"
             />
-            <Circle cx={57.8} cy={77} r={0.75} fill={naraColors.orangeTextOnIvory} />
-            <Circle cx={62.2} cy={77} r={0.75} fill={naraColors.orangeTextOnIvory} />
           </G>
         );
       case 'excited':
         return (
           <G>
-            <Path
-              d="M 52.5 78.5 Q 60 89.5 67.5 78.5 Z"
-              fill={naraColors.orangeTextOnIvory}
-            />
-            <Path
-              d="M 52 78.5 Q 60 71.5 68 78.5 Q 60 82.5 52 78.5 Z"
-              fill={naraColors.orange}
-            />
-            <Circle cx={57.6} cy={76.6} r={0.8} fill={naraColors.orangeTextOnIvory} />
-            <Circle cx={62.4} cy={76.6} r={0.8} fill={naraColors.orangeTextOnIvory} />
+            <Path d="M 52.5 78.5 Q 60 89.5 67.5 78.5 Z" fill={naraColors.orangeTextOnIvory} />
+            <Path d="M 52 78.5 Q 60 71.5 68 78.5 Q 60 82.5 52 78.5 Z" fill={naraColors.orange} />
           </G>
         );
       case 'happy':
@@ -286,16 +272,11 @@ export function NaraHeadGroup({
       default:
         return (
           <G>
-            <Path
-              d="M 53.5 79 Q 60 88 66.5 79 Z"
-              fill={naraColors.orangeTextOnIvory}
-            />
+            <Path d="M 53.5 79 Q 60 88 66.5 79 Z" fill={naraColors.orangeTextOnIvory} />
             <Path
               d="M 52.5 78.5 Q 60 71.5 67.5 78.5 Q 60 82.5 52.5 78.5 Z"
               fill={naraColors.orange}
             />
-            <Circle cx={57.6} cy={76.6} r={0.8} fill={naraColors.orangeTextOnIvory} />
-            <Circle cx={62.4} cy={76.6} r={0.8} fill={naraColors.orangeTextOnIvory} />
           </G>
         );
     }
@@ -327,13 +308,7 @@ export function NaraHeadGroup({
         );
       case 'curious':
         return (
-          <SvgText
-            x={101}
-            y={42}
-            fill={naraColors.orange}
-            fontSize={20}
-            fontWeight="800"
-          >
+          <SvgText x={101} y={42} fill={naraColors.orange} fontSize={20} fontWeight="800">
             ?
           </SvgText>
         );
@@ -387,10 +362,10 @@ export function NaraHeadGroup({
 
   return (
     <G>
-      {/* 3-Feather Crest */}
-      <Path d="M 55 37 Q 41 24 37 14 Q 47 18 58 34 Z" fill={`url(#${crestGradId})`} />
-      <Path d="M 65 37 Q 79 24 83 14 Q 73 18 62 34 Z" fill={`url(#${crestGradId})`} />
-      <Path d="M 54 37 Q 55 15 60 4 Q 65 15 66 37 Z" fill={`url(#${crestGradId})`} />
+      {/* 3-feather compass crest */}
+      <CrestFeather length={22} width={8.5} angle={-40} />
+      <CrestFeather length={22} width={8.5} angle={40} />
+      <CrestFeather length={34} width={11} angle={0} />
 
       {/* Head Sphere */}
       <Ellipse cx={60} cy={74} rx={45} ry={41} fill={`url(#${headGradId})`} />
@@ -442,19 +417,17 @@ export const NaraHeadSvg = React.memo(function NaraHeadSvg({
   animated = false,
 }: NaraHeadSvgProps) {
   const uid = useId().replace(/:/g, '');
-  const crestGradId = `naraCrest_${uid}`;
   const headGradId = `naraHead_${uid}`;
 
   return (
     <Svg width={size} height={size} viewBox="0 0 120 124">
       <Defs>
-        <NaraHeadDefs crestGradId={crestGradId} headGradId={headGradId} />
+        <NaraHeadDefs headGradId={headGradId} />
       </Defs>
       <NaraHeadGroup
         mood={mood}
         showAccents={showAccents}
         animated={animated}
-        crestGradId={crestGradId}
         headGradId={headGradId}
       />
     </Svg>

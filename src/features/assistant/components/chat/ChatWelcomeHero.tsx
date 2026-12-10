@@ -24,7 +24,7 @@ export const ChatWelcomeHero = memo(function ChatWelcomeHero({
           variant="full"
           mood="happy"
           pose="waving"
-          size={84}
+          size={104}
           backdrop="ivory"
           animated
           interactive

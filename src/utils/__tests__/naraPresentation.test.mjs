@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { resolveNaraPresentation } from '@/components/nara/naraTypes';
+import { resolveNaraPoseImage, resolveNaraPresentation } from '@/components/nara/naraTypes';
 
 describe('resolveNaraPresentation', () => {
   it('forces head-only happy mood below 40px per Character Style Guide', () => {
@@ -31,5 +31,28 @@ describe('resolveNaraPresentation', () => {
 
     const explaining = resolveNaraPresentation({ size: 100, pose: 'explaining' });
     assert.equal(explaining.mood, 'confident');
+  });
+});
+
+describe('resolveNaraPoseImage', () => {
+  it('waves hello whenever the pose is waving', () => {
+    assert.equal(resolveNaraPoseImage('happy', 'waving'), 'hello');
+    assert.equal(resolveNaraPoseImage('concerned', 'waving'), 'hello');
+  });
+
+  it('lets a worried or thinking face win over the pose', () => {
+    assert.equal(resolveNaraPoseImage('concerned', 'pointing'), 'oops');
+    assert.equal(resolveNaraPoseImage('surprised', 'explaining'), 'oops');
+    assert.equal(resolveNaraPoseImage('thinking', 'standing'), 'think');
+    assert.equal(resolveNaraPoseImage('curious', 'pointing'), 'think');
+  });
+
+  it('maps the remaining poses and moods to their renders', () => {
+    assert.equal(resolveNaraPoseImage('confident', 'celebrating'), 'celebrate');
+    assert.equal(resolveNaraPoseImage('excited', 'flying'), 'celebrate');
+    assert.equal(resolveNaraPoseImage('confident', 'explaining'), 'point');
+    assert.equal(resolveNaraPoseImage('encouraging', 'walking'), 'love');
+    assert.equal(resolveNaraPoseImage('calm', 'standing'), 'idle');
+    assert.equal(resolveNaraPoseImage('happy', 'holding'), 'idle');
   });
 });

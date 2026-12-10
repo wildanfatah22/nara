@@ -59,7 +59,6 @@ export function RewardsWalletScreen({ navigation }: Props) {
                 variant="full"
                 mood={getNaraReactionForScreen('rewards_celebrate').mood}
                 pose={getNaraReactionForScreen('rewards_celebrate').pose}
-                prop={getNaraReactionForScreen('rewards_celebrate').prop}
                 size={96}
                 backdrop="ivory"
                 animated

@@ -12,13 +12,13 @@ import { PieChart } from 'lucide-react-native';
 import { SkeletonShimmer } from '@/components';
 import { useUiStore } from '@/store/uiStore';
 import { colors, radius, spacing, typography } from '@/theme';
-import { formatShortPeriodMonthYear } from '@/utils/periodUtils';
 import { useTransaksiData } from '../hooks/useTransaksiData';
 import { ACCOUNT_CARD_HEIGHT, AccountCard } from './AccountCard';
 import { NaraCompanionCard } from './NaraCompanionCard';
 import { PromoCarousel } from './PromoCarousel';
 import { QuickFeatureGrid } from './QuickFeatureGrid';
 import { TopUpSection } from './TopUpSection';
+import { WrappedHomeBanner } from './WrappedHomeBanner';
 
 const ACCOUNT_CARD_WIDTH = 276;
 const PORTFOLIO_CARD_WIDTH = 112;
@@ -46,7 +46,6 @@ export function TransaksiTabView({
   onPressRewards,
 }: TransaksiTabViewProps) {
   const openComingSoon = useUiStore((s) => s.openComingSoon);
-  const selectedPeriod = useUiStore((s) => s.selectedInsightPeriod);
   const { accounts, promos, ewallets, isLoading } = useTransaksiData();
   const [activeAccountIdx, setActiveAccountIdx] = useState(0);
 
@@ -137,6 +136,9 @@ export function TransaksiTabView({
         onPressRewards={onPressRewards}
       />
 
+      {/* wondr Wrapped: its own block on Home (it used to hide in the promo carousel). */}
+      <WrappedHomeBanner onPress={onPressWrapped} />
+
       {/* Promo buat kamu */}
       <View style={styles.section}>
         <View style={styles.sectionHeader}>
@@ -145,27 +147,7 @@ export function TransaksiTabView({
             <Text style={styles.sectionLink}>Lihat Semua</Text>
           </Pressable>
         </View>
-        <PromoCarousel
-          promos={[
-            {
-              id: 'prm_wrapped',
-              periodLabel: `Baru · ${formatShortPeriodMonthYear(selectedPeriod)}`,
-              title: 'wondr Wrapped & Badge RPG Kamu Sudah Siap!',
-              subtitle: 'Kilas Finansial',
-              tag: 'Wrapped',
-              imageUrl: null,
-              bgColor: colors.tealMintLight,
-            },
-            ...promos,
-          ]}
-          onPressPromo={(promo) => {
-            if (promo.id === 'prm_wrapped') {
-              onPressWrapped();
-              return;
-            }
-            openComingSoon(promo.title);
-          }}
-        />
+        <PromoCarousel promos={promos} onPressPromo={(promo) => openComingSoon(promo.title)} />
       </View>
 
       {/* Top-up kamu */}

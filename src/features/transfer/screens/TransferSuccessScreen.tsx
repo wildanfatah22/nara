@@ -85,7 +85,6 @@ export function TransferSuccessScreen({ navigation, route }: Props) {
               variant="full"
               mood="confident"
               pose="celebrating"
-              prop="shield"
               size={88}
               backdrop="ivory"
               animated

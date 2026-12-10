@@ -24,6 +24,15 @@
       "favicon": "./assets/favicon.png"
     },
     "plugins": [
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/splash-icon.png",
+          "imageWidth": 232,
+          "resizeMode": "contain",
+          "backgroundColor": "#FF6B18"
+        }
+      ],
       "expo-secure-store",
       "expo-audio",
       "expo-sharing",

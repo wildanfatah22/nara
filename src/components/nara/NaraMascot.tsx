@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import Animated, {
   Easing,
   useAnimatedStyle,
@@ -11,13 +11,30 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated';
 import { colors, naraColors, radius, spacing, typography } from '@/theme';
-import { NaraFullBodySvg } from './NaraFullBodySvg';
 import { NaraHeadSvg } from './NaraHeadSvg';
 import {
+  resolveNaraPoseImage,
   resolveNaraPresentation,
   type NaraBackdrop,
   type NaraMascotProps,
+  type NaraPoseImage,
 } from './naraTypes';
+
+/** Soft clay renders of NARA (Blender source: docs/mascot/NARA.blend). */
+const POSE_IMAGES: Record<NaraPoseImage, number> = {
+  idle: require('../../../assets/nara/nara-idle.webp'),
+  blink: require('../../../assets/nara/nara-blink.webp'),
+  hello: require('../../../assets/nara/nara-hello.webp'),
+  think: require('../../../assets/nara/nara-think.webp'),
+  celebrate: require('../../../assets/nara/nara-celebrate.webp'),
+  oops: require('../../../assets/nara/nara-oops.webp'),
+  sleep: require('../../../assets/nara/nara-sleep.webp'),
+  point: require('../../../assets/nara/nara-point.webp'),
+  love: require('../../../assets/nara/nara-love.webp'),
+};
+
+const BLINK_EVERY_MS = 3600;
+const BLINK_HOLD_MS = 140;
 
 const DEFAULT_POKE_LINES = [
   'Sebut "cepek" atau "200rb" juga aku paham!',
@@ -40,7 +57,6 @@ export const NaraMascot = React.memo(function NaraMascot({
   variant = 'auto',
   mood,
   pose = 'standing',
-  prop = 'none',
   size,
   animated = false,
   backdrop = 'none',
@@ -120,10 +136,12 @@ export const NaraMascot = React.memo(function NaraMascot({
     if (!interactive) return;
 
     if (!reducedMotion) {
-      tapScale.value = withSequence(
-        withTiming(0.92, { duration: 85 }),
-        withSpring(1.09, { damping: 9, stiffness: 260 }),
-        withSpring(1, { damping: 12, stiffness: 220 })
+      tapScale.set(
+        withSequence(
+          withTiming(0.92, { duration: 85 }),
+          withSpring(1.09, { damping: 9, stiffness: 260 }),
+          withSpring(1, { damping: 12, stiffness: 220 })
+        )
       );
     }
 
@@ -145,6 +163,9 @@ export const NaraMascot = React.memo(function NaraMascot({
   const lines = pokeLines && pokeLines.length > 0 ? pokeLines : DEFAULT_POKE_LINES;
   const activeTip = lines[tipIndex % lines.length];
 
+  const poseImage = resolveNaraPoseImage(resolved.mood, resolved.pose);
+  const isBlinking = useBlink(shouldAnimate && resolved.variant === 'full' && poseImage === 'idle');
+
   const artwork =
     resolved.variant === 'head' ? (
       <NaraHeadSvg
@@ -154,12 +175,11 @@ export const NaraMascot = React.memo(function NaraMascot({
         animated={shouldAnimate}
       />
     ) : (
-      <NaraFullBodySvg
-        size={innerSize}
-        mood={resolved.mood}
-        pose={resolved.pose}
-        prop={prop}
-        animated={shouldAnimate}
+      <Image
+        source={POSE_IMAGES[isBlinking ? 'blink' : poseImage]}
+        style={{ width: innerSize, height: innerSize }}
+        resizeMode="contain"
+        fadeDuration={0}
       />
     );
 
@@ -211,6 +231,27 @@ export const NaraMascot = React.memo(function NaraMascot({
     </Pressable>
   );
 });
+
+/** Swaps to the closed-eye render for a moment every few seconds while `enabled`. */
+function useBlink(enabled: boolean): boolean {
+  const [isBlinking, setIsBlinking] = useState(false);
+
+  useEffect(() => {
+    if (!enabled) return;
+    let holdTimer: ReturnType<typeof setTimeout> | undefined;
+    const interval = setInterval(() => {
+      setIsBlinking(true);
+      holdTimer = setTimeout(() => setIsBlinking(false), BLINK_HOLD_MS);
+    }, BLINK_EVERY_MS);
+    return () => {
+      clearInterval(interval);
+      if (holdTimer) clearTimeout(holdTimer);
+      setIsBlinking(false);
+    };
+  }, [enabled]);
+
+  return enabled && isBlinking;
+}
 
 const styles = StyleSheet.create({
   container: {

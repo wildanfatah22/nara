@@ -41,7 +41,6 @@ export function PrivacyVaultScreen({ navigation }: Props) {
             variant="full"
             mood={privacyReaction.mood}
             pose={privacyReaction.pose}
-            prop={privacyReaction.prop}
             size={96}
             backdrop="ivory"
           />

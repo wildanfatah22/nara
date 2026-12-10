@@ -1,13 +1,14 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Animated, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { ShieldCheck } from 'lucide-react-native';
+import { RefreshCw, ShieldCheck } from 'lucide-react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { RootStackParamList } from '@/app/navigation/types';
 import { PrimaryButton, SkeletonShimmer } from '@/components';
 import { useAuthStore } from '@/store/authStore';
 import { useUiStore } from '@/store/uiStore';
 import { colors, radius } from '@/theme';
+import { FEATURES } from '@/config/features';
 import { usePrivacyVault } from '../hooks/usePrivacyVault';
 import { useWondrWrapped } from '../hooks/useWondrWrapped';
 import { useWrappedStoryController } from '../hooks/useWrappedStoryController';
@@ -40,8 +41,10 @@ export function WondrWrappedScreen({ navigation }: Props) {
   const markWrappedViewed = useUiStore((s) => s.markWrappedViewed);
   const dismissProfileHint = useUiStore((s) => s.dismissProfileHint);
   const { privacySettings } = usePrivacyVault();
-  const { data: wrapped, isLoading, isError } = useWondrWrapped(selectedPeriod);
-  const isPrivacyLocked = privacySettings?.allowWrappedAnalytics === false || isError;
+  const { data: wrapped, isLoading, isError, refetch } = useWondrWrapped(selectedPeriod);
+  // The consent toggle only counts while the Privacy Vault is reachable; otherwise Wrapped is open to all.
+  const isPrivacyLocked =
+    FEATURES.privacyVault && privacySettings?.allowWrappedAnalytics === false;
 
   useEffect(() => {
     markWrappedViewed();
@@ -164,11 +167,36 @@ export function WondrWrappedScreen({ navigation }: Props) {
             Sesuai pengaturan AI Privacy Vault (UU PDP), agregasi kebiasaan & kilas finansial sedang
             dimatikan. Aktifkan kembali kapan saja untuk melihat ringkasanmu.
           </Text>
+          {FEATURES.privacyVault ? (
+            <PrimaryButton
+              label="Buka AI Privacy Vault"
+              onPress={() => navigation.navigate('PrivacyVault')}
+              style={styles.lockCta}
+            />
+          ) : null}
           <PrimaryButton
-            label="Buka AI Privacy Vault"
-            onPress={() => navigation.navigate('PrivacyVault')}
+            label="Kembali"
+            variant="secondary"
+            onPress={() => navigation.goBack()}
             style={styles.lockCta}
           />
+        </SafeAreaView>
+      </View>
+    );
+  }
+
+  if (isError) {
+    return (
+      <View style={styles.root}>
+        <SafeAreaView style={styles.privacyLockWrap}>
+          <View style={styles.iconCircle}>
+            <RefreshCw size={32} color={colors.brandTeal} />
+          </View>
+          <Text style={styles.lockTitle}>Wrapped belum bisa dimuat</Text>
+          <Text style={styles.lockDesc}>
+            Koneksi ke server terputus sebentar. Coba buka lagi, ringkasanmu tetap aman.
+          </Text>
+          <PrimaryButton label="Coba lagi" onPress={() => refetch()} style={styles.lockCta} />
           <PrimaryButton
             label="Kembali"
             variant="secondary"

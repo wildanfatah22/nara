@@ -346,10 +346,9 @@ describe('MockApiService & assistantEngine integration', () => {
     });
     assert.equal(blockedAnomaly.intentType, 'GENERAL_HELP');
 
-    await assert.rejects(
-      () => service.getWondrWrapped('2026-11'),
-      (err) => err instanceof ApiClientError && err.status === 403 && err.code === 'FORBIDDEN'
-    );
+    // The Wrapped consent only applies while the Privacy Vault is shown (FEATURES.privacyVault).
+    const wrappedDespiteConsentOff = await service.getWondrWrapped('2026-11');
+    assert.equal(wrappedDespiteConsentOff.period, '2026-11');
 
     const cleared = await service.clearAssistantMemory();
     assert.ok(

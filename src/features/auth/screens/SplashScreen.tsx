@@ -1,10 +1,13 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Animated, {
   useAnimatedStyle,
+  useReducedMotion,
   useSharedValue,
   withDelay,
+  withSequence,
+  withSpring,
   withTiming,
 } from 'react-native-reanimated';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
@@ -15,32 +18,64 @@ import { colors, spacing, typography } from '@/theme';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Splash'>;
 
-// Long enough for NARA's wave to register before moving on to PreLogin.
-const SPLASH_DURATION_MS = 2400;
+// Long enough for NARA to land and wave before moving on to PreLogin.
+const SPLASH_DURATION_MS = 2600;
 // Hero mascot, Duolingo-style splash (product decision): big NARA in the center, logo at the bottom.
 // Intentional exception to the mascot guide's "NARA smaller than the logo" rule for this screen only.
-const NARA_SPLASH_SIZE = 220;
+const NARA_SPLASH_SIZE = 264;
+/** NARA lands first, then waves: one beat, so the greeting reads as a reaction. */
+const WAVE_AT_MS = 900;
 
 export function SplashScreen({ navigation }: Props) {
   const setHasSeenSplash = useUiStore((s) => s.setHasSeenSplash);
   const accentOpacity = useSharedValue(0);
   const accentScale = useSharedValue(0.85);
   const naraOpacity = useSharedValue(0);
-  const naraScale = useSharedValue(0.85);
+  const naraLift = useSharedValue(48);
+  const naraSquash = useSharedValue(1);
+  const reducedMotion = useReducedMotion();
+  const [isWaving, setIsWaving] = useState(false);
 
   useEffect(() => {
-    accentOpacity.value = withDelay(250, withTiming(1, { duration: 450 }));
-    accentScale.value = withDelay(250, withTiming(1, { duration: 450 }));
-    naraOpacity.value = withDelay(150, withTiming(1, { duration: 450 }));
-    naraScale.value = withDelay(150, withTiming(1, { duration: 450 }));
+    accentOpacity.set(withDelay(250, withTiming(1, { duration: 450 })));
+    accentScale.set(withDelay(250, withTiming(1, { duration: 450 })));
+    naraOpacity.set(withDelay(150, withTiming(1, { duration: 300 })));
+    if (reducedMotion) {
+      naraLift.set(0);
+    } else {
+      // Rise in, then a small squash on landing.
+      naraLift.set(withDelay(150, withSpring(0, { damping: 11, stiffness: 140 })));
+      naraSquash.set(
+        withDelay(
+          520,
+          withSequence(
+            withTiming(0.94, { duration: 110 }),
+            withSpring(1, { damping: 8, stiffness: 260 })
+          )
+        )
+      );
+    }
 
-    const timer = setTimeout(() => {
+    const waveTimer = setTimeout(() => setIsWaving(true), WAVE_AT_MS);
+    const leaveTimer = setTimeout(() => {
       setHasSeenSplash();
       navigation.replace('PreLogin');
     }, SPLASH_DURATION_MS);
 
-    return () => clearTimeout(timer);
-  }, [accentOpacity, accentScale, naraOpacity, naraScale, navigation, setHasSeenSplash]);
+    return () => {
+      clearTimeout(waveTimer);
+      clearTimeout(leaveTimer);
+    };
+  }, [
+    accentOpacity,
+    accentScale,
+    naraLift,
+    naraOpacity,
+    naraSquash,
+    navigation,
+    reducedMotion,
+    setHasSeenSplash,
+  ]);
 
   const accentStyle = useAnimatedStyle(() => ({
     opacity: accentOpacity.value,
@@ -49,7 +84,16 @@ export function SplashScreen({ navigation }: Props) {
 
   const naraStyle = useAnimatedStyle(() => ({
     opacity: naraOpacity.value,
-    transform: [{ scale: naraScale.value }],
+    transform: [
+      { translateY: naraLift.value },
+      { scaleY: naraSquash.value },
+      { scaleX: 2 - naraSquash.value },
+    ],
+  }));
+
+  const shadowStyle = useAnimatedStyle(() => ({
+    opacity: naraOpacity.value * 0.55,
+    transform: [{ scaleX: 1 - naraLift.value / 120 }],
   }));
 
   return (
@@ -59,20 +103,22 @@ export function SplashScreen({ navigation }: Props) {
       <Animated.View style={[styles.bottomLeftTeal, accentStyle]} />
       <Animated.View style={[styles.bottomRightPurple, accentStyle]} />
 
-      <SafeAreaView style={styles.safeArea}>
-        <View style={styles.center}>
-          <Animated.View style={naraStyle}>
-            <NaraMascot
-              variant="full"
-              mood="happy"
-              pose="waving"
-              size={NARA_SPLASH_SIZE}
-              animated
-              accessibilityLabel="NARA melambai menyapa"
-            />
-          </Animated.View>
-        </View>
+      {/* Centred on the whole screen, like the native splash, so the hand-off doesn't jump. */}
+      <View style={styles.center}>
+        <Animated.View style={[styles.groundShadow, shadowStyle]} />
+        <Animated.View style={naraStyle}>
+          <NaraMascot
+            variant="full"
+            mood="happy"
+            pose={isWaving ? 'waving' : 'standing'}
+            size={NARA_SPLASH_SIZE}
+            animated={!isWaving}
+            accessibilityLabel="NARA melambai menyapa"
+          />
+        </Animated.View>
+      </View>
 
+      <SafeAreaView style={styles.safeArea}>
         <View style={styles.footer}>
           <WondrLogo variant="white" size="md" />
           <Animated.View style={accentStyle}>
@@ -96,13 +142,23 @@ const styles = StyleSheet.create({
   },
   safeArea: {
     flex: 1,
-    justifyContent: 'space-between',
+    justifyContent: 'flex-end',
     paddingHorizontal: spacing.xl,
   },
   center: {
-    flex: 1,
+    ...StyleSheet.absoluteFill,
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  /** Soft contact shadow under NARA's feet, so it stands on the screen instead of floating. */
+  groundShadow: {
+    position: 'absolute',
+    top: '50%',
+    marginTop: Math.round(NARA_SPLASH_SIZE * 0.39) - 8,
+    width: NARA_SPLASH_SIZE * 0.42,
+    height: 14,
+    borderRadius: 7,
+    backgroundColor: colors.brandOrangeDark,
   },
   footer: {
     alignItems: 'center',

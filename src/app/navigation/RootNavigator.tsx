@@ -1,6 +1,7 @@
 import React from 'react';
 import { NavigationContainer } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
+import { FEATURES } from '@/config/features';
 import { AuthLoginModal } from '@/features/auth/screens/AuthLoginModal';
 import { PreLoginScreen } from '@/features/auth/screens/PreLoginScreen';
 import { SplashScreen } from '@/features/auth/screens/SplashScreen';
@@ -61,7 +62,9 @@ export function RootNavigator() {
             <Stack.Screen name="PensionDetail" component={PensionDetailScreen} />
             <Stack.Screen name="SahabatWondr" component={SahabatWondrScreen} />
             <Stack.Screen name="SahabatProfile" component={SahabatProfileScreen} />
-            <Stack.Screen name="PrivacyVault" component={PrivacyVaultScreen} />
+            {FEATURES.privacyVault ? (
+              <Stack.Screen name="PrivacyVault" component={PrivacyVaultScreen} />
+            ) : null}
             <Stack.Screen name="RewardsWallet" component={RewardsWalletScreen} />
             <Stack.Screen name="WondrWrapped" component={WondrWrappedScreen} />
             <Stack.Screen name="QrisScanner" component={QrisScannerScreen} />

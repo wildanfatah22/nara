@@ -22,9 +22,9 @@ import { useAuthStore } from '@/store/authStore';
 import { useUiStore } from '@/store/uiStore';
 import { colors, naraColors, radius, spacing, typography } from '@/theme';
 import { formatPeriodMonthYear } from '@/utils/periodUtils';
+import { FEATURES } from '@/config/features';
 import { BadgeIcon } from '../components/BadgeIcon';
 import { useRewardsActions, useRewardsWallet } from '../hooks/useRewards';
-import { resolveRpgPropByLevel } from '../utils/naraCompanionHelpers';
 import { getNaraReactionForScreen } from '../utils/naraStateMapper';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'SahabatProfile'>;
@@ -188,7 +188,6 @@ export function SahabatProfileScreen({ navigation }: Props) {
                     variant="full"
                     mood={getNaraReactionForScreen('profile_rpg').mood}
                     pose={getNaraReactionForScreen('profile_rpg').pose}
-                    prop={resolveRpgPropByLevel(profile.level)}
                     size={96}
                     backdrop="ivory"
                     animated
@@ -354,11 +353,13 @@ export function SahabatProfileScreen({ navigation }: Props) {
               onPress={() => navigation.navigate('WondrWrapped')}
             />
 
-            <PrimaryButton
-              label="AI Privacy Vault (Kontrol UU PDP)"
-              variant="secondary"
-              onPress={() => navigation.navigate('PrivacyVault')}
-            />
+            {FEATURES.privacyVault ? (
+              <PrimaryButton
+                label="AI Privacy Vault (Kontrol UU PDP)"
+                variant="secondary"
+                onPress={() => navigation.navigate('PrivacyVault')}
+              />
+            ) : null}
 
             <PrimaryButton
               label="Cari Quest Baru di Sahabat Wondr"
