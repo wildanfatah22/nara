@@ -37,6 +37,15 @@ export function formatVoiceErrorFeedback(
 ): VoiceErrorFeedback {
   const sim = simulatedTranscript?.trim();
   if (err instanceof ApiClientError) {
+    // Voice endpoints missing on the server (STT switched off): the server text is a generic
+    // English "not found", so answer in our own words.
+    if (err.status === 404 || err.status === 501) {
+      return {
+        userBubbleText: sim || 'Fitur suara sedang dinonaktifkan',
+        assistantReplyText:
+          'Fitur perintah suara sedang dinonaktifkan sementara. Ketik perintahmu langsung di chat, ya.',
+      };
+    }
     switch (err.code) {
       case 'FEATURE_MAINTENANCE':
         return {
