@@ -1,7 +1,6 @@
 import React, { useCallback, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { usePreventScreenCapture } from 'expo-screen-capture';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { RootStackParamList } from '@/app/navigation/types';
 import { BrandedLoader, CustomNumpad, MaintenanceBottomSheet, ScreenHeader } from '@/components';
@@ -11,6 +10,7 @@ import { useAuthStore } from '@/store/authStore';
 import { useUiStore } from '@/store/uiStore';
 import { colors, radius, spacing, typography } from '@/theme';
 import { PIN_LENGTH, validatePin } from '@/utils/validators';
+import { useScreenCaptureGuard } from '@/hooks/useScreenCaptureGuard';
 import {
   useExecuteAssistantTopupBillMutation,
   useExecuteQrisMutation,
@@ -21,8 +21,8 @@ import { describePinError } from '../utils/pinErrorMessages';
 type Props = NativeStackScreenProps<RootStackParamList, 'PinVerification'>;
 
 export function PinVerificationScreen({ navigation, route }: Props) {
-  // Enforce Android FLAG_SECURE & iOS capture guard matching wondr.mp4 blacked-out PIN screen
-  usePreventScreenCapture();
+  // FLAG_SECURE / iOS capture guard, switched by FEATURES.screenCaptureGuard
+  useScreenCaptureGuard();
 
   const { draft, idempotencyKey } = route.params;
   const setSelectedVoucherId = useUiStore((s) => s.setSelectedVoucherId);

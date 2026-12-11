@@ -1,7 +1,6 @@
 import React, { useEffect, useRef } from 'react';
 import { AppState, Pressable, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { usePreventScreenCapture } from 'expo-screen-capture';
 import { Fingerprint } from 'lucide-react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { RootStackParamList } from '@/app/navigation/types';
@@ -11,14 +10,15 @@ import { useUiStore } from '@/store/uiStore';
 import { colors, radius, spacing, typography } from '@/theme';
 import { PIN_LENGTH } from '@/utils/validators';
 import { secureStorage } from '@/utils/secureStorage';
+import { useScreenCaptureGuard } from '@/hooks/useScreenCaptureGuard';
 import { useAuthActions } from '../hooks/useAuthActions';
 import { consumeAutoBiometricPrompt } from '../utils/biometricSession';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'AuthLogin'>;
 
 export function AuthLoginModal({ navigation }: Props) {
-  // Enforce Android FLAG_SECURE & iOS capture guard matching wondr.mp4 blacked-out auth screen
-  usePreventScreenCapture();
+  // FLAG_SECURE / iOS capture guard, switched by FEATURES.screenCaptureGuard
+  useScreenCaptureGuard();
 
   const openComingSoon = useUiStore((s) => s.openComingSoon);
   const {
