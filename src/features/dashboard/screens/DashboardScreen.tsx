@@ -4,6 +4,7 @@ import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { RootStackParamList } from '@/app/navigation/types';
 import { SegmentedPillTabs, SkeletonShimmer } from '@/components';
+import { BiometricOfferSheet } from '@/features/auth/components/BiometricOfferSheet';
 import { GrowthTabView } from '@/features/growth/components/GrowthTabView';
 import { InsightTabView } from '@/features/insight/components/InsightTabView';
 import { TransaksiTabView } from '@/features/transaksi/components/TransaksiTabView';
@@ -171,6 +172,8 @@ export function DashboardScreen({ navigation }: Props) {
         onOpenRewards={() => navigation.navigate('RewardsWallet')}
         onOpenWrapped={() => navigation.navigate('WondrWrapped')}
       />
+
+      <BiometricOfferSheet />
     </SafeAreaView>
   );
 }

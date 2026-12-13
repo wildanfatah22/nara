@@ -3,7 +3,14 @@ import { Platform } from 'react-native';
 
 const ACCESS_TOKEN_KEY = 'wondr_access_token';
 const REFRESH_TOKEN_KEY = 'wondr_refresh_token';
-const BIOMETRIC_TOKEN_KEY = 'wondr_biometric_token';
+/**
+ * v2: stored without `requireAuthentication`. The v1 key was auth-bound, so every read or write
+ * opened its own OS fingerprint dialog on top of the LocalAuthentication prompt (3 dialogs per
+ * login). LocalAuthentication is the only biometric gate now.
+ */
+const BIOMETRIC_TOKEN_KEY = 'wondr_biometric_token_v2';
+/** Auth-bound v1 key. Never read it (reading prompts); only delete it. */
+const LEGACY_BIOMETRIC_TOKEN_KEY = 'wondr_biometric_token';
 const DEVICE_ID_KEY = 'wondr_device_id';
 const LAST_IDENTIFIER_KEY = 'wondr_last_identifier';
 
@@ -13,11 +20,10 @@ let refreshTokenCache: string | null | undefined;
 let deviceIdCache: string | null | undefined;
 let lastIdentifierCache: string | null | undefined;
 
-async function setItem(key: string, value: string, requireAuth = false): Promise<void> {
+async function setItem(key: string, value: string): Promise<void> {
   if (Platform.OS === 'web') return;
   await SecureStore.setItemAsync(key, value, {
     keychainAccessible: SecureStore.WHEN_UNLOCKED_THIS_DEVICE_ONLY,
-    ...(requireAuth ? { requireAuthentication: true } : {}),
   });
 }
 
@@ -69,8 +75,12 @@ export const secureStorage = {
     refreshTokenCache = null;
     await Promise.all([deleteItem(ACCESS_TOKEN_KEY), deleteItem(REFRESH_TOKEN_KEY)]);
   },
-  setBiometricToken: (token: string) => setItem(BIOMETRIC_TOKEN_KEY, token, true),
+  setBiometricToken: (token: string) => setItem(BIOMETRIC_TOKEN_KEY, token),
   getBiometricToken: () => getItem(BIOMETRIC_TOKEN_KEY),
+  /** Forget the device's biometric enrollment (server rejected it); the next PIN login re-enrolls. */
+  clearBiometricToken: () => deleteItem(BIOMETRIC_TOKEN_KEY),
+  /** Deletes the auth-bound v1 token left by older builds. Deleting does not prompt. */
+  dropLegacyBiometricToken: () => deleteItem(LEGACY_BIOMETRIC_TOKEN_KEY),
   getOrCreateDeviceId: async (): Promise<string> => {
     if (deviceIdCache) {
       return deviceIdCache;

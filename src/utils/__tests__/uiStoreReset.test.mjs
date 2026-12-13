@@ -11,6 +11,7 @@ describe('uiStore.resetUserScopedState', () => {
     store.markWrappedViewed();
     store.dismissProfileHint();
     store.toggleBalanceHidden();
+    store.setBiometricOfferPending(true);
 
     useUiStore.getState().resetUserScopedState();
     const after = useUiStore.getState();
@@ -23,5 +24,6 @@ describe('uiStore.resetUserScopedState', () => {
     assert.equal(after.hasSeenProfileHint, false);
     assert.equal(after.isBalanceHidden, true);
     assert.equal(after.activeDashboardTab, 'transaksi');
+    assert.equal(after.isBiometricOfferPending, false);
   });
 });

@@ -1,6 +1,5 @@
 import { create } from 'zustand';
 import { apiService } from '@/services';
-import { resetBiometricSession } from '@/features/auth/utils/biometricSession';
 import { registerApiTokenProvider } from '@/services/api/client';
 import type { AuthSessionData, UserProfile } from '@/services/api/types';
 import { queryClient } from '@/utils/queryClient';
@@ -35,7 +34,6 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   },
 
   clearLocalSession: async () => {
-    resetBiometricSession();
     await secureStorage.clearTokens();
     queryClient.clear();
     clearAssistantChat();

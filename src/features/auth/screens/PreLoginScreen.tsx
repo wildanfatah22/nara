@@ -21,12 +21,13 @@ import {
 } from 'lucide-react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { RootStackParamList } from '@/app/navigation/types';
-import { NaraMascot, PrimaryButton, WondrLogo } from '@/components';
+import { BrandedLoader, NaraMascot, PrimaryButton, WondrLogo } from '@/components';
 import { ENV } from '@/config/env';
 import type { PromoItem } from '@/services/api/types';
 import { resetMockDemoData } from '@/services';
 import { usePromos } from '@/features/transaksi/hooks/useTransaksiData';
 import { useUiStore } from '@/store/uiStore';
+import { useBiometricLogin } from '../hooks/useBiometricLogin';
 import { colors, radius, spacing, typography } from '@/theme';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'PreLogin'>;
@@ -87,6 +88,16 @@ export function PreLoginScreen({ navigation }: Props) {
   const [isResettingDemo, setIsResettingDemo] = useState(false);
   const [activeSlide, setActiveSlide] = useState(0);
   const listRef = useRef<FlatList<PromoItem>>(null);
+  const biometric = useBiometricLogin();
+
+  // wondr flow: the fingerprint dialog opens over this screen. The password screen opens only
+  // when the user picks "Gunakan Password" or biometric login is not set up on this device.
+  const handleLogin = async () => {
+    const outcome = await biometric.loginWithBiometric();
+    if (outcome === 'use_password' || outcome === 'not_enrolled') {
+      navigation.navigate('AuthLogin');
+    }
+  };
 
   const handleResetDemo = async () => {
     if (!ENV.USE_MOCK_API || isResettingDemo) return;
@@ -195,7 +206,8 @@ export function PreLoginScreen({ navigation }: Props) {
 
           <PrimaryButton
             label="Login"
-            onPress={() => navigation.navigate('AuthLogin')}
+            onPress={() => void handleLogin()}
+            disabled={biometric.isBusy}
             leftIcon={<Fingerprint size={22} color={colors.textPrimary} />}
             style={styles.loginBtn}
           />
@@ -217,6 +229,8 @@ export function PreLoginScreen({ navigation }: Props) {
           </View>
         </View>
       </SafeAreaView>
+
+      <BrandedLoader visible={biometric.isBusy} variant="overlay" />
     </View>
   );
 }

@@ -31,6 +31,8 @@ interface UiState {
   shouldShowDashboardSkeleton: boolean;
   isAppBackgrounded: boolean;
   isBiometricPromptActive: boolean;
+  /** Password login on a device without biometric login: offer activation on the Dashboard. */
+  isBiometricOfferPending: boolean;
   toast: ToastState;
   comingSoonTitle: string | null;
   selectedInsightAccountIds: string[];
@@ -49,6 +51,7 @@ interface UiState {
   setShouldShowDashboardSkeleton: (value: boolean) => void;
   setIsAppBackgrounded: (value: boolean) => void;
   setIsBiometricPromptActive: (value: boolean) => void;
+  setBiometricOfferPending: (value: boolean) => void;
   showToast: (message: string, tone?: 'success' | 'error') => void;
   hideToast: () => void;
   openComingSoon: (featureName: string) => void;
@@ -75,6 +78,7 @@ export const useUiStore = create<UiState>((set) => ({
   shouldShowDashboardSkeleton: false,
   isAppBackgrounded: false,
   isBiometricPromptActive: false,
+  isBiometricOfferPending: false,
   toast: {
     visible: false,
     message: '',
@@ -97,16 +101,15 @@ export const useUiStore = create<UiState>((set) => ({
   setShouldShowDashboardSkeleton: (value) => set({ shouldShowDashboardSkeleton: value }),
   setIsAppBackgrounded: (value) => set({ isAppBackgrounded: value }),
   setIsBiometricPromptActive: (value) => set({ isBiometricPromptActive: value }),
-  showToast: (message, tone = 'success') =>
-    set({ toast: { visible: true, message, tone } }),
+  setBiometricOfferPending: (value) => set({ isBiometricOfferPending: value }),
+  showToast: (message, tone = 'success') => set({ toast: { visible: true, message, tone } }),
   hideToast: () => set((state) => ({ toast: { ...state.toast, visible: false } })),
   openComingSoon: (featureName) => set({ comingSoonTitle: featureName }),
   closeComingSoon: () => set({ comingSoonTitle: null }),
   setSelectedInsightAccountIds: (ids) => set({ selectedInsightAccountIds: ids }),
   setSelectedInsightPeriod: (period) => set({ selectedInsightPeriod: period }),
   setTransactionHistoryFilter: (filter) => set({ transactionHistoryFilter: filter }),
-  resetTransactionHistoryFilter: () =>
-    set({ transactionHistoryFilter: DEFAULT_HISTORY_FILTER }),
+  resetTransactionHistoryFilter: () => set({ transactionHistoryFilter: DEFAULT_HISTORY_FILTER }),
   setShouldShowHistorySkeleton: (value) => set({ shouldShowHistorySkeleton: value }),
   setSelectedVoucherId: (id) => set({ selectedVoucherId: id }),
   dismissProfileHint: () => set({ hasSeenProfileHint: true }),
@@ -133,6 +136,7 @@ export const useUiStore = create<UiState>((set) => ({
       hasViewedWrapped: false,
       hasDismissedDockNudge: false,
       comingSoonTitle: null,
+      isBiometricOfferPending: false,
     });
   },
 }));

@@ -11,7 +11,12 @@ export function useScreenCaptureGuard(): void {
   const key = useId();
 
   useEffect(() => {
-    if (!FEATURES.screenCaptureGuard) return;
+    if (!FEATURES.screenCaptureGuard) {
+      // The native flag outlives a JS reload, so an older bundle can leave the screen blacked
+      // out. Clear it explicitly while the guard is off.
+      allowScreenCaptureAsync(key).catch(() => undefined);
+      return;
+    }
     preventScreenCaptureAsync(key).catch(() => undefined);
     return () => {
       allowScreenCaptureAsync(key).catch(() => undefined);

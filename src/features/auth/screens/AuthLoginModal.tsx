@@ -1,147 +1,160 @@
-import React, { useEffect, useRef } from 'react';
-import { AppState, Pressable, StyleSheet, Text, View } from 'react-native';
+import React, { useEffect, useState } from 'react';
+import {
+  KeyboardAvoidingView,
+  Platform,
+  Pressable,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+} from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Fingerprint } from 'lucide-react-native';
+import { Eye, EyeOff, Fingerprint } from 'lucide-react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { RootStackParamList } from '@/app/navigation/types';
-import { BrandedLoader, CustomNumpad, ScreenHeader } from '@/components';
+import { BrandedLoader, PrimaryButton, ScreenHeader } from '@/components';
 import { ENV } from '@/config/env';
+import { useScreenCaptureGuard } from '@/hooks/useScreenCaptureGuard';
 import { useUiStore } from '@/store/uiStore';
 import { colors, radius, spacing, typography } from '@/theme';
 import { PIN_LENGTH } from '@/utils/validators';
-import { secureStorage } from '@/utils/secureStorage';
-import { useScreenCaptureGuard } from '@/hooks/useScreenCaptureGuard';
 import { useAuthActions } from '../hooks/useAuthActions';
-import { consumeAutoBiometricPrompt } from '../utils/biometricSession';
+import { useBiometricLogin } from '../hooks/useBiometricLogin';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'AuthLogin'>;
 
-export function AuthLoginModal({ navigation }: Props) {
+/**
+ * "Login dengan password", styled after wondr. Opened from PreLogin only when the user picks
+ * "Gunakan Password" in the biometric dialog, or when biometric login is not set up. The demo
+ * backend only has the 6-digit PIN, so the password is sent to `/auth/login` as `pin`.
+ */
+export function AuthLoginModal(_props: Props) {
   // FLAG_SECURE / iOS capture guard, switched by FEATURES.screenCaptureGuard
   useScreenCaptureGuard();
 
   const openComingSoon = useUiStore((s) => s.openComingSoon);
-  const {
-    pin,
-    isLoading,
-    errorMsg,
-    biometricAvailable,
-    isPrompting,
-    handleDigit,
-    handleBackspace,
-    triggerBiometric,
-    clearPin,
-  } = useAuthActions();
+  const showToast = useUiStore((s) => s.showToast);
+  const { password, isLoading, errorMsg, setPassword, submitPassword, clearPassword } =
+    useAuthActions();
+  const biometric = useBiometricLogin();
+  const [isPasswordVisible, setIsPasswordVisible] = useState(false);
+  const [isFocused, setIsFocused] = useState(false);
 
-  // Always call the latest triggerBiometric without re-running the auto-prompt effect when its
-  // identity changes (it changes whenever isLoading flips).
-  const triggerBiometricRef = useRef(triggerBiometric);
-  useEffect(() => {
-    triggerBiometricRef.current = triggerBiometric;
-  }, [triggerBiometric]);
-
-  // Auto-prompt at most once per login session, only while this screen is focused and the app
-  // is in the foreground (a prompt opened during an AppState transition gets cancelled by the OS
-  // and used to re-open repeatedly).
-  useEffect(() => {
-    if (!biometricAvailable) return;
-
-    let cancelled = false;
-    let appStateSub: { remove: () => void } | null = null;
-
-    const run = async () => {
-      if (cancelled || !navigation.isFocused()) return;
-      if (!ENV.USE_MOCK_API) {
-        const existingBio = await secureStorage.getBiometricToken();
-        if (cancelled || !existingBio) return;
-      }
-      if (!consumeAutoBiometricPrompt()) return;
-      void triggerBiometricRef.current();
-    };
-
-    if (AppState.currentState === 'active') {
-      void run();
-    } else {
-      appStateSub = AppState.addEventListener('change', (next) => {
-        if (next !== 'active') return;
-        appStateSub?.remove();
-        appStateSub = null;
-        void run();
-      });
+  const handleBiometric = async () => {
+    const outcome = await biometric.loginWithBiometric();
+    if (outcome === 'not_enrolled') {
+      showToast(
+        'Biometrik belum aktif. Masuk dengan password dulu untuk mengaktifkannya.',
+        'error'
+      );
     }
-
-    return () => {
-      cancelled = true;
-      appStateSub?.remove();
-    };
-  }, [biometricAvailable, navigation]);
+  };
 
   useEffect(() => {
     return () => {
-      clearPin();
+      clearPassword();
     };
-  }, [clearPin]);
+  }, [clearPassword]);
+
+  const canSubmit = password.length === PIN_LENGTH && !isLoading && !biometric.isBusy;
+  const showLabel = isFocused || password.length > 0;
 
   return (
-    <SafeAreaView style={styles.safeArea}>
-      <ScreenHeader title="Login wondr" />
+    <SafeAreaView style={styles.safeArea} edges={['top', 'bottom']}>
+      <KeyboardAvoidingView
+        style={styles.flex}
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+      >
+        <ScreenHeader
+          title=""
+          align="start"
+          right={
+            biometric.isAvailable ? (
+              <Pressable
+                onPress={() => void handleBiometric()}
+                disabled={isLoading || biometric.isBusy}
+                hitSlop={8}
+                accessibilityRole="button"
+                accessibilityLabel="Login dengan biometrik"
+                style={({ pressed }) => [styles.bioBtn, pressed && styles.pressed]}
+              >
+                <Fingerprint size={22} color={colors.textPrimary} />
+              </Pressable>
+            ) : undefined
+          }
+        />
 
-      <View style={styles.body}>
-        <Text style={styles.title}>Masukkan PIN wondr</Text>
-        <Text style={styles.subtitle}>
-          Masukkan 6 digit PIN kamu untuk mengakses akun demo.
-        </Text>
+        <View style={styles.body}>
+          <Text style={styles.title}>Login dengan password</Text>
 
-        <View style={styles.dotsRow}>
-          {Array.from({ length: PIN_LENGTH }).map((_, idx) => {
-            const filled = idx < pin.length;
-            return (
-              <View
-                key={idx}
-                style={[
-                  styles.pinDot,
-                  filled && styles.pinDotFilled,
-                  errorMsg ? styles.pinDotError : null,
-                ]}
+          <View
+            style={[
+              styles.field,
+              isFocused && styles.fieldFocused,
+              errorMsg ? styles.fieldError : null,
+            ]}
+          >
+            <View style={styles.fieldInputCol}>
+              {showLabel ? <Text style={styles.fieldLabel}>Password</Text> : null}
+              <TextInput
+                value={password}
+                onChangeText={setPassword}
+                onFocus={() => setIsFocused(true)}
+                onBlur={() => setIsFocused(false)}
+                onSubmitEditing={submitPassword}
+                placeholder={showLabel ? undefined : 'Password'}
+                placeholderTextColor={colors.textSecondary}
+                secureTextEntry={!isPasswordVisible}
+                autoCapitalize="none"
+                autoCorrect={false}
+                autoComplete="password"
+                textContentType="password"
+                maxLength={PIN_LENGTH}
+                returnKeyType="done"
+                editable={!isLoading}
+                style={styles.fieldInput}
+                accessibilityLabel="Password"
               />
-            );
-          })}
-        </View>
-
-        {errorMsg ? <Text style={styles.errorText}>{errorMsg}</Text> : null}
-
-        {ENV.USE_MOCK_API ? (
-          <View style={styles.demoHint}>
-            <Text style={styles.demoHintText}>Mode Mock · PIN Demo: 123456</Text>
+            </View>
+            <Pressable
+              onPress={() => setIsPasswordVisible((v) => !v)}
+              hitSlop={10}
+              accessibilityRole="button"
+              accessibilityLabel={isPasswordVisible ? 'Sembunyikan password' : 'Tampilkan password'}
+              style={({ pressed }) => [pressed && styles.pressed]}
+            >
+              {isPasswordVisible ? (
+                <EyeOff size={22} color={colors.textPrimary} />
+              ) : (
+                <Eye size={22} color={colors.textPrimary} />
+              )}
+            </Pressable>
           </View>
-        ) : null}
 
-        <View style={styles.actionsRow}>
-          <Pressable
-            onPress={() => void triggerBiometric()}
-            disabled={isLoading || isPrompting}
-            style={({ pressed }) => [styles.bioBtn, pressed && styles.pressed]}
-          >
-            <Fingerprint size={18} color={colors.textPrimary} />
-            <Text style={styles.bioText}>Gunakan Biometrik</Text>
-          </Pressable>
+          <Text style={[styles.helperText, errorMsg ? styles.helperTextError : null]}>
+            {errorMsg ?? 'Pastikan password yang dimasukkan sesuai kriteria.'}
+          </Text>
 
+          {ENV.USE_MOCK_API ? (
+            <View style={styles.demoHint}>
+              <Text style={styles.demoHintText}>Mode Mock · Password demo: 123456</Text>
+            </View>
+          ) : null}
+        </View>
+
+        <View style={styles.footer}>
+          <PrimaryButton label="Login" onPress={submitPassword} disabled={!canSubmit} />
           <Pressable
-            onPress={() => openComingSoon('Lupa PIN')}
-            style={({ pressed }) => [pressed && styles.pressed]}
+            onPress={() => openComingSoon('Lupa Password')}
+            hitSlop={8}
+            style={({ pressed }) => [styles.forgotBtn, pressed && styles.pressed]}
           >
-            <Text style={styles.forgotText}>Lupa PIN?</Text>
+            <Text style={styles.forgotText}>Lupa Password</Text>
           </Pressable>
         </View>
-      </View>
+      </KeyboardAvoidingView>
 
-      <CustomNumpad
-        onDigit={handleDigit}
-        onBackspace={handleBackspace}
-        showTripleZero={false}
-      />
-
-      <BrandedLoader visible={isLoading} variant="overlay" />
+      <BrandedLoader visible={isLoading || biometric.isBusy} variant="overlay" />
     </SafeAreaView>
   );
 }
@@ -151,82 +164,86 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: colors.bgPrimary,
   },
+  flex: {
+    flex: 1,
+  },
   body: {
     flex: 1,
-    alignItems: 'center',
     paddingHorizontal: spacing.xl,
-    paddingTop: spacing.xxl,
+    paddingTop: spacing.lg,
   },
   title: {
     ...typography.h1,
     color: colors.textPrimary,
-    marginBottom: spacing.xs,
+    marginBottom: spacing.xl,
   },
-  subtitle: {
-    ...typography.body,
-    color: colors.textSecondary,
-    textAlign: 'center',
-    marginBottom: spacing.xxl,
-  },
-  dotsRow: {
+  field: {
     flexDirection: 'row',
-    gap: spacing.lg,
-    marginBottom: spacing.lg,
+    alignItems: 'center',
+    gap: spacing.sm,
+    minHeight: 60,
+    borderWidth: 1,
+    borderColor: colors.textSecondary,
+    borderRadius: radius.md,
+    paddingHorizontal: spacing.md,
   },
-  pinDot: {
-    width: 16,
-    height: 16,
-    borderRadius: 8,
+  fieldFocused: {
+    borderColor: colors.textPrimary,
     borderWidth: 1.5,
-    borderColor: colors.borderLight,
-    backgroundColor: colors.bgPrimary,
   },
-  pinDotFilled: {
-    borderColor: colors.brandTeal,
-    backgroundColor: colors.brandTeal,
-  },
-  pinDotError: {
+  fieldError: {
     borderColor: colors.expenseCoral,
   },
-  errorText: {
-    ...typography.captionMedium,
+  fieldInputCol: {
+    flex: 1,
+    justifyContent: 'center',
+  },
+  fieldLabel: {
+    ...typography.caption,
+    color: colors.textSecondary,
+  },
+  fieldInput: {
+    ...typography.body,
+    color: colors.textPrimary,
+    paddingVertical: Platform.OS === 'ios' ? spacing.xs : 0,
+  },
+  helperText: {
+    ...typography.caption,
+    color: colors.textSecondary,
+    marginTop: spacing.xs,
+    marginHorizontal: spacing.md,
+  },
+  helperTextError: {
     color: colors.expenseCoral,
-    textAlign: 'center',
-    marginBottom: spacing.md,
   },
   demoHint: {
+    alignSelf: 'flex-start',
     backgroundColor: colors.infoMint,
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.xs,
     borderRadius: radius.pill,
-    marginBottom: spacing.lg,
+    marginTop: spacing.lg,
   },
   demoHintText: {
     ...typography.captionMedium,
     color: colors.textPrimary,
   },
-  actionsRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.xl,
-    marginTop: spacing.sm,
+  footer: {
+    paddingHorizontal: spacing.xl,
+    paddingBottom: spacing.md,
+    gap: spacing.md,
+    alignItems: 'stretch',
   },
-  bioBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.xs + 2,
-    backgroundColor: colors.surfaceMuted,
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.sm,
-    borderRadius: radius.pill,
-  },
-  bioText: {
-    ...typography.captionMedium,
-    color: colors.textPrimary,
+  forgotBtn: {
+    alignSelf: 'center',
+    paddingVertical: spacing.xs,
   },
   forgotText: {
-    ...typography.captionMedium,
+    ...typography.bodyBold,
     color: colors.brandOrangeDark,
+  },
+  bioBtn: {
+    padding: spacing.xs,
   },
   pressed: {
     opacity: 0.72,
