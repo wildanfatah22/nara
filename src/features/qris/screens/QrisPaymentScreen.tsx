@@ -16,7 +16,13 @@ import {
 } from 'lucide-react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { RootStackParamList } from '@/app/navigation/types';
-import { BottomSheetModal, CustomNumpad, SourceAccountPickerModal, ScreenHeader } from '@/components';
+import {
+  BottomSheetModal,
+  CustomNumpad,
+  ScreenHeader,
+  SheetHandle,
+  SourceAccountPickerModal,
+} from '@/components';
 import { useRewardsWallet } from '@/features/assistant/hooks/useRewards';
 import { useAccounts } from '@/features/transaksi/hooks/useTransaksiData';
 import { useNumpadAmount } from '@/features/transfer/hooks/useNumpadAmount';
@@ -234,7 +240,7 @@ export function QrisPaymentScreen({ navigation, route }: Props) {
         sheetStyle={styles.sheet}
         extraBottomPadding={0}
       >
-        <View style={styles.handle} />
+        <SheetHandle style={styles.handle} />
         <Text style={styles.sheetTitle}>Pilih Voucher QRIS</Text>
 
         <Pressable
@@ -415,11 +421,6 @@ const styles = StyleSheet.create({
     gap: spacing.md,
   },
   handle: {
-    alignSelf: 'center',
-    width: 40,
-    height: 4,
-    borderRadius: 2,
-    backgroundColor: colors.borderLight,
     marginBottom: spacing.xs,
   },
   sheetTitle: {

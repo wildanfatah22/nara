@@ -4,6 +4,7 @@ import { Sparkles } from 'lucide-react-native';
 import { useUiStore } from '@/store/uiStore';
 import { colors, spacing, typography } from '@/theme';
 import { BottomSheetModal } from './BottomSheetModal';
+import { SheetHandle } from './SheetHandle';
 import { PrimaryButton } from './PrimaryButton';
 
 /**
@@ -15,7 +16,7 @@ export function ComingSoonModal() {
 
   return (
     <BottomSheetModal visible={comingSoonTitle !== null} onClose={closeComingSoon}>
-      <View style={styles.handle} />
+      <SheetHandle style={styles.handle} />
       <View style={styles.iconWrap}>
         <Sparkles size={24} color={colors.brandOrange} />
       </View>
@@ -31,11 +32,6 @@ export function ComingSoonModal() {
 
 const styles = StyleSheet.create({
   handle: {
-    width: 40,
-    height: 4,
-    borderRadius: 2,
-    backgroundColor: colors.borderLight,
-    alignSelf: 'center',
     marginBottom: spacing.lg,
   },
   iconWrap: {

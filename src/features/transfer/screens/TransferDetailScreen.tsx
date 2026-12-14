@@ -7,7 +7,6 @@ import {
   ScrollView,
   StyleSheet,
   Text,
-  TextInput,
   View,
 } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -22,7 +21,15 @@ import {
 } from 'lucide-react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { RootStackParamList } from '@/app/navigation/types';
-import { BottomSheetModal, CustomNumpad, PrimaryButton, SourceAccountPickerModal, ScreenHeader } from '@/components';
+import {
+  BottomSheetModal,
+  CustomNumpad,
+  PrimaryButton,
+  ScreenHeader,
+  SheetHandle,
+  SourceAccountPickerModal,
+  TextField,
+} from '@/components';
 import { useAccounts } from '@/features/transaksi/hooks/useTransaksiData';
 import type { TransferMethodOption, TransferPurposeOption } from '@/services/api/types';
 import { useUiStore } from '@/store/uiStore';
@@ -219,14 +226,13 @@ export function TransferDetailScreen({ navigation, route }: Props) {
 
           {/* Catatan */}
           <View style={styles.fieldGroup}>
-            <TextInput
+            <TextField
               value={note}
               onFocus={() => setIsNumpadVisible(false)}
               onChangeText={(txt) => setNote(txt.slice(0, MAX_TRANSFER_NOTE_LENGTH))}
               maxLength={MAX_TRANSFER_NOTE_LENGTH}
               placeholder="Catatan (opsional)"
-              placeholderTextColor={colors.textMuted}
-              style={styles.noteInput}
+              accessibilityLabel="Catatan"
             />
             <Text style={styles.noteCounter}>
               {note.length}/{MAX_TRANSFER_NOTE_LENGTH}
@@ -272,7 +278,7 @@ export function TransferDetailScreen({ navigation, route }: Props) {
         sheetStyle={styles.sheet}
         extraBottomPadding={0}
       >
-        <View style={styles.handle} />
+        <SheetHandle style={styles.handle} />
         <Text style={styles.sheetTitle}>
           {activePicker === 'METHOD'
             ? 'Pilih Metode Transfer'
@@ -429,15 +435,6 @@ const styles = StyleSheet.create({
     ...typography.bodyBold,
     color: colors.textPrimary,
   },
-  noteInput: {
-    borderWidth: 1,
-    borderColor: colors.borderLight,
-    borderRadius: radius.md,
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.md,
-    ...typography.body,
-    color: colors.textPrimary,
-  },
   noteCounter: {
     ...typography.caption,
     color: colors.textMuted,
@@ -469,11 +466,6 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
   },
   handle: {
-    width: 40,
-    height: 4,
-    borderRadius: 2,
-    backgroundColor: colors.borderLight,
-    alignSelf: 'center',
     marginBottom: spacing.sm,
   },
   sheetTitle: {

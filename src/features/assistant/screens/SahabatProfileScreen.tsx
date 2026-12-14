@@ -16,7 +16,14 @@ import {
 } from 'lucide-react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { RootStackParamList } from '@/app/navigation/types';
-import { BottomSheetModal, NaraMascot, PrimaryButton, SkeletonShimmer, ScreenHeader } from '@/components';
+import {
+  BottomSheetModal,
+  NaraMascot,
+  PrimaryButton,
+  ScreenHeader,
+  SheetHandle,
+  SkeletonShimmer,
+} from '@/components';
 import type { BadgeCategory, BadgeItem, BadgeTier } from '@/services/api/types';
 import { useAuthStore } from '@/store/authStore';
 import { useUiStore } from '@/store/uiStore';
@@ -381,7 +388,7 @@ export function SahabatProfileScreen({ navigation }: Props) {
         sheetStyle={styles.modalSheet}
         extraBottomPadding={0}
       >
-        <View style={styles.modalHandle} />
+        <SheetHandle />
         <Text style={styles.modalTitle}>
           Pilih Badge untuk Slot {(activeSlotIdx ?? 0) + 1}
         </Text>
@@ -776,13 +783,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.lg,
     paddingTop: spacing.sm,
     gap: spacing.md,
-  },
-  modalHandle: {
-    alignSelf: 'center',
-    width: 40,
-    height: 4,
-    borderRadius: 2,
-    backgroundColor: colors.borderLight,
   },
   modalTitle: {
     ...typography.h3,

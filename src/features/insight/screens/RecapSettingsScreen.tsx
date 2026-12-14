@@ -4,7 +4,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Bell, Calendar, Check, ChevronRight } from 'lucide-react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { RootStackParamList } from '@/app/navigation/types';
-import { BottomSheetModal, ScreenHeader, SettingToggleRow } from '@/components';
+import { BottomSheetModal, ScreenHeader, SettingToggleRow, SheetHandle } from '@/components';
 import { useUiStore } from '@/store/uiStore';
 import { colors, spacing, typography } from '@/theme';
 import {
@@ -103,7 +103,7 @@ export function RecapSettingsScreen({ navigation }: Props) {
         sheetStyle={styles.sheet}
         extraBottomPadding={0}
       >
-        <View style={styles.handle} />
+        <SheetHandle style={styles.handle} />
         <Text style={styles.sheetTitle}>Pilih Tanggal Mulai Periode</Text>
         {START_DAY_OPTIONS.map((day) => {
           const selected = currentSettings.startDayOfMonth === day;
@@ -175,11 +175,6 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
   },
   handle: {
-    width: 40,
-    height: 4,
-    borderRadius: 2,
-    backgroundColor: colors.borderLight,
-    alignSelf: 'center',
     marginBottom: spacing.sm,
   },
   sheetTitle: {

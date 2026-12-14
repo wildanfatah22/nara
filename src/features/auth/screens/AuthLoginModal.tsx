@@ -1,18 +1,10 @@
 import React, { useEffect, useState } from 'react';
-import {
-  KeyboardAvoidingView,
-  Platform,
-  Pressable,
-  StyleSheet,
-  Text,
-  TextInput,
-  View,
-} from 'react-native';
+import { KeyboardAvoidingView, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Eye, EyeOff, Fingerprint } from 'lucide-react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { RootStackParamList } from '@/app/navigation/types';
-import { BrandedLoader, PrimaryButton, ScreenHeader } from '@/components';
+import { BrandedLoader, PrimaryButton, ScreenHeader, TextField } from '@/components';
 import { ENV } from '@/config/env';
 import { useScreenCaptureGuard } from '@/hooks/useScreenCaptureGuard';
 import { useUiStore } from '@/store/uiStore';
@@ -38,7 +30,6 @@ export function AuthLoginModal(_props: Props) {
     useAuthActions();
   const biometric = useBiometricLogin();
   const [isPasswordVisible, setIsPasswordVisible] = useState(false);
-  const [isFocused, setIsFocused] = useState(false);
 
   const handleBiometric = async () => {
     const outcome = await biometric.loginWithBiometric();
@@ -57,7 +48,6 @@ export function AuthLoginModal(_props: Props) {
   }, [clearPassword]);
 
   const canSubmit = password.length === PIN_LENGTH && !isLoading && !biometric.isBusy;
-  const showLabel = isFocused || password.length > 0;
 
   return (
     <SafeAreaView style={styles.safeArea} edges={['top', 'bottom']}>
@@ -87,53 +77,39 @@ export function AuthLoginModal(_props: Props) {
         <View style={styles.body}>
           <Text style={styles.title}>Login dengan password</Text>
 
-          <View
-            style={[
-              styles.field,
-              isFocused && styles.fieldFocused,
-              errorMsg ? styles.fieldError : null,
-            ]}
-          >
-            <View style={styles.fieldInputCol}>
-              {showLabel ? <Text style={styles.fieldLabel}>Password</Text> : null}
-              <TextInput
-                value={password}
-                onChangeText={setPassword}
-                onFocus={() => setIsFocused(true)}
-                onBlur={() => setIsFocused(false)}
-                onSubmitEditing={submitPassword}
-                placeholder={showLabel ? undefined : 'Password'}
-                placeholderTextColor={colors.textSecondary}
-                secureTextEntry={!isPasswordVisible}
-                autoCapitalize="none"
-                autoCorrect={false}
-                autoComplete="password"
-                textContentType="password"
-                maxLength={PIN_LENGTH}
-                returnKeyType="done"
-                editable={!isLoading}
-                style={styles.fieldInput}
-                accessibilityLabel="Password"
-              />
-            </View>
-            <Pressable
-              onPress={() => setIsPasswordVisible((v) => !v)}
-              hitSlop={10}
-              accessibilityRole="button"
-              accessibilityLabel={isPasswordVisible ? 'Sembunyikan password' : 'Tampilkan password'}
-              style={({ pressed }) => [pressed && styles.pressed]}
-            >
-              {isPasswordVisible ? (
-                <EyeOff size={22} color={colors.textPrimary} />
-              ) : (
-                <Eye size={22} color={colors.textPrimary} />
-              )}
-            </Pressable>
-          </View>
-
-          <Text style={[styles.helperText, errorMsg ? styles.helperTextError : null]}>
-            {errorMsg ?? 'Pastikan password yang dimasukkan sesuai kriteria.'}
-          </Text>
+          <TextField
+            label="Password"
+            value={password}
+            onChangeText={setPassword}
+            onSubmitEditing={submitPassword}
+            secureTextEntry={!isPasswordVisible}
+            autoCapitalize="none"
+            autoCorrect={false}
+            autoComplete="password"
+            textContentType="password"
+            maxLength={PIN_LENGTH}
+            returnKeyType="done"
+            editable={!isLoading}
+            helperText="Pastikan password yang dimasukkan sesuai kriteria."
+            errorText={errorMsg}
+            right={
+              <Pressable
+                onPress={() => setIsPasswordVisible((v) => !v)}
+                hitSlop={10}
+                accessibilityRole="button"
+                accessibilityLabel={
+                  isPasswordVisible ? 'Sembunyikan password' : 'Tampilkan password'
+                }
+                style={({ pressed }) => [pressed && styles.pressed]}
+              >
+                {isPasswordVisible ? (
+                  <EyeOff size={22} color={colors.textPrimary} />
+                ) : (
+                  <Eye size={22} color={colors.textPrimary} />
+                )}
+              </Pressable>
+            }
+          />
 
           {ENV.USE_MOCK_API ? (
             <View style={styles.demoHint}>
@@ -176,45 +152,6 @@ const styles = StyleSheet.create({
     ...typography.h1,
     color: colors.textPrimary,
     marginBottom: spacing.xl,
-  },
-  field: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.sm,
-    minHeight: 60,
-    borderWidth: 1,
-    borderColor: colors.textSecondary,
-    borderRadius: radius.md,
-    paddingHorizontal: spacing.md,
-  },
-  fieldFocused: {
-    borderColor: colors.textPrimary,
-    borderWidth: 1.5,
-  },
-  fieldError: {
-    borderColor: colors.expenseCoral,
-  },
-  fieldInputCol: {
-    flex: 1,
-    justifyContent: 'center',
-  },
-  fieldLabel: {
-    ...typography.caption,
-    color: colors.textSecondary,
-  },
-  fieldInput: {
-    ...typography.body,
-    color: colors.textPrimary,
-    paddingVertical: Platform.OS === 'ios' ? spacing.xs : 0,
-  },
-  helperText: {
-    ...typography.caption,
-    color: colors.textSecondary,
-    marginTop: spacing.xs,
-    marginHorizontal: spacing.md,
-  },
-  helperTextError: {
-    color: colors.expenseCoral,
   },
   demoHint: {
     alignSelf: 'flex-start',

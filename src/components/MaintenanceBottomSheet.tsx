@@ -2,6 +2,7 @@ import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { colors, spacing, typography } from '@/theme';
 import { BottomSheetModal } from './BottomSheetModal';
+import { SheetHandle } from './SheetHandle';
 import { PrimaryButton } from './PrimaryButton';
 
 interface MaintenanceBottomSheetProps {
@@ -24,7 +25,7 @@ export function MaintenanceBottomSheet({
 }: MaintenanceBottomSheetProps) {
   return (
     <BottomSheetModal visible={visible} onClose={onClose}>
-      <View style={styles.handle} />
+      <SheetHandle style={styles.handle} />
       <View style={styles.titleRow}>
         <View style={styles.alertBadge}>
           <Text style={styles.alertMark}>!</Text>
@@ -39,11 +40,6 @@ export function MaintenanceBottomSheet({
 
 const styles = StyleSheet.create({
   handle: {
-    width: 40,
-    height: 4,
-    borderRadius: 2,
-    backgroundColor: colors.borderLight,
-    alignSelf: 'center',
     marginBottom: spacing.lg,
   },
   titleRow: {

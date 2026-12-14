@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Fingerprint } from 'lucide-react-native';
-import { BottomSheetModal, PrimaryButton } from '@/components';
+import { BottomSheetModal, PrimaryButton, SheetHandle } from '@/components';
 import { apiService } from '@/services';
 import { useUiStore } from '@/store/uiStore';
 import { colors, radius, spacing, typography } from '@/theme';
@@ -62,7 +62,7 @@ export function BiometricOfferSheet() {
 
   return (
     <BottomSheetModal visible={visible} onClose={dismiss}>
-      <View style={styles.handle} />
+      <SheetHandle style={styles.handle} />
       <View style={styles.iconCircle}>
         <Fingerprint size={32} color={colors.brandOrangeDark} />
       </View>
@@ -89,11 +89,6 @@ export function BiometricOfferSheet() {
 
 const styles = StyleSheet.create({
   handle: {
-    width: 40,
-    height: 4,
-    borderRadius: 2,
-    backgroundColor: colors.borderLight,
-    alignSelf: 'center',
     marginBottom: spacing.lg,
   },
   iconCircle: {
