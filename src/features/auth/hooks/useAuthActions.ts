@@ -22,21 +22,13 @@ function loginErrorMessage(err: unknown): string {
 }
 
 /**
- * After a password login: a device that already has a biometric token re-enrolls it silently
- * (keeps a new server in sync); a device without one gets the activation sheet on the Dashboard.
+ * After a password login on a device with a sensor but no biometric login yet, offer activation
+ * on the Dashboard. An existing token is left alone: reading it would open a fingerprint dialog.
  */
-async function syncBiometricAfterPasswordLogin(deviceId: string): Promise<void> {
+async function offerBiometricIfMissing(): Promise<void> {
   if (!(await isBiometricReady())) return;
-  const token = await secureStorage.getBiometricToken();
-  if (!token) {
-    useUiStore.getState().setBiometricOfferPending(true);
-    return;
-  }
-  try {
-    await apiService.enrollBiometric({ deviceId, biometricToken: token });
-  } catch {
-    // Non-blocking: the session is already open; biometric login falls back to password.
-  }
+  if (await secureStorage.hasBiometricToken()) return;
+  useUiStore.getState().setBiometricOfferPending(true);
 }
 
 export function useAuthActions(onSuccess?: () => void) {
@@ -64,7 +56,7 @@ export function useAuthActions(onSuccess?: () => void) {
         });
         await secureStorage.setLastIdentifier(email);
         await setSession(session);
-        void syncBiometricAfterPasswordLogin(deviceId);
+        void offerBiometricIfMissing();
         setPasswordState('');
         onSuccess?.();
       } catch (err) {

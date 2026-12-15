@@ -4,13 +4,14 @@ import { Platform } from 'react-native';
 const ACCESS_TOKEN_KEY = 'wondr_access_token';
 const REFRESH_TOKEN_KEY = 'wondr_refresh_token';
 /**
- * v2: stored without `requireAuthentication`. The v1 key was auth-bound, so every read or write
- * opened its own OS fingerprint dialog on top of the LocalAuthentication prompt (3 dialogs per
- * login). LocalAuthentication is the only biometric gate now.
+ * v3: the token sits behind a Keystore/Keychain key that only a fingerprint/face unlocks, so the
+ * read itself is the biometric prompt. Read it once per login, never just to check existence
+ * (each read opens a dialog); `BIOMETRIC_FLAG_KEY` answers "is it set up?" without a prompt.
  */
-const BIOMETRIC_TOKEN_KEY = 'wondr_biometric_token_v2';
-/** Auth-bound v1 key. Never read it (reading prompts); only delete it. */
-const LEGACY_BIOMETRIC_TOKEN_KEY = 'wondr_biometric_token';
+const BIOMETRIC_TOKEN_KEY = 'wondr_biometric_token_v3';
+const BIOMETRIC_FLAG_KEY = 'wondr_biometric_enrolled';
+/** v1 (auth-bound, read too often) and v2 (not auth-bound). Only ever deleted; deleting never prompts. */
+const LEGACY_BIOMETRIC_TOKEN_KEYS = ['wondr_biometric_token', 'wondr_biometric_token_v2'];
 const DEVICE_ID_KEY = 'wondr_device_id';
 const LAST_IDENTIFIER_KEY = 'wondr_last_identifier';
 
@@ -34,6 +35,14 @@ async function getItem(key: string): Promise<string | null> {
   } catch {
     return null;
   }
+}
+
+function biometricOptions(prompt: string): SecureStore.SecureStoreOptions {
+  return {
+    keychainAccessible: SecureStore.WHEN_UNLOCKED_THIS_DEVICE_ONLY,
+    requireAuthentication: true,
+    authenticationPrompt: prompt,
+  };
 }
 
 async function deleteItem(key: string): Promise<void> {
@@ -75,12 +84,29 @@ export const secureStorage = {
     refreshTokenCache = null;
     await Promise.all([deleteItem(ACCESS_TOKEN_KEY), deleteItem(REFRESH_TOKEN_KEY)]);
   },
-  setBiometricToken: (token: string) => setItem(BIOMETRIC_TOKEN_KEY, token),
-  getBiometricToken: () => getItem(BIOMETRIC_TOKEN_KEY),
-  /** Forget the device's biometric enrollment (server rejected it); the next PIN login re-enrolls. */
-  clearBiometricToken: () => deleteItem(BIOMETRIC_TOKEN_KEY),
-  /** Deletes the auth-bound v1 token left by older builds. Deleting does not prompt. */
-  dropLegacyBiometricToken: () => deleteItem(LEGACY_BIOMETRIC_TOKEN_KEY),
+  /** No prompt: whether biometric login was activated on this device. */
+  hasBiometricToken: async () => (await getItem(BIOMETRIC_FLAG_KEY)) === '1',
+  /** Android opens the biometric dialog for this write; rejects when the user cancels. */
+  saveBiometricToken: async (token: string, prompt: string) => {
+    if (Platform.OS === 'web') return;
+    await SecureStore.setItemAsync(BIOMETRIC_TOKEN_KEY, token, biometricOptions(prompt));
+    await setItem(BIOMETRIC_FLAG_KEY, '1');
+  },
+  /**
+   * Opens the biometric dialog. Rejects when the user cancels or the sensor locks out; resolves
+   * null when the OS dropped the key (a fingerprint was added or removed since activation).
+   */
+  readBiometricToken: (prompt: string): Promise<string | null> => {
+    if (Platform.OS === 'web') return Promise.resolve(null);
+    return SecureStore.getItemAsync(BIOMETRIC_TOKEN_KEY, biometricOptions(prompt));
+  },
+  /** Forget biometric login on this device; the next password login offers it again. */
+  clearBiometricToken: async () => {
+    await Promise.all([deleteItem(BIOMETRIC_TOKEN_KEY), deleteItem(BIOMETRIC_FLAG_KEY)]);
+  },
+  dropLegacyBiometricToken: async () => {
+    await Promise.all(LEGACY_BIOMETRIC_TOKEN_KEYS.map(deleteItem));
+  },
   getOrCreateDeviceId: async (): Promise<string> => {
     if (deviceIdCache) {
       return deviceIdCache;

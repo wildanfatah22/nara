@@ -1,3 +1,4 @@
+import * as Crypto from 'expo-crypto';
 import * as LocalAuthentication from 'expo-local-authentication';
 import { useUiStore } from '@/store/uiStore';
 import { secureStorage } from '@/utils/secureStorage';
@@ -10,7 +11,6 @@ import { secureStorage } from '@/utils/secureStorage';
 const FLAG_RELEASE_MS = 1500;
 
 let flagReleaseTimer: ReturnType<typeof setTimeout> | null = null;
-let activePrompt: Promise<boolean> | null = null;
 let legacyTokenDropped = false;
 
 function holdPromptFlag() {
@@ -48,35 +48,29 @@ export async function isBiometricReady(): Promise<boolean> {
 }
 
 /**
- * Opens the OS biometric dialog once. Concurrent callers share the same dialog. Resolves false
- * when the user picks the cancel button, dismisses it, or the sensor locks out.
+ * Runs something that opens an OS biometric dialog (LocalAuthentication or an auth-bound
+ * SecureStore read/write) while the privacy cover is held off: the cover stealing focus makes
+ * Android cancel the dialog.
  */
-export function promptBiometric(options: {
-  promptMessage: string;
-  cancelLabel: string;
-}): Promise<boolean> {
-  if (activePrompt) return activePrompt;
+export async function withBiometricDialog<T>(open: () => Promise<T>): Promise<T> {
   holdPromptFlag();
-  activePrompt = LocalAuthentication.authenticateAsync({
-    promptMessage: options.promptMessage,
-    cancelLabel: options.cancelLabel,
-    disableDeviceFallback: true,
-  })
-    .then((result) => result.success)
-    .catch(() => false)
-    .finally(() => {
-      activePrompt = null;
-      releasePromptFlagLater();
-    });
-  return activePrompt;
+  try {
+    return await open();
+  } finally {
+    releasePromptFlagLater();
+  }
 }
 
-/** Closes a dialog left open by a screen that is going away. */
-export function cancelBiometricPrompt(): void {
-  if (!activePrompt) return;
-  void LocalAuthentication.cancelAuthenticate().catch(() => undefined);
+/** Plain yes/no biometric check (iOS activation: a Keychain write does not prompt there). */
+export function promptBiometric(promptMessage: string): Promise<boolean> {
+  return withBiometricDialog(() =>
+    LocalAuthentication.authenticateAsync({ promptMessage, disableDeviceFallback: true })
+      .then((result) => result.success)
+      .catch(() => false)
+  );
 }
 
-export function newBiometricToken(deviceId: string): string {
-  return `bio-bound-${deviceId}-${Date.now()}`;
+/** Random, unguessable token; the server only keeps its hash. */
+export function newBiometricToken(): string {
+  return Crypto.randomUUID();
 }

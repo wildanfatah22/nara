@@ -1,12 +1,12 @@
 import React, { useEffect, useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Fingerprint } from 'lucide-react-native';
 import { BottomSheetModal, PrimaryButton, SheetHandle } from '@/components';
 import { apiService } from '@/services';
 import { useUiStore } from '@/store/uiStore';
 import { colors, radius, spacing, typography } from '@/theme';
 import { secureStorage } from '@/utils/secureStorage';
-import { newBiometricToken, promptBiometric } from '../utils/biometricPrompt';
+import { newBiometricToken, promptBiometric, withBiometricDialog } from '../utils/biometricPrompt';
 
 /** Let the Dashboard settle before the sheet slides up. */
 const OPEN_DELAY_MS = 700;
@@ -41,16 +41,24 @@ export function BiometricOfferSheet() {
     if (isEnabling) return;
     setIsEnabling(true);
     try {
-      const approved = await promptBiometric({
-        promptMessage: 'Aktifkan login biometrik',
-        cancelLabel: 'Batal',
-      });
-      if (!approved) return;
+      // iOS stores into the Keychain without asking, so confirm the owner first. Android asks
+      // for the fingerprint during the write itself.
+      if (Platform.OS === 'ios' && !(await promptBiometric('Aktifkan login biometrik'))) return;
+      const token = newBiometricToken();
+      try {
+        await withBiometricDialog(() =>
+          secureStorage.saveBiometricToken(token, 'Aktifkan login biometrik')
+        );
+      } catch {
+        return; // dialog cancelled: keep the sheet open, no error
+      }
       const deviceId = await secureStorage.getOrCreateDeviceId();
-      const token = newBiometricToken(deviceId);
-      // Server first: only keep the token locally once the server accepted it.
-      await apiService.enrollBiometric({ deviceId, biometricToken: token });
-      await secureStorage.setBiometricToken(token);
+      try {
+        await apiService.enrollBiometric({ deviceId, biometricToken: token });
+      } catch (err) {
+        await secureStorage.clearBiometricToken();
+        throw err;
+      }
       setPending(false);
       showToast('Login biometrik aktif. Lain kali cukup pakai sidik jari.', 'success');
     } catch {

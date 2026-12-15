@@ -1,21 +1,16 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ENV } from '@/config/env';
 import { apiService } from '@/services';
 import { ApiClientError } from '@/services/api/types';
 import { useAuthStore } from '@/store/authStore';
 import { useUiStore } from '@/store/uiStore';
 import { secureStorage } from '@/utils/secureStorage';
-import {
-  cancelBiometricPrompt,
-  isBiometricReady,
-  newBiometricToken,
-  promptBiometric,
-} from '../utils/biometricPrompt';
+import { isBiometricReady, withBiometricDialog } from '../utils/biometricPrompt';
 
 /**
  * - `success`: logged in, the navigator switches to the Dashboard by itself.
- * - `use_password`: no sensor, or the user chose "Gunakan Password" / dismissed the dialog.
- * - `not_enrolled`: biometric login was never activated for this device.
+ * - `use_password`: no sensor, or the user cancelled the dialog / the sensor locked out.
+ * - `not_enrolled`: never activated here, the server forgot this device, or the OS dropped the
+ *   key because a fingerprint was added or removed.
  * - `error`: network or server failure, already shown as a toast.
  */
 export type BiometricLoginOutcome = 'success' | 'use_password' | 'not_enrolled' | 'error';
@@ -28,7 +23,6 @@ export function useBiometricLogin() {
   const [isAvailable, setIsAvailable] = useState(false);
   const [isBusy, setIsBusy] = useState(false);
   const mountedRef = useRef(true);
-  const startedPromptRef = useRef(false);
 
   useEffect(() => {
     mountedRef.current = true;
@@ -39,8 +33,6 @@ export function useBiometricLogin() {
     return () => {
       active = false;
       mountedRef.current = false;
-      // Never leave this screen's dialog floating over the next screen.
-      if (startedPromptRef.current) cancelBiometricPrompt();
     };
   }, []);
 
@@ -51,26 +43,27 @@ export function useBiometricLogin() {
       if (useAuthStore.getState().isAuthenticated) return 'success';
       if (!(await isBiometricReady())) return 'use_password';
 
+      if (!(await secureStorage.hasBiometricToken())) return 'not_enrolled';
       const deviceId = await secureStorage.getOrCreateDeviceId();
-      let token = await secureStorage.getBiometricToken();
-      if (!token && !ENV.USE_MOCK_API) return 'not_enrolled';
 
-      startedPromptRef.current = true;
       try {
-        const approved = await promptBiometric({
-          promptMessage: 'Login ke wondr by BNI',
-          cancelLabel: 'Gunakan Password',
-        });
-        startedPromptRef.current = false;
-        if (!approved || !mountedRef.current) return 'use_password';
+        let token: string | null;
+        try {
+          // The fingerprint dialog: the Keystore releases the token only after a match.
+          token = await withBiometricDialog(() =>
+            secureStorage.readBiometricToken('Login ke wondr by BNI')
+          );
+        } catch {
+          return 'use_password';
+        }
+        if (!token) {
+          await secureStorage.clearBiometricToken();
+          return 'not_enrolled';
+        }
+        if (!mountedRef.current) return 'use_password';
         // Loader only after the OS dialog closes, so it never shows behind the dialog.
         setIsBusy(true);
 
-        if (!token) {
-          // Mock mode only: provision a local token so the demo works without a PIN login first.
-          token = newBiometricToken(deviceId);
-          await secureStorage.setBiometricToken(token);
-        }
         const session = await apiService.biometricLogin({ deviceId, biometricToken: token });
         await setSession(session);
         return 'success';
@@ -91,7 +84,6 @@ export function useBiometricLogin() {
         );
         return 'error';
       } finally {
-        startedPromptRef.current = false;
         if (mountedRef.current) setIsBusy(false);
       }
     };
