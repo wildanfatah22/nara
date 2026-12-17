@@ -45,7 +45,7 @@ export const ChatBubble = memo(function ChatBubble({
   const payload = isUser ? null : (item.response?.payload ?? null);
   const followUpChips =
     !isUser && showFollowUps
-      ? getFollowUpChipsForIntent(item.response?.intentType, suggestions)
+      ? (item.followUps ?? getFollowUpChipsForIntent(item.response?.intentType, suggestions))
       : [];
   const canRetry = !isUser && showFollowUps && Boolean(item.retry);
 

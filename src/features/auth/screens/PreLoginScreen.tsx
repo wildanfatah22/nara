@@ -94,7 +94,7 @@ export function PreLoginScreen({ navigation }: Props) {
   // when the user picks "Gunakan Password" or biometric login is not set up on this device.
   const handleLogin = async () => {
     const outcome = await biometric.loginWithBiometric();
-    if (outcome === 'use_password' || outcome === 'not_enrolled') {
+    if (outcome === 'use_password' || outcome === 'not_enrolled' || outcome === 'revoked') {
       navigation.navigate('AuthLogin');
     }
   };
@@ -208,7 +208,11 @@ export function PreLoginScreen({ navigation }: Props) {
             label="Login"
             onPress={() => void handleLogin()}
             disabled={biometric.isBusy}
-            leftIcon={<Fingerprint size={22} color={colors.textPrimary} />}
+            leftIcon={
+              biometric.isAvailable ? (
+                <Fingerprint size={22} color={colors.textPrimary} />
+              ) : undefined
+            }
             style={styles.loginBtn}
           />
 

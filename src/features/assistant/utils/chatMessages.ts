@@ -1,4 +1,5 @@
 import type { AssistantChatRequest, AssistantChatResponse } from '@/services/api/types';
+import type { NaraFollowUpChip } from './naraCompanionHelpers';
 import type { OptimisticNaraThinking } from './tier0PreClassifier';
 
 /** Same limit as the backend's `AssistantChatRequest.message` (@Size max 500). */
@@ -22,6 +23,8 @@ export interface ChatMessageItem {
   response?: AssistantChatResponse;
   /** Set on a failed-request notice when resending the same message could succeed. */
   retry?: PendingChatRequest;
+  /** Chips for a reply made on the device (no backend intent to derive them from). */
+  followUps?: readonly NaraFollowUpChip[];
 }
 
 let messageCounter = 0;
@@ -56,6 +59,23 @@ export function toAssistantMessage(response: AssistantChatResponse): ChatMessage
 
 export function assistantNotice(text: string, retry?: PendingChatRequest): ChatMessageItem {
   return { id: nextMessageId('err'), sender: 'ASSISTANT', text, retry };
+}
+
+/** "wrapped" / "kilas balik"; not "rekap", which is a mutation query for the backend. */
+const WRAPPED_REQUEST = /\bwrapp?ed\b|kilas balik/i;
+
+/** Wrapped has no backend chat intent, so NARA answers it on the device. */
+export function isWrappedRequest(text: string): boolean {
+  return WRAPPED_REQUEST.test(text);
+}
+
+export function wrappedShortcutReply(): ChatMessageItem {
+  return {
+    id: nextMessageId('wrapped'),
+    sender: 'ASSISTANT',
+    text: 'wondr Wrapped kamu sudah siap. Ketuk tombol di bawah untuk membukanya.',
+    followUps: [{ id: 'fu_wrapped', label: 'Buka wondr Wrapped', target: 'WRAPPED' }],
+  };
 }
 
 export function replaceMessageText(

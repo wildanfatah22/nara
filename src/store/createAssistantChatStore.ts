@@ -4,10 +4,12 @@ import {
   VOICE_PLACEHOLDER_TEXT,
   applyVoiceFailure,
   assistantNotice,
+  isWrappedRequest,
   removeMessage,
   replaceMessageText,
   toAssistantMessage,
   userMessage,
+  wrappedShortcutReply,
   type ChatMessageItem,
   type PendingChatRequest,
 } from '@/features/assistant/utils/chatMessages';
@@ -134,8 +136,13 @@ export function createAssistantChatStore(api: AssistantChatApi) {
         const trimmed = text.trim();
         if (!trimmed || get().isThinking) return false;
 
-        const tier0 = classifyTier0Command(trimmed, options?.source ?? 'LOCAL_PARSER');
         append(userMessage(options?.displayUserText ?? trimmed));
+        if (isWrappedRequest(trimmed)) {
+          append(wrappedShortcutReply());
+          return true;
+        }
+
+        const tier0 = classifyTier0Command(trimmed, options?.source ?? 'LOCAL_PARSER');
         runChatRequest({
           reaction: tier0.optimisticReaction,
           request: {
@@ -189,6 +196,10 @@ export function createAssistantChatStore(api: AssistantChatApi) {
 
             transcript = transcribed.transcript.trim();
             setVoiceText(transcript);
+            if (isWrappedRequest(transcript)) {
+              append(wrappedShortcutReply());
+              return null;
+            }
 
             const tier0 = classifyTier0Command(transcript, 'LOCAL_PARSER');
             set({ thinkingReaction: tier0.optimisticReaction });

@@ -2,6 +2,7 @@
   "expo": {
     "name": "wondr by BNI",
     "slug": "wondr-by-bni-copycat",
+    "scheme": "wondr",
     "version": "1.6.2",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
@@ -49,6 +50,25 @@
           "isAccessMediaLocationEnabled": false,
           "granularPermissions": [
             "photo"
+          ]
+        }
+      ],
+      [
+        "react-native-android-widget",
+        {
+          "widgets": [
+            {
+              "name": "Nara",
+              "label": "wondr NARA",
+              "description": "Shortcut chat NARA, perintah suara, transfer, dan QRIS",
+              "minWidth": "250dp",
+              "minHeight": "60dp",
+              "targetCellWidth": 4,
+              "targetCellHeight": 1,
+              "resizeMode": "horizontal",
+              "previewImage": "./assets/widget/nara-hello.png",
+              "updatePeriodMillis": 0
+            }
           ]
         }
       ]

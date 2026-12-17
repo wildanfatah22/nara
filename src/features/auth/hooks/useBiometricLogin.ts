@@ -4,16 +4,28 @@ import { ApiClientError } from '@/services/api/types';
 import { useAuthStore } from '@/store/authStore';
 import { useUiStore } from '@/store/uiStore';
 import { secureStorage } from '@/utils/secureStorage';
+import { isBiometricCancel } from '../utils/biometricErrors';
 import { isBiometricReady, withBiometricDialog } from '../utils/biometricPrompt';
 
 /**
  * - `success`: logged in, the navigator switches to the Dashboard by itself.
- * - `use_password`: no sensor, or the user cancelled the dialog / the sensor locked out.
- * - `not_enrolled`: never activated here, the server forgot this device, or the OS dropped the
- *   key because a fingerprint was added or removed.
+ * - `use_password`: no sensor, the user cancelled the dialog, or the scan failed / the sensor
+ *   locked out (that last case is already shown as a toast).
+ * - `not_enrolled`: biometric login was never activated on this device.
+ * - `revoked`: the activation no longer works (the server forgot this device, or the OS dropped
+ *   the key because a fingerprint was added or removed). Already shown as a toast.
  * - `error`: network or server failure, already shown as a toast.
  */
-export type BiometricLoginOutcome = 'success' | 'use_password' | 'not_enrolled' | 'error';
+export type BiometricLoginOutcome =
+  'success' | 'use_password' | 'not_enrolled' | 'revoked' | 'error';
+
+const REVOKED_MESSAGE =
+  'Login sidik jari perlu diaktifkan ulang. Masuk dengan password, nanti kami tawarkan lagi.';
+const SCAN_FAILED_MESSAGE = 'Sidik jari tidak dikenali. Coba lagi atau masuk dengan password.';
+
+function logFailure(reason: string, err?: unknown) {
+  if (__DEV__) console.warn('[biometric]', reason, err ?? '');
+}
 
 let activeLogin: Promise<BiometricLoginOutcome> | null = null;
 
@@ -27,9 +39,12 @@ export function useBiometricLogin() {
   useEffect(() => {
     mountedRef.current = true;
     let active = true;
-    void isBiometricReady().then((ready) => {
-      if (active) setIsAvailable(ready);
-    });
+    // Show the fingerprint option only once biometric login was activated in this app.
+    void Promise.all([isBiometricReady(), secureStorage.hasBiometricToken()]).then(
+      ([ready, activated]) => {
+        if (active) setIsAvailable(ready && activated);
+      }
+    );
     return () => {
       active = false;
       mountedRef.current = false;
@@ -46,6 +61,14 @@ export function useBiometricLogin() {
       if (!(await secureStorage.hasBiometricToken())) return 'not_enrolled';
       const deviceId = await secureStorage.getOrCreateDeviceId();
 
+      const revoke = async (reason: string, err?: unknown): Promise<BiometricLoginOutcome> => {
+        logFailure(reason, err);
+        await secureStorage.clearBiometricToken();
+        if (mountedRef.current) setIsAvailable(false);
+        showToast(REVOKED_MESSAGE, 'error');
+        return 'revoked';
+      };
+
       try {
         let token: string | null;
         try {
@@ -53,13 +76,13 @@ export function useBiometricLogin() {
           token = await withBiometricDialog(() =>
             secureStorage.readBiometricToken('Login ke wondr by BNI')
           );
-        } catch {
+        } catch (err) {
+          if (isBiometricCancel(err)) return 'use_password';
+          logFailure('scan failed', err);
+          showToast(SCAN_FAILED_MESSAGE, 'error');
           return 'use_password';
         }
-        if (!token) {
-          await secureStorage.clearBiometricToken();
-          return 'not_enrolled';
-        }
+        if (!token) return revoke('device key dropped by the OS');
         if (!mountedRef.current) return 'use_password';
         // Loader only after the OS dialog closes, so it never shows behind the dialog.
         setIsBusy(true);
@@ -73,9 +96,9 @@ export function useBiometricLogin() {
           (err.code === 'BIOMETRIC_DEVICE_NOT_ENROLLED' || err.code === 'INVALID_BIOMETRIC_TOKEN')
         ) {
           // The server no longer knows this device; the next password login offers it again.
-          await secureStorage.clearBiometricToken();
-          return 'not_enrolled';
+          return revoke(`server rejected the token (${err.code})`);
         }
+        logFailure('login request failed', err);
         showToast(
           err instanceof ApiClientError
             ? err.message

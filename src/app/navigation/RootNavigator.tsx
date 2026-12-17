@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { NavigationContainer } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { FEATURES } from '@/config/features';
@@ -30,6 +30,7 @@ import { TransferHubScreen } from '@/features/transfer/screens/TransferHubScreen
 import { TransferSuccessScreen } from '@/features/transfer/screens/TransferSuccessScreen';
 import { useAuthStore } from '@/store/authStore';
 import { useUiStore } from '@/store/uiStore';
+import { linking, openPendingDeepLink } from './linking';
 import type { RootStackParamList } from './types';
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
@@ -38,8 +39,12 @@ export function RootNavigator() {
   const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
   const hasSeenSplash = useUiStore((s) => s.hasSeenSplash);
 
+  useEffect(() => {
+    if (isAuthenticated) openPendingDeepLink();
+  }, [isAuthenticated]);
+
   return (
-    <NavigationContainer>
+    <NavigationContainer linking={linking}>
       <Stack.Navigator
         initialRouteName={hasSeenSplash ? 'PreLogin' : 'Splash'}
         screenOptions={{ headerShown: false }}

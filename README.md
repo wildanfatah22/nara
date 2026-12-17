@@ -70,7 +70,7 @@ npm run ios
 # Validasi TypeScript strict (wajib 0 error)
 npm run typecheck
 
-# Jalankan seluruh unit & integration test (39 tests across 8 suites)
+# Jalankan seluruh unit test (119 test)
 npm test
 ```
 
@@ -104,10 +104,29 @@ src/
   npx eas build -p android --profile preview
   ```
 
+### Development build & widget
+
+Widget layar utama Android (shortcut Tanya NARA, Perintah suara, Transfer, QRIS) butuh kode native, jadi tidak bisa dicoba di Expo Go. Pakai *development build*, yaitu APK wondr sendiri yang tetap mendukung hot reload:
+
+```bash
+# Sekali di Mac: JDK & Android SDK bawaan Android Studio
+export JAVA_HOME="/Applications/Android Studio.app/Contents/jbr/Contents/Home"
+export ANDROID_HOME="$HOME/Library/Android/sdk"
+
+npm run android:dev            # build + pasang APK ke HP (USB debugging) atau emulator
+npx expo start --dev-client    # sehari-hari: buka APK tadi, bukan Expo Go
+```
+
+- Build ulang hanya saat menambah library native atau mengubah `app.json` (misalnya ukuran widget). Perubahan JS cukup hot reload.
+- Folder `android/` dan `ios/` dibuat otomatis oleh `expo prebuild` dan tidak di-commit.
+- Expo Go tetap bisa dipakai untuk bagian lain aplikasi. Widget hanya didaftarkan di luar Expo Go (`index.ts`).
+- Daftar deep link `wondr://` ada di [MOBILE_CODE_GUIDE.md](./MOBILE_CODE_GUIDE.md) bagian Navigasi.
+
 ---
 
 ## 7. Referensi Dokumen
 
+- **Mulai di sini untuk memahami kode:** [MOBILE_CODE_GUIDE.md](./MOBILE_CODE_GUIDE.md)
 - Peta Dokumentasi Proyek: [../docs/README.md](../docs/README.md)
 - Arsitektur & Spesifikasi `MVP-01..06`: [../docs/02_ARCHITECTURE_AND_MVP_SPECS.md](../docs/02_ARCHITECTURE_AND_MVP_SPECS.md)
 - Kontrak API Mobile ↔ Backend: [../nara-services/docs/API_CONTRACT.md](../nara-services/docs/API_CONTRACT.md)
