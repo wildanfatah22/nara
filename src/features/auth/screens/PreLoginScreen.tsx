@@ -1,4 +1,4 @@
-import React, { useCallback, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   Dimensions,
   FlatList,
@@ -20,6 +20,7 @@ import {
   WalletMinimal,
 } from 'lucide-react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
+import { hasPendingDeepLink, onPendingDeepLink } from '@/app/navigation/linking';
 import type { RootStackParamList } from '@/app/navigation/types';
 import { BrandedLoader, NaraMascot, PrimaryButton, WondrLogo } from '@/components';
 import { ENV } from '@/config/env';
@@ -98,6 +99,14 @@ export function PreLoginScreen({ navigation }: Props) {
       navigation.navigate('AuthLogin');
     }
   };
+
+  // Widget tap while logged out: ask for the fingerprint (or open the password screen) at once.
+  // RootNavigator opens the tapped screen after login, so NARA is one scan away.
+  useEffect(() => {
+    if (hasPendingDeepLink()) void handleLogin();
+    return onPendingDeepLink(() => void handleLogin());
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once; later links arrive via the listener
+  }, []);
 
   const handleResetDemo = async () => {
     if (!ENV.USE_MOCK_API || isResettingDemo) return;

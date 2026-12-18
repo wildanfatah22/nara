@@ -4,6 +4,7 @@ import { registerApiTokenProvider } from '@/services/api/client';
 import type { AuthSessionData, UserProfile } from '@/services/api/types';
 import { queryClient } from '@/utils/queryClient';
 import { secureStorage } from '@/utils/secureStorage';
+import { clearWidgetSnapshot } from '@/widget/widgetStore';
 import { clearAssistantChat } from './assistantChatStore';
 import { useUiStore } from './uiStore';
 
@@ -38,6 +39,8 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     queryClient.clear();
     clearAssistantChat();
     useUiStore.getState().resetUserScopedState();
+    // The home-screen widget goes to its locked state: nobody is logged in any more.
+    void clearWidgetSnapshot();
     set({
       isAuthenticated: false,
       user: null,

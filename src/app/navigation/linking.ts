@@ -6,6 +6,7 @@ import type { RootStackParamList } from './types';
 
 let pendingUrl: string | null = null;
 let deliver: ((url: string) => void) | null = null;
+let onHeld: (() => void) | null = null;
 
 /** Logged out, the target screens are not in the stack yet: keep the link until login. */
 function holdUntilLogin(url: string | null | undefined): string | null {
@@ -13,7 +14,20 @@ function holdUntilLogin(url: string | null | undefined): string | null {
     return url ?? null;
   }
   pendingUrl = url;
+  onHeld?.();
   return null;
+}
+
+export function hasPendingDeepLink(): boolean {
+  return pendingUrl !== null;
+}
+
+/** Calls `listener` whenever a link is held for login, e.g. a widget tap while logged out. */
+export function onPendingDeepLink(listener: () => void): () => void {
+  onHeld = listener;
+  return () => {
+    if (onHeld === listener) onHeld = null;
+  };
 }
 
 /** Call once the user is logged in: opens the widget link they tapped before logging in. */

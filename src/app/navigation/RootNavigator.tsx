@@ -16,6 +16,7 @@ import { PensionDetailScreen } from '@/features/portfolio/screens/PensionDetailS
 import { PortfolioScreen } from '@/features/portfolio/screens/PortfolioScreen';
 import { QrisPaymentScreen } from '@/features/qris/screens/QrisPaymentScreen';
 import { QrisScannerScreen } from '@/features/qris/screens/QrisScannerScreen';
+import { TransactionDetailScreen } from '@/features/history/screens/TransactionDetailScreen';
 import { TransactionFilterScreen } from '@/features/history/screens/TransactionFilterScreen';
 import { TransactionHistoryScreen } from '@/features/history/screens/TransactionHistoryScreen';
 import { CategoryTransactionsScreen } from '@/features/insight/screens/CategoryTransactionsScreen';
@@ -85,6 +86,7 @@ export function RootNavigator() {
               name="TransactionHistory"
               component={TransactionHistoryScreen}
             />
+            <Stack.Screen name="TransactionDetail" component={TransactionDetailScreen} />
             <Stack.Screen
               name="TransactionFilter"
               component={TransactionFilterScreen}

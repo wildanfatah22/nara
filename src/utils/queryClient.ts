@@ -30,5 +30,10 @@ export const queryClient = new QueryClient({
       staleTime: 30 * 1000,
       retry: shouldRetryQuery,
     },
+    mutations: {
+      // Offline, a mutation would otherwise be paused and sent once the signal returns:
+      // a transfer must fail now (the user sees the error), never debit minutes later.
+      networkMode: 'always',
+    },
   },
 });

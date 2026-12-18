@@ -1,5 +1,6 @@
-import React, { useState } from 'react';
-import { Pressable, ScrollView, Share, StyleSheet, Text, View } from 'react-native';
+import React, { useCallback, useState } from 'react';
+import { BackHandler, Pressable, ScrollView, Share, StyleSheet, Text, View } from 'react-native';
+import { useFocusEffect } from '@react-navigation/native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
   Bookmark,
@@ -60,14 +61,26 @@ export function TransferSuccessScreen({ navigation, route }: Props) {
     });
   };
 
-  const handleBackToHome = () => {
+  const handleBackToHome = useCallback(() => {
     setShouldShowDashboardSkeleton(true);
     setActiveDashboardTab('transaksi');
     navigation.reset({
       index: 0,
       routes: [{ name: 'Dashboard' }],
     });
-  };
+  }, [navigation, setActiveDashboardTab, setShouldShowDashboardSkeleton]);
+
+  // Android Back must not return to Konfirmasi after the money has moved (iOS swipe is
+  // already off via gestureEnabled: false); send the user home instead.
+  useFocusEffect(
+    useCallback(() => {
+      const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
+        handleBackToHome();
+        return true;
+      });
+      return () => subscription.remove();
+    }, [handleBackToHome])
+  );
 
   return (
     <SafeAreaView style={styles.safeArea}>

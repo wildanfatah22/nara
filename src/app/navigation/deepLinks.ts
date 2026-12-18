@@ -8,6 +8,11 @@ export const WIDGET_LINKS = {
   qris: `${APP_LINK_PREFIX}qris`,
 } as const;
 
+/** Opens NARA chat and sends `prompt`; a transfer still ends at Konfirmasi + PIN. */
+export function naraPromptLink(prompt: string): string {
+  return `${WIDGET_LINKS.chat}?initialPrompt=${encodeURIComponent(prompt)}`;
+}
+
 /** Path per screen. Only entry screens: every debit still goes through Konfirmasi + PIN. */
 export const DEEP_LINK_SCREENS = {
   SahabatWondr: {

@@ -4,7 +4,7 @@ import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 import { AlertTriangle, ChevronDown, ChevronUp } from 'lucide-react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { RootStackParamList } from '@/app/navigation/types';
-import { PrimaryButton, ScreenHeader } from '@/components';
+import { ScreenHeader, SlideToConfirm } from '@/components';
 import { useAuthStore } from '@/store/authStore';
 import { colors, radius, spacing, typography } from '@/theme';
 import { formatIDR } from '@/utils/formatters';
@@ -155,11 +155,9 @@ export function TransferConfirmScreen({ navigation, route }: Props) {
           <Text style={styles.totalValue}>{formatIDR(totalAmount)}</Text>
         </View>
 
-        <PrimaryButton
-          label={isBillOrTopup ? 'Bayar Sekarang' : 'Transfer Sekarang'}
-          onPress={() =>
-            navigation.navigate('PinVerification', { draft, idempotencyKey })
-          }
+        <SlideToConfirm
+          label={isBillOrTopup ? 'Geser untuk bayar' : 'Geser untuk transfer'}
+          onConfirm={() => navigation.navigate('PinVerification', { draft, idempotencyKey })}
         />
       </View>
     </SafeAreaView>

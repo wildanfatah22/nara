@@ -51,6 +51,8 @@ export const colors = {
 
   // Feature Tile Pastels (4x2 Quick Grid)
   tileBlue: '#CFE8FF',
+  /** NARA tile and mic on the home-screen widget. */
+  naraTileTeal: '#71D4C5',
   tileOrange: '#FFE1C6',
   tilePink: '#FFD9DF',
   tileMint: '#C9F2E8',

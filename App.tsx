@@ -1,7 +1,8 @@
 import React, { useEffect, useRef } from 'react';
 import { AppState, StyleSheet, type AppStateStatus } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
-import { focusManager, QueryClientProvider } from '@tanstack/react-query';
+import NetInfo from '@react-native-community/netinfo';
+import { focusManager, onlineManager, QueryClientProvider } from '@tanstack/react-query';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { RootNavigator } from '@/app/navigation/RootNavigator';
@@ -11,6 +12,12 @@ import { useAuthStore } from '@/store/authStore';
 import { useUiStore } from '@/store/uiStore';
 import { queryClient } from '@/utils/queryClient';
 import { shouldLogoutOnResume } from '@/utils/sessionIdle';
+
+// React Native has no browser online events: without this, queries never pause while offline
+// and never refetch when the signal comes back (refetchOnReconnect).
+onlineManager.setEventListener((setOnline) =>
+  NetInfo.addEventListener((state) => setOnline(state.isConnected !== false))
+);
 
 /** Own component so the app-switch flag re-renders only the cover, not the whole navigator. */
 function AppPrivacyCover() {

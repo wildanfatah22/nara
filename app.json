@@ -58,16 +58,40 @@
         {
           "widgets": [
             {
-              "name": "Nara",
-              "label": "wondr NARA",
-              "description": "Shortcut chat NARA, perintah suara, transfer, dan QRIS",
-              "minWidth": "250dp",
-              "minHeight": "60dp",
-              "targetCellWidth": 4,
-              "targetCellHeight": 1,
-              "resizeMode": "horizontal",
+              "name": "NaraSmall",
+              "label": "wondr NARA Kecil",
+              "description": "Tanya NARA, Transfer, dan QRIS",
+              "minWidth": "110dp",
+              "minHeight": "110dp",
+              "targetCellWidth": 2,
+              "targetCellHeight": 2,
               "previewImage": "./assets/widget/nara-hello.png",
-              "updatePeriodMillis": 0
+              "updatePeriodMillis": 0,
+              "resizeMode": "horizontal|vertical"
+            },
+            {
+              "name": "NaraMedium",
+              "label": "wondr NARA",
+              "description": "Tanya NARA, Transfer, dan QRIS",
+              "minWidth": "250dp",
+              "minHeight": "110dp",
+              "targetCellWidth": 4,
+              "targetCellHeight": 2,
+              "previewImage": "./assets/widget/nara-hello.png",
+              "updatePeriodMillis": 0,
+              "resizeMode": "horizontal|vertical"
+            },
+            {
+              "name": "NaraLarge",
+              "label": "wondr NARA Besar",
+              "description": "Saldo tersamar, perintah NARA, Transfer, dan QRIS",
+              "minWidth": "250dp",
+              "minHeight": "250dp",
+              "targetCellWidth": 4,
+              "targetCellHeight": 4,
+              "previewImage": "./assets/widget/nara-hello.png",
+              "updatePeriodMillis": 0,
+              "resizeMode": "horizontal|vertical"
             }
           ]
         }

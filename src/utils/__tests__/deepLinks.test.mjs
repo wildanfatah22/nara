@@ -25,3 +25,12 @@ describe('widget deep links', () => {
     assert.equal(parse.autoStartVoice('0'), false);
   });
 });
+
+describe('naraPromptLink', () => {
+  it('opens chat with the prompt encoded', async () => {
+    const { naraPromptLink } = await import('../../app/navigation/deepLinks.ts');
+    const url = naraPromptLink('Transfer ke Siti 200rb');
+    assert.equal(url, 'wondr://nara?initialPrompt=Transfer%20ke%20Siti%20200rb');
+    assert.equal(new URL(url).searchParams.get('initialPrompt'), 'Transfer ke Siti 200rb');
+  });
+});

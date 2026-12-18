@@ -1,5 +1,6 @@
 import type {
   RecapType,
+  TransactionHistoryItem,
   TransferInquiryData,
   TransferMethodCode,
   TransferReceiptData,
@@ -68,6 +69,8 @@ export type RootStackParamList = {
   };
   RecapSettings: undefined;
   TransactionHistory: undefined;
+  /** The row itself: there is no per-transaction endpoint, and the item is plain data. */
+  TransactionDetail: { item: TransactionHistoryItem };
   TransactionFilter: undefined;
   TransferHub: undefined;
   NewRecipient: undefined;

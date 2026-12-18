@@ -19,6 +19,7 @@ export { PrivacyOverlay } from './PrivacyOverlay';
 export { QueryErrorState } from './QueryErrorState';
 export { ScreenHeader, type ScreenHeaderProps } from './ScreenHeader';
 export { SheetHandle } from './SheetHandle';
+export { SlideToConfirm } from './SlideToConfirm';
 export { SettingToggleRow, type SettingToggleRowProps } from './SettingToggleRow';
 export { SegmentedPillTabs, type SegmentOption } from './SegmentedPillTabs';
 export { SkeletonShimmer } from './SkeletonShimmer';

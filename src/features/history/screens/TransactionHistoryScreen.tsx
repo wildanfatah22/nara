@@ -1,5 +1,15 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { FlatList, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import {
+  FlatList,
+  Pressable,
+  RefreshControl,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
+import { usePullToRefresh } from '@/hooks/usePullToRefresh';
+import { transactionStatusColor } from '../utils/transactionStatus';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Info, QrCode, ReceiptText, Send, SlidersHorizontal, Wallet } from 'lucide-react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
@@ -8,7 +18,7 @@ import { QueryErrorState, SkeletonShimmer, ScreenHeader } from '@/components';
 import { ENV } from '@/config/env';
 import type { TransactionHistoryItem } from '@/services/api/types';
 import { DEFAULT_HISTORY_FILTER, useUiStore } from '@/store/uiStore';
-import { colors, radius, spacing, typography } from '@/theme';
+import { colors, interaction, radius, spacing, typography } from '@/theme';
 import { formatIDR } from '@/utils/formatters';
 import { getDefaultActivePeriod, getRecentMonthPills } from '@/utils/periodUtils';
 import { AboutProofBottomSheet } from '../components/AboutProofBottomSheet';
@@ -44,6 +54,7 @@ export function TransactionHistoryScreen({ navigation }: Props) {
   const [aboutVisible, setAboutVisible] = useState(false);
 
   const historyQuery = useTransactionHistory(filter);
+  const { refreshing, onRefresh } = usePullToRefresh(historyQuery.refetch);
 
   useEffect(() => {
     if (!shouldShowHistorySkeleton) return;
@@ -167,6 +178,14 @@ export function TransactionHistoryScreen({ navigation }: Props) {
           data={rows}
           keyExtractor={(r) => r.key}
           contentContainerStyle={styles.listContent}
+          refreshControl={
+            <RefreshControl
+              refreshing={refreshing}
+              onRefresh={onRefresh}
+              colors={[colors.brandOrange]}
+              tintColor={colors.brandOrange}
+            />
+          }
           ListEmptyComponent={
             historyQuery.isError ? (
               <QueryErrorState
@@ -190,15 +209,15 @@ export function TransactionHistoryScreen({ navigation }: Props) {
 
             const tx = row.item;
             const isIncome = tx.type === 'INCOME';
-            const statusColor =
-              tx.status === 'SUCCESS'
-                ? colors.incomeGreen
-                : tx.status === 'PENDING'
-                  ? colors.warningAmber
-                  : colors.expenseCoral;
+            const statusColor = transactionStatusColor(tx.status);
 
             return (
-              <View style={styles.txRow}>
+              <Pressable
+                onPress={() => navigation.navigate('TransactionDetail', { item: tx })}
+                accessibilityRole="button"
+                accessibilityLabel={`${tx.title}, ${formatIDR(tx.amount)}, ${tx.statusLabel}`}
+                style={({ pressed }) => [styles.txRow, pressed && interaction.pressed]}
+              >
                 <View style={styles.txIconCircle}>{renderMethodIcon(tx.methodLabel)}</View>
 
                 <View style={styles.txMiddle}>
@@ -214,7 +233,7 @@ export function TransactionHistoryScreen({ navigation }: Props) {
                   </Text>
                   <Text style={[styles.txStatus, { color: statusColor }]}>{tx.statusLabel}</Text>
                 </View>
-              </View>
+              </Pressable>
             );
           }}
         />

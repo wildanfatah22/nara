@@ -77,7 +77,9 @@ Daftar lengkap ada di `nara/package.json`. Yang paling sering kamu temui:
 | `expo-crypto` | Membuat token acak untuk biometrik | `biometricPrompt.ts` |
 | `expo-audio` | Merekam suara untuk perintah NARA | `src/features/assistant/hooks/` |
 | `expo-screen-capture` | Menghitamkan layar PIN saat direkam (bisa dimatikan) | `src/hooks/useScreenCaptureGuard.ts` |
-| `react-native-reanimated`, `react-native-gesture-handler` | Animasi halus & gesture | maskot, Wrapped, bottom sheet |
+| `react-native-reanimated`, `react-native-gesture-handler`, `react-native-worklets` | Animasi halus & gesture | maskot, Wrapped, bottom sheet, `src/components/SlideToConfirm.tsx` (geser untuk transfer) |
+| `@react-native-community/netinfo` | Tahu HP sedang online atau offline | `App.tsx` (`onlineManager`) |
+| `react-native-android-widget`, `expo-dev-client` | Widget layar utama Android, development build | `src/widget/`, `index.ts` |
 | `@gorhom/bottom-sheet` | Panel yang muncul dari bawah | `src/components/BottomSheetModal.tsx` |
 | `react-native-svg`, `lucide-react-native` | Gambar vektor & ikon | maskot NARA, ikon |
 | `react-native-view-shot`, `expo-sharing`, `expo-media-library` | Menyimpan/membagikan kartu Wrapped & bukti transfer | `features/assistant/components/wrapped/share/` |
@@ -201,6 +203,8 @@ Yang terjadi di belakang:
 2. Layar lain yang memanggil `useAccounts()` langsung mendapat data dari cache, tidak request lagi.
 3. Data dianggap "segar" selama 30 detik (`staleTime` di `src/utils/queryClient.ts`). Setelah itu, data diambil ulang saat layar dibuka lagi atau aplikasi kembali aktif.
 4. Kalau gagal karena jaringan atau error 5xx, dicoba ulang satu kali (`src/utils/queryRetry.ts`). Error 4xx (misalnya validasi) tidak dicoba ulang.
+5. Status online dibaca dari NetInfo (`onlineManager` di `App.tsx`). Saat sinyal hilang, query berhenti mencoba; saat sinyal kembali, data diambil ulang otomatis. Mutation sengaja **tidak** ditunda saat offline (`networkMode: 'always'`): transfer harus langsung gagal dengan pesan error, bukan terkirim diam-diam beberapa menit kemudian.
+6. Dashboard dan Riwayat Transaksi bisa ditarik ke bawah untuk refresh (`src/hooks/usePullToRefresh.ts`).
 
 **Query key** dikumpulkan di satu file, `src/services/api/queryKeys.ts`, supaya tidak ada salah ketik dan mudah dihapus sekaligus.
 
@@ -354,10 +358,13 @@ Aplikasi bisa dibuka lewat link `wondr://`. Daftarnya ada di `src/app/navigation
 | `wondr://nara?autoStartVoice=1` | Chat NARA, langsung merekam suara |
 | `wondr://transfer` | Transfer Hub |
 | `wondr://qris` | Scan QRIS |
+| `wondr://nara?initialPrompt=...` | Chat NARA, langsung mengirim prompt (chip di widget Besar) |
 
-Link ini dipakai oleh widget layar utama Android (`src/widget/NaraWidget.tsx`): maskot NARA dan empat tombol. Widget sengaja tidak menampilkan saldo, karena layar utama HP bisa dilihat orang lain.
+Link ini dipakai oleh tiga widget layar utama Android di `src/widget/NaraWidget.tsx`: Kecil (2×2), sedang (4×2), dan Besar (4×4). Saldo selalu tampil `Rp********`, karena layar utama HP bisa dilihat orang lain.
 
-- Kalau user belum login, layar tujuan belum ada di navigator. `linking.ts` menyimpan link itu, lalu `RootNavigator` membukanya begitu login berhasil.
+- **Data widget.** Widget digambar tanpa token, jadi tidak bisa memanggil API. Saat Dashboard terbuka, `useWidgetSync` menyimpan *snapshot* ke AsyncStorage (`src/widget/widgetStore.ts`) lalu menggambar ulang widget. Isinya hanya nama depan, nama produk rekening utama, dan maksimal 2 prompt dari penerima/e-wallet user sendiri. Saldo, nomor rekening, dan token tidak pernah disimpan.
+- **State widget.** Loading (skeleton saat membaca snapshot), Terkunci (tidak ada snapshot: belum pernah login di HP ini, atau sudah logout, karena `clearLocalSession` menghapus snapshot), Error (gagal membaca, dengan tombol "Coba lagi"), dan normal. Efek tekan memakai ripple bawaan Android. Shadow dibuat dari dua lapisan transparan di bawah kartu, karena widget tidak punya elevation.
+- **Login cepat.** Kalau user belum login, layar tujuan belum ada di navigator. `linking.ts` menyimpan link itu, dan `PreLoginScreen` langsung memunculkan dialog sidik jari (atau membuka halaman password kalau sidik jari belum aktif). Setelah login berhasil, `RootNavigator` membuka layar tujuan.
 - Dashboard selalu diletakkan di bawah layar tujuan (`initialRouteName`), jadi tombol back kembali ke Dashboard.
 - Widget butuh kode native, jadi **tidak bisa dicoba di Expo Go**. Lihat README bagian "Development build & widget". Pendaftaran widget di `index.ts` dilewati di Expo Go, jadi bagian lain app tetap bisa dikerjakan di Expo Go.
 
@@ -400,10 +407,14 @@ TransferDetail      isi nominal & catatan
   → inquiryTransfer()            backend menghitung biaya & membuat draft (belum potong saldo)
 TransferConfirm     tampilkan ringkasan dari backend
   → idempotencyKey = createIdempotencyKey()   dibuat SEKALI saat layar ini dibuka
+  → user menggeser tombol sampai ujung (SlideToConfirm), tap biasa tidak cukup
 PinVerification     user mengetik 6 digit PIN
   → executeTransfer(payload, idempotencyKey)  header 'Idempotency-Key'
-TransferSuccess     bukti transfer
+TransferSuccess     bukti transfer; tombol back Android diarahkan ke Dashboard,
+                    bukan kembali ke layar Konfirmasi
 ```
+
+Setiap baris di Riwayat Transaksi bisa diketuk untuk membuka `TransactionDetail` (detail dan tombol bagikan bukti).
 
 Hook untuk eksekusi (`src/features/transfer/hooks/useTransferData.ts`):
 
