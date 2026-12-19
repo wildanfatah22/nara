@@ -2,7 +2,7 @@ import React from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Delete } from 'lucide-react-native';
 import { colors, radius, spacing, typography } from '@/theme';
-import { PrimaryButton } from './PrimaryButton';
+import { PrimaryButton } from '../atoms/PrimaryButton';
 
 type KeyValue = '1' | '2' | '3' | '4' | '5' | '6' | '7' | '8' | '9' | '000' | '0' | 'BACKSPACE';
 

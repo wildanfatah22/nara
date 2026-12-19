@@ -2,7 +2,7 @@ import React from 'react';
 import { StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
 import { CloudOff } from 'lucide-react-native';
 import { colors, radius, spacing } from '@/theme';
-import { PrimaryButton } from './PrimaryButton';
+import { PrimaryButton } from '../atoms/PrimaryButton';
 
 interface QueryErrorStateProps {
   /** What failed to load, e.g. "riwayat transaksi". */

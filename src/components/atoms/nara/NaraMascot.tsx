@@ -22,15 +22,15 @@ import {
 
 /** Soft clay renders of NARA (Blender source: docs/mascot/NARA.blend). */
 const POSE_IMAGES: Record<NaraPoseImage, number> = {
-  idle: require('../../../assets/nara/nara-idle.webp'),
-  blink: require('../../../assets/nara/nara-blink.webp'),
-  hello: require('../../../assets/nara/nara-hello.webp'),
-  think: require('../../../assets/nara/nara-think.webp'),
-  celebrate: require('../../../assets/nara/nara-celebrate.webp'),
-  oops: require('../../../assets/nara/nara-oops.webp'),
-  sleep: require('../../../assets/nara/nara-sleep.webp'),
-  point: require('../../../assets/nara/nara-point.webp'),
-  love: require('../../../assets/nara/nara-love.webp'),
+  idle: require('../../../../assets/nara/nara-idle.webp'),
+  blink: require('../../../../assets/nara/nara-blink.webp'),
+  hello: require('../../../../assets/nara/nara-hello.webp'),
+  think: require('../../../../assets/nara/nara-think.webp'),
+  celebrate: require('../../../../assets/nara/nara-celebrate.webp'),
+  oops: require('../../../../assets/nara/nara-oops.webp'),
+  sleep: require('../../../../assets/nara/nara-sleep.webp'),
+  point: require('../../../../assets/nara/nara-point.webp'),
+  love: require('../../../../assets/nara/nara-love.webp'),
 };
 
 const BLINK_EVERY_MS = 3600;

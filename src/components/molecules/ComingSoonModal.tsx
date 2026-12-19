@@ -3,9 +3,9 @@ import { StyleSheet, Text, View } from 'react-native';
 import { Sparkles } from 'lucide-react-native';
 import { useUiStore } from '@/store/uiStore';
 import { colors, spacing, typography } from '@/theme';
-import { BottomSheetModal } from './BottomSheetModal';
-import { SheetHandle } from './SheetHandle';
-import { PrimaryButton } from './PrimaryButton';
+import { BottomSheetModal } from '../atoms/BottomSheetModal';
+import { SheetHandle } from '../atoms/SheetHandle';
+import { PrimaryButton } from '../atoms/PrimaryButton';
 
 /**
  * Clean placeholder sheet for out-of-scope features in the video MVP.

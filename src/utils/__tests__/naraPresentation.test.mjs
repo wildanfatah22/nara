@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { resolveNaraPoseImage, resolveNaraPresentation } from '@/components/nara/naraTypes';
+import { resolveNaraPoseImage, resolveNaraPresentation } from '@/components/atoms/nara/naraTypes';
 
 describe('resolveNaraPresentation', () => {
   it('forces head-only happy mood below 40px per Character Style Guide', () => {

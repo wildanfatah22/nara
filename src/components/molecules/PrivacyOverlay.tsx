@@ -1,7 +1,7 @@
 import React from 'react';
 import { Modal, StyleSheet, View } from 'react-native';
 import { colors } from '@/theme';
-import { WondrLogo } from './WondrLogo';
+import { WondrLogo } from '../atoms/WondrLogo';
 
 interface PrivacyOverlayProps {
   visible: boolean;

@@ -1,10 +1,10 @@
-export { AppErrorBoundary } from './AppErrorBoundary';
-export { BottomSheetModal } from './BottomSheetModal';
-export { BrandedLoader } from './BrandedLoader';
-export { ComingSoonModal } from './ComingSoonModal';
-export { CustomNumpad } from './CustomNumpad';
-export { FloatingQRISButton } from './FloatingQRISButton';
-export { MaintenanceBottomSheet } from './MaintenanceBottomSheet';
+export { AppErrorBoundary } from './molecules/AppErrorBoundary';
+export { BottomSheetModal } from './atoms/BottomSheetModal';
+export { BrandedLoader } from './atoms/BrandedLoader';
+export { ComingSoonModal } from './molecules/ComingSoonModal';
+export { CustomNumpad } from './molecules/CustomNumpad';
+export { FloatingQRISButton } from './molecules/FloatingQRISButton';
+export { MaintenanceBottomSheet } from './molecules/MaintenanceBottomSheet';
 export {
   NaraMascot,
   type NaraBackdrop,
@@ -13,17 +13,17 @@ export {
   type NaraPose,
   type NaraProp,
   type NaraVariant,
-} from './nara';
-export { PrimaryButton } from './PrimaryButton';
-export { PrivacyOverlay } from './PrivacyOverlay';
-export { QueryErrorState } from './QueryErrorState';
-export { ScreenHeader, type ScreenHeaderProps } from './ScreenHeader';
-export { SheetHandle } from './SheetHandle';
-export { SlideToConfirm } from './SlideToConfirm';
-export { SettingToggleRow, type SettingToggleRowProps } from './SettingToggleRow';
-export { SegmentedPillTabs, type SegmentOption } from './SegmentedPillTabs';
-export { SkeletonShimmer } from './SkeletonShimmer';
-export { SourceAccountPickerModal } from './SourceAccountPickerModal';
-export { TextField, type TextFieldProps } from './TextField';
-export { TopToast } from './TopToast';
-export { WondrLogo } from './WondrLogo';
+} from './atoms/nara';
+export { PrimaryButton } from './atoms/PrimaryButton';
+export { PrivacyOverlay } from './molecules/PrivacyOverlay';
+export { QueryErrorState } from './molecules/QueryErrorState';
+export { ScreenHeader, type ScreenHeaderProps } from './molecules/ScreenHeader';
+export { SheetHandle } from './atoms/SheetHandle';
+export { SlideToConfirm } from './molecules/SlideToConfirm';
+export { SettingToggleRow, type SettingToggleRowProps } from './molecules/SettingToggleRow';
+export { SegmentedPillTabs, type SegmentOption } from './molecules/SegmentedPillTabs';
+export { SkeletonShimmer } from './atoms/SkeletonShimmer';
+export { SourceAccountPickerModal } from './molecules/SourceAccountPickerModal';
+export { TextField, type TextFieldProps } from './atoms/TextField';
+export { TopToast } from './molecules/TopToast';
+export { WondrLogo } from './atoms/WondrLogo';

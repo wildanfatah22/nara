@@ -1,9 +1,9 @@
 import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { colors, spacing, typography } from '@/theme';
-import { BottomSheetModal } from './BottomSheetModal';
-import { SheetHandle } from './SheetHandle';
-import { PrimaryButton } from './PrimaryButton';
+import { BottomSheetModal } from '../atoms/BottomSheetModal';
+import { SheetHandle } from '../atoms/SheetHandle';
+import { PrimaryButton } from '../atoms/PrimaryButton';
 
 interface MaintenanceBottomSheetProps {
   visible: boolean;

@@ -77,10 +77,10 @@ Daftar lengkap ada di `nara/package.json`. Yang paling sering kamu temui:
 | `expo-crypto` | Membuat token acak untuk biometrik | `biometricPrompt.ts` |
 | `expo-audio` | Merekam suara untuk perintah NARA | `src/features/assistant/hooks/` |
 | `expo-screen-capture` | Menghitamkan layar PIN saat direkam (bisa dimatikan) | `src/hooks/useScreenCaptureGuard.ts` |
-| `react-native-reanimated`, `react-native-gesture-handler`, `react-native-worklets` | Animasi halus & gesture | maskot, Wrapped, bottom sheet, `src/components/SlideToConfirm.tsx` (geser untuk transfer) |
+| `react-native-reanimated`, `react-native-gesture-handler`, `react-native-worklets` | Animasi halus & gesture | maskot, Wrapped, bottom sheet, `src/components/molecules/SlideToConfirm.tsx` (geser untuk transfer) |
 | `@react-native-community/netinfo` | Tahu HP sedang online atau offline | `App.tsx` (`onlineManager`) |
 | `react-native-android-widget`, `expo-dev-client` | Widget layar utama Android, development build | `src/widget/`, `index.ts` |
-| `@gorhom/bottom-sheet` | Panel yang muncul dari bawah | `src/components/BottomSheetModal.tsx` |
+| `@gorhom/bottom-sheet` | Panel yang muncul dari bawah | `src/components/atoms/BottomSheetModal.tsx` |
 | `react-native-svg`, `lucide-react-native` | Gambar vektor & ikon | maskot NARA, ikon |
 | `react-native-view-shot`, `expo-sharing`, `expo-media-library` | Menyimpan/membagikan kartu Wrapped & bukti transfer | `features/assistant/components/wrapped/share/` |
 | `expo-clipboard` | Salin nomor rekening / referensi | bukti transaksi |
@@ -93,8 +93,9 @@ nara/
 ├── .env                    # konfigurasi lokal (mock/live, URL backend), tidak di-commit
 └── src/
     ├── app/navigation/     # daftar layar (RootNavigator) & tipe parameter tiap layar
-    ├── components/         # komponen UI yang dipakai banyak fitur (PrimaryButton, TextField,
-    │   └── nara/           #   BottomSheetModal, CustomNumpad, TopToast, ...) + maskot NARA
+    ├── components/         # komponen UI yang dipakai banyak fitur, diimpor dari '@/components'
+    │   ├── atoms/          #   unit terkecil: PrimaryButton, TextField, SheetHandle, ... + nara/ (maskot)
+    │   └── molecules/      #   gabungan atom: ScreenHeader, CustomNumpad, SlideToConfirm, TopToast, ...
     ├── config/             # env.ts (mock/live, URL) & features.ts (saklar fitur)
     ├── features/           # satu folder per fitur
     │   └── <fitur>/
@@ -126,6 +127,18 @@ Fitur yang ada di `src/features/`:
 | `assistant` | Chat NARA, suara, Wrapped, quest, lencana, privasi |
 
 Pola ini disebut *feature-based structure*: semua yang berhubungan dengan satu fitur dikumpulkan di satu folder, jadi kalau mau mengubah fitur transfer, kamu cukup membuka `features/transfer/`.
+
+### Atomic Design
+
+Komponen bersama mengikuti Atomic Design dari materi sesi 2 (slide 17): atom, molekul, lalu layar.
+
+| Lapisan | Aturan | Contoh |
+|---|---|---|
+| Atom (`src/components/atoms/`) | Unit UI terkecil. Tidak memakai komponen buatan kita yang lain, hanya `View`, `Text`, `Pressable`, dan library. | `PrimaryButton`, `TextField`, `SheetHandle`, `WondrLogo`, `SkeletonShimmer`, `BrandedLoader`, `BottomSheetModal`, `NaraMascot` |
+| Molekul (`src/components/molecules/`) | Merakit atom atau beberapa elemen menjadi satu bagian UI dengan satu tugas. Data masuk lewat props, aksi keluar lewat callback. | `ScreenHeader`, `CustomNumpad`, `SlideToConfirm`, `QueryErrorState`, `ComingSoonModal`, `SourceAccountPickerModal`, `TopToast` |
+| Layar (`src/features/<fitur>/screens/`) | Mengambil data dan state, lalu merakit molekul. | `DashboardScreen`, `TransferConfirmScreen`, `SahabatWondrScreen` |
+
+Semua atom dan molekul diekspor dari satu pintu, `src/components/index.ts`, jadi fitur cukup menulis `import { PrimaryButton } from '@/components'` tanpa perlu tahu foldernya. Komponen yang hanya dipakai satu fitur tetap di `src/features/<fitur>/components/`.
 
 ## 4. State management: tiga tempat menyimpan data
 

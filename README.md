@@ -81,7 +81,7 @@ npm test
 ```text
 src/
 ├── app/navigation/     # RootNavigator & typed route params
-├── components/         # Shared UI primitives & komponen maskot NARA (components/nara/)
+├── components/         # Shared UI, Atomic Design: atoms/ (termasuk maskot atoms/nara/) & molecules/
 ├── config/             # Environment config (USE_MOCK_API, API_BASE_URL)
 ├── features/           # Modul fitur: auth, dashboard, transaksi, insight, growth,
 │                       # transfer, history, portfolio, qris, assistant
