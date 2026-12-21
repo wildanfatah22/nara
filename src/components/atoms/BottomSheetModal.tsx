@@ -26,9 +26,8 @@ interface BottomSheetModalProps {
 const SHEET_SLIDE_DISTANCE = 440;
 
 /**
- * Shared edge-to-edge bottom sheet modal:
- * - Covers Android statusBar + navigationBar edge-to-edge cleanly
- * - Fades the dark backdrop in place while sliding ONLY the sheet card
+ * Bottom sheet modal drawn edge to edge, under the Android status and navigation bars.
+ * The dark backdrop fades in place; only the sheet card slides.
  */
 export function BottomSheetModal({
   visible,

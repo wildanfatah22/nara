@@ -116,7 +116,6 @@ export function TransferHubScreen({ navigation }: Props) {
         contentContainerStyle={styles.listContent}
         ListHeaderComponent={
           <View style={styles.topSection}>
-            {/* Horizontal Shortcut Cards */}
             <ScrollView
               horizontal
               showsHorizontalScrollIndicator={false}
@@ -163,7 +162,7 @@ export function TransferHubScreen({ navigation }: Props) {
               </Pressable>
             </ScrollView>
 
-            {/* Favorit & Search when saved recipients exist */}
+            {/* Favorit and search only show once there are saved recipients. */}
             {savedCount > 0 ? (
               <View style={styles.savedExtras}>
                 <Text style={styles.favTitle}>Favorit kamu</Text>
@@ -195,7 +194,6 @@ export function TransferHubScreen({ navigation }: Props) {
               </View>
             ) : null}
 
-            {/* Segmented Tab */}
             <SegmentedPillTabs<RecipientTab>
               options={TAB_OPTIONS}
               value={activeTab}
@@ -203,7 +201,6 @@ export function TransferHubScreen({ navigation }: Props) {
               activeVariant="lime"
             />
 
-            {/* Saved counter header */}
             {activeTab === 'saved' && savedCount > 0 ? (
               <View style={styles.counterRow}>
                 <Text style={styles.counterText}>

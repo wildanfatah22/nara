@@ -39,7 +39,7 @@ export function useTransaksiData() {
     promos: promosQuery.data ?? [],
     ewallets: ewalletsQuery.data ?? [],
     isLoading: accountsQuery.isLoading || promosQuery.isLoading || ewalletsQuery.isLoading,
-    /** Accounts are what the tab can't do without; promos / e-wallets fail quietly. */
+    /** Only accounts are required; promos and e-wallets fail quietly. */
     isAccountsError: accountsQuery.isError && accountsQuery.accounts.length === 0,
     refetchAccounts: accountsQuery.refetch,
   };

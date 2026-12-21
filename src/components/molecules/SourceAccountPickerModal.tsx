@@ -22,7 +22,7 @@ interface SourceAccountPickerModalProps {
 }
 
 /**
- * Full-screen Pilih Sumber Dana picker matching wondr reference screenshot.
+ * Full-screen "Pilih Sumber Dana" picker, laid out after the wondr reference screenshot.
  */
 export function SourceAccountPickerModal({
   visible,
@@ -41,7 +41,7 @@ export function SourceAccountPickerModal({
       onRequestClose={onClose}
     >
       <SafeAreaView style={styles.safeArea}>
-        {/* Left-aligned AppBar */}
+        {/* Left-aligned app bar */}
         <View style={styles.header}>
           <Pressable
             onPress={onClose}
@@ -62,7 +62,6 @@ export function SourceAccountPickerModal({
             Pastiin kamu pilih sumber dana yang saldonya cukup untuk transaksi ya.
           </Text>
 
-          {/* Tabungan & Giro Section */}
           <Pressable
             onPress={() => setSavingsExpanded((prev) => !prev)}
             style={styles.groupHeader}
@@ -145,7 +144,6 @@ export function SourceAccountPickerModal({
             </View>
           ) : null}
 
-          {/* Kartu Kredit Section */}
           <Pressable
             onPress={() => setCreditExpanded((prev) => !prev)}
             style={[styles.groupHeader, styles.creditHeader]}

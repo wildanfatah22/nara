@@ -91,7 +91,6 @@ export function TransferSuccessScreen({ navigation, route }: Props) {
         ]}
         showsVerticalScrollIndicator={false}
       >
-        {/* Hero Confirmation */}
         <View style={styles.hero}>
           <View style={styles.illustrationWrap}>
             <NaraMascot
@@ -114,7 +113,6 @@ export function TransferSuccessScreen({ navigation, route }: Props) {
           <Text style={styles.metaText}>Ref ID: {receipt.refId}</Text>
         </View>
 
-        {/* 3 Quick Actions */}
         <View style={styles.actionsRow}>
           <Pressable
             onPress={handleSaveRecipient}
@@ -147,7 +145,6 @@ export function TransferSuccessScreen({ navigation, route }: Props) {
           </Pressable>
         </View>
 
-        {/* Summary Cards */}
         <View style={styles.summarySection}>
           <View style={styles.card}>
             <Text style={styles.cardLabel}>Penerima</Text>
@@ -188,7 +185,6 @@ export function TransferSuccessScreen({ navigation, route }: Props) {
         </View>
       </ScrollView>
 
-      {/* Sticky Footer */}
       <View
         style={[
           styles.footer,

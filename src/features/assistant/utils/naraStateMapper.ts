@@ -19,9 +19,8 @@ export type NaraScreenContext =
   | 'profile_rpg';
 
 /**
- * Deterministic mapping from AssistantPayload & live UI flags to NARA mood/pose/prop.
- * Follows Character Style Guide Page 6 & Page 8 (financial/security flows use happy, calm, or confident;
- * warnings/errors use gentle concerned).
+ * Deterministic AssistantPayload + UI flags -> NARA mood/pose/prop. Per Character Style Guide
+ * pages 6 and 8: financial/security flows use happy, calm or confident; warnings/errors use gentle concerned.
  */
 export function mapAssistantPayloadToNara(
   payload: AssistantPayload | null | undefined,

@@ -98,7 +98,7 @@ export function SplashScreen({ navigation }: Props) {
 
   return (
     <View style={styles.root}>
-      {/* Organic corner color shapes matching wondr.mp4 */}
+      {/* Corner color shapes from wondr.mp4 */}
       <Animated.View style={[styles.topRightLime, accentStyle]} />
       <Animated.View style={[styles.bottomLeftTeal, accentStyle]} />
       <Animated.View style={[styles.bottomRightPurple, accentStyle]} />

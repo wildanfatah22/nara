@@ -21,7 +21,7 @@ export function readMetroScriptUrl(): string | undefined {
     return undefined;
   }
 
-  // 1. Expo official bundle origin helper (reads NativeSourceCode.getConstants().scriptURL in SDK 58+)
+  // 1. Expo's bundle-origin helper (reads NativeSourceCode.getConstants().scriptURL, SDK 58+).
   try {
     const bundleOrigin = require('expo/internal/bundle-origin') as
       | { getBundleOrigin?: () => string | null; getBundleUrl?: () => string | null }
@@ -29,10 +29,10 @@ export function readMetroScriptUrl(): string | undefined {
     const originOrUrl = bundleOrigin?.getBundleOrigin?.() ?? bundleOrigin?.getBundleUrl?.();
     if (originOrUrl) return originOrUrl;
   } catch {
-    // Ignore when running outside Expo/Metro (e.g. Node unit test runner)
+    // Not running under Expo/Metro (e.g. Node unit tests).
   }
 
-  // 2. React Native TurboModuleRegistry / SourceCode (Bridgeless New Architecture in RN 0.88+)
+  // 2. RN TurboModuleRegistry / SourceCode (Bridgeless New Architecture, RN 0.88+).
   try {
     const rn = require('react-native') as ReactNativeModuleLike | undefined;
     const turboUrl = rn?.TurboModuleRegistry?.get?.('SourceCode')?.getConstants?.()?.scriptURL;
@@ -44,10 +44,10 @@ export function readMetroScriptUrl(): string | undefined {
     const legacyPropUrl = rn?.NativeModules?.SourceCode?.scriptURL;
     if (legacyPropUrl) return legacyPropUrl;
   } catch {
-    // Ignore when running outside React Native (e.g. Node unit test runner)
+    // Not running under React Native (e.g. Node unit tests).
   }
 
-  // 3. Direct Bridgeless global TurboModule proxy fallback
+  // 3. Last resort: the Bridgeless global __turboModuleProxy.
   try {
     const proxy = (
       globalThis as {
@@ -57,7 +57,7 @@ export function readMetroScriptUrl(): string | undefined {
     const scriptUrl = proxy?.('SourceCode')?.getConstants?.()?.scriptURL;
     if (scriptUrl) return scriptUrl;
   } catch {
-    // Ignore if unavailable
+    // Proxy not available.
   }
 
   return undefined;
@@ -70,7 +70,7 @@ export function resolveRuntimeApiBaseUrl(): string {
 export const ENV = {
   API_BASE_URL: resolveRuntimeApiBaseUrl(),
   /**
-   * Default true until backend is ready. Set EXPO_PUBLIC_USE_MOCK_API=false to hit live API.
+   * Defaults to true until the backend is ready; EXPO_PUBLIC_USE_MOCK_API=false hits the live API.
    */
   USE_MOCK_API: process.env.EXPO_PUBLIC_USE_MOCK_API !== 'false',
   DEFAULT_LOGIN_IDENTIFIER:

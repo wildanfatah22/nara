@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { Animated, Text, View } from 'react-native';
+import { Animated, Text, View, useWindowDimensions } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { RefreshCw, ShieldCheck } from 'lucide-react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
@@ -26,7 +26,6 @@ import { WrappedShareSheet } from '../components/wrapped/share/WrappedShareSheet
 import { WrappedSlideFrame } from '../components/wrapped/WrappedSlideFrame';
 import { WrappedStoryChrome } from '../components/wrapped/WrappedStoryChrome';
 import {
-  WRAPPED_SCREEN_WIDTH,
   WRAPPED_SLIDE_KEYS,
   WRAPPED_SLIDE_THEMES,
   wrappedShellStyles as styles,
@@ -36,13 +35,13 @@ import {
 type Props = NativeStackScreenProps<RootStackParamList, 'WondrWrapped'>;
 
 const slideKeyExtractor = (item: WrappedSlideKey) => `wrapped-${item}`;
-const getSlideLayout = (_: unknown, index: number) => ({
-  length: WRAPPED_SCREEN_WIDTH,
-  offset: WRAPPED_SCREEN_WIDTH * index,
-  index,
-});
 
 export function WondrWrappedScreen({ navigation }: Props) {
+  const { width: screenWidth } = useWindowDimensions();
+  const getSlideLayout = useCallback(
+    (_: unknown, index: number) => ({ length: screenWidth, offset: screenWidth * index, index }),
+    [screenWidth]
+  );
   const user = useAuthStore((s) => s.user);
   const selectedPeriod = useUiStore((s) => s.selectedInsightPeriod);
   const markWrappedViewed = useUiStore((s) => s.markWrappedViewed);
@@ -58,7 +57,7 @@ export function WondrWrappedScreen({ navigation }: Props) {
     dismissProfileHint();
   }, [dismissProfileHint, markWrappedViewed]);
 
-  // UU PDP Privacy-First Default: nominal & detail sensitif disembunyikan saat share
+  // UU PDP privacy-first default: amounts and sensitive details are hidden when sharing.
   const [hideSensitiveOnShare, setHideSensitiveOnShare] = useState(true);
 
   // Slide whose story card is open in the share sheet (null = closed). Pauses the story.

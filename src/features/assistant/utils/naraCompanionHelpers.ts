@@ -52,7 +52,7 @@ export function resolveRpgPropByLevel(level?: number): NaraProp {
 }
 
 /**
- * Resolves the proactive speech bubble above the floating NARA dock.
+ * Speech bubble above the floating NARA dock.
  * Priority: ready-to-claim quests -> new offered quests -> active quest reminder -> WIB voice tip.
  */
 export function resolveDashboardNudge(params: {
@@ -97,9 +97,7 @@ export function resolveDashboardNudge(params: {
   };
 }
 
-/**
- * Resolves the Home Companion Card summary on the Transaksi tab deterministically.
- */
+/** Deterministic Home Companion Card summary for the Transaksi tab. */
 export function resolveCompanionSummary(params: {
   wallet?: RewardsWalletData;
   displayName?: string;
@@ -151,9 +149,7 @@ export function resolveCompanionSummary(params: {
   };
 }
 
-/**
- * Contextual follow-up chips shown beneath the latest assistant reply to keep conversation flowing.
- */
+/** Follow-up chips under the latest assistant reply, picked from its context. */
 export function getFollowUpChipsForIntent(
   intentType?: AssistantIntentType,
   suggestions?: AssistantSuggestions

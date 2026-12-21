@@ -78,14 +78,6 @@ export function wrappedShortcutReply(): ChatMessageItem {
   };
 }
 
-export function replaceMessageText(
-  messages: readonly ChatMessageItem[],
-  id: string,
-  text: string
-): ChatMessageItem[] {
-  return messages.map((msg) => (msg.id === id ? { ...msg, text } : msg));
-}
-
 /**
  * After a failed voice command: if the bubble still shows "Mengenali ucapan...", replace it
  * with what went wrong (a recognised transcript is kept), then add NARA's explanation.
@@ -103,10 +95,6 @@ export function applyVoiceFailure(
     ),
     assistantNotice(feedback.assistantReplyText),
   ];
-}
-
-export function removeMessage(messages: readonly ChatMessageItem[], id: string): ChatMessageItem[] {
-  return messages.filter((msg) => msg.id !== id);
 }
 
 /** One chat list row: the message plus the layout flags its bubble needs. */

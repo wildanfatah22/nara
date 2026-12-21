@@ -25,7 +25,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
 
   setSession: async (session: AuthSessionData) => {
     await secureStorage.setTokens(session.accessToken, session.refreshToken);
-    // Reset balance/portfolio visibility to masked on every new login session
+    // Every login starts with balances and portfolio masked.
     useUiStore.getState().resetPrivacyMasks();
     set({
       isAuthenticated: true,
@@ -53,7 +53,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       try {
         await apiService.logout();
       } catch {
-        // Proceed with local session teardown even if network/token fails
+        // Tear down the local session even if the logout call fails (offline, expired token).
       }
     }
     await get().clearLocalSession();

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   Animated,
+  useWindowDimensions,
   type FlatList,
   type NativeScrollEvent,
   type NativeSyntheticEvent,
@@ -14,7 +15,6 @@ import {
   type SharedValue,
 } from 'react-native-reanimated';
 import {
-  WRAPPED_SCREEN_WIDTH,
   WRAPPED_SLIDE_DURATION_MS,
   WRAPPED_TOTAL_SLIDES,
   type WrappedSlideKey,
@@ -32,6 +32,7 @@ export type WrappedProgress = SharedValue<number>;
 
 export function useWrappedStoryController(isReady: boolean, isExternallyPaused = false) {
   const [slideIdx, setSlideIdx] = useState(0);
+  const { width: screenWidth } = useWindowDimensions();
   const [isManualPaused, setIsManualPaused] = useState(false);
   const [isHolding, setIsHoldingState] = useState(false);
 
@@ -95,7 +96,7 @@ export function useWrappedStoryController(isReady: boolean, isExternallyPaused =
 
   const handleMomentumScrollEnd = useCallback(
     (event: NativeSyntheticEvent<NativeScrollEvent>) => {
-      const nextIdx = Math.round(event.nativeEvent.contentOffset.x / WRAPPED_SCREEN_WIDTH);
+      const nextIdx = Math.round(event.nativeEvent.contentOffset.x / screenWidth);
       if (nextIdx !== currentSlideRef.current) {
         currentSlideRef.current = nextIdx;
         cancelAnimation(progress);
@@ -104,7 +105,7 @@ export function useWrappedStoryController(isReady: boolean, isExternallyPaused =
       }
       setIsHolding(false);
     },
-    [progress, setIsHolding]
+    [progress, screenWidth, setIsHolding]
   );
 
   const toggleManualPause = useCallback(() => setIsManualPaused((prev) => !prev), []);

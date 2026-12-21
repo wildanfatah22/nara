@@ -1,6 +1,6 @@
 /**
- * Pure deterministic parser for informal Indonesian financial commands (Sahabat Wondr MVP).
- * Shared by Tier-0 client pre-classifier and mock engine to keep behavior 100% consistent.
+ * Pure, deterministic parser for informal Indonesian financial commands. Shared by the Tier-0
+ * pre-classifier and the mock engine so both read a command the same way.
  */
 
 import { ENV } from '../../../config/env';
@@ -53,8 +53,8 @@ const SPOKEN_AMOUNT_PHRASE_REGEX =
   /\b(?:setengah\s+juta|sejuta|seratus\s+ribu|(?:dua|tiga|empat|lima|enam|tujuh|delapan|sembilan)\s+(?:ratus\s+ribu|puluh\s+ribu|juta))\b/gi;
 
 /**
- * Extracts IDR nominal from informal Indonesian phrases:
- * e.g. "500rb", "500k", "500 ribu", "dua ratus ribu", "1,5 juta", "setengah juta", "Rp 250.000".
+ * IDR amount from informal phrases, e.g. "500rb", "500k", "500 ribu", "dua ratus ribu",
+ * "1,5 juta", "setengah juta", "Rp 250.000".
  */
 export function parseIndonesianAmount(text: string): number | null {
   const normalized = text.toLowerCase().trim();
@@ -170,9 +170,7 @@ export function detectHighLevelIntent(message: string): ParsedHighLevelIntent {
   return 'UNKNOWN';
 }
 
-/**
- * Extracts recipient alias name from transfer commands like "transfer ke Andi 500rb".
- */
+/** Recipient alias from a transfer command, e.g. "transfer ke Andi 500rb" -> "Andi". */
 export function extractRecipientQuery(message: string): string | null {
   const cleaned = message
     .replace(/(?:rp\s*)?\d+(?:[.,]\d+)?\s*(?:rb|ribu|k|jt|juta)\b/gi, '')

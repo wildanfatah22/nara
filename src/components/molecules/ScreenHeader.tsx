@@ -12,7 +12,7 @@ export interface ScreenHeaderProps {
   align?: 'center' | 'start';
   /** Defaults to `navigation.goBack()`. */
   onBack?: () => void;
-  /** Optional actions on the right (icon buttons, pills). */
+  /** Right-side actions (icon buttons, pills). */
   right?: React.ReactNode;
   style?: StyleProp<ViewStyle>;
 }

@@ -19,7 +19,7 @@ export function getBeatForElapsed(elapsedMs: number): StoryBeat {
   return 0;
 }
 
-/** Fixed copy tiers for the activity slide (purely cosmetic reaction word). */
+/** Fixed copy tiers for the activity slide (cosmetic reaction word only). */
 export function getActivityReaction(transactionCount: number): string {
   if (transactionCount >= 60) return 'Luar biasa!';
   if (transactionCount >= 30) return 'Mantap!';

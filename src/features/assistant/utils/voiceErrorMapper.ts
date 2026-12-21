@@ -6,8 +6,8 @@ export interface VoiceErrorFeedback {
 }
 
 /**
- * Removes explicit Content-Type when sending FormData so React Native XMLHttpRequest
- * auto-generates the exact multipart/form-data boundary header.
+ * Drops the explicit Content-Type for FormData so React Native's XMLHttpRequest sets the
+ * multipart/form-data header with the right boundary.
  */
 export function stripContentTypeForFormData(
   data: unknown,
@@ -28,9 +28,7 @@ export function stripContentTypeForFormData(
   }
 }
 
-/**
- * Maps backend/network STT failures into clear user & assistant messages instead of a generic error.
- */
+/** Specific user and assistant messages for each backend/network STT failure. */
 export function formatVoiceErrorFeedback(
   err: unknown,
   simulatedTranscript?: string

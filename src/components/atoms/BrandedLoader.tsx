@@ -19,7 +19,7 @@ interface BrandedLoaderProps {
 const RING_COLORS = [colors.brandOrange, colors.brandPurple, colors.brandLime] as const;
 
 /**
- * Signature wondr loader: rotating colored ring above a horizontal teal bar.
+ * wondr loader: a rotating colored ring above a horizontal teal bar.
  */
 export function BrandedLoader({ visible = true, variant = 'light' }: BrandedLoaderProps) {
   const rotation = useSharedValue(0);

@@ -68,7 +68,6 @@ export function PortfolioScreen({ navigation }: Props) {
 
   return (
     <View style={styles.root}>
-      {/* Pastel teal top decorative background matching wondr Portfolio */}
       <View style={styles.topBackdrop}>
         <View style={styles.backdropCircleLarge} />
         <View style={styles.backdropCircleSmall} />
@@ -89,7 +88,6 @@ export function PortfolioScreen({ navigation }: Props) {
           }
         />
 
-        {/* Segmented Switch: Aset | Pinjaman */}
         <View style={styles.tabsWrap}>
           <SegmentedPillTabs<PortfolioTab>
             options={PORTFOLIO_TABS}
@@ -107,7 +105,6 @@ export function PortfolioScreen({ navigation }: Props) {
           contentContainerStyle={styles.scrollContent}
           showsVerticalScrollIndicator={false}
         >
-          {/* Total Summary Card */}
           <View style={styles.summaryCard}>
             <View style={styles.summaryLabelRow}>
               <Text style={styles.summaryLabel}>
@@ -161,7 +158,6 @@ export function PortfolioScreen({ navigation }: Props) {
             </View>
           ) : activeTab === 'ASET' ? (
             <View style={styles.stackArea}>
-              {/* Stacked Folder Card 1: Tabungan & Giro */}
               <View style={styles.folderCard}>
                 <Pressable
                   onPress={() => toggleSection('SAVINGS')}
@@ -211,7 +207,6 @@ export function PortfolioScreen({ navigation }: Props) {
                 ) : null}
               </View>
 
-              {/* Stacked Folder Card 2: DPLK */}
               <View style={[styles.folderCard, styles.stackedOverlap]}>
                 <Pressable
                   onPress={() => toggleSection('DPLK')}
@@ -253,7 +248,6 @@ export function PortfolioScreen({ navigation }: Props) {
             </View>
           ) : (
             <View style={styles.stackArea}>
-              {/* Stacked Folder Card: Kartu Kredit */}
               <View style={styles.folderCard}>
                 <Pressable
                   onPress={() => toggleSection('CREDIT_CARD')}
@@ -300,7 +294,6 @@ export function PortfolioScreen({ navigation }: Props) {
             </View>
           )}
 
-          {/* White bottom curved surface with Tambah Produk */}
           <View style={styles.bottomSheetSurface}>
             <Pressable
               onPress={() => openComingSoon('Tambah Produk')}

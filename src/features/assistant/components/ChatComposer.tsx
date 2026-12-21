@@ -17,10 +17,7 @@ interface ChatComposerProps {
   onPressReceipt?: () => void;
 }
 
-/**
- * Isolated memoized chat composer so typing in TextInput never triggers
- * re-renders of the FlatList, Quick Prompts, or NARA SVG mascots.
- */
+/** Memoized on its own so typing doesn't re-render the FlatList, quick prompts or NARA SVG mascots. */
 export const ChatComposer = React.memo(function ChatComposer({
   bottomInset,
   isBusy,

@@ -24,8 +24,8 @@ function firstName(alias: string): string {
 
 /**
  * Picks up to two distinct recipients (recent transfers first, then saved ones) and the
- * first linked e-wallet. Returns no transfer/top-up prompts when the user has none, rather
- * than inventing names the backend would not find.
+ * first linked e-wallet. No contacts/e-wallets means no transfer/top-up prompts: made-up names
+ * would not resolve on the backend.
  */
 export function buildAssistantSuggestions(
   recentRecipients: readonly RecipientItem[],

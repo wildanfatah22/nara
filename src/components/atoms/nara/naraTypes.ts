@@ -29,15 +29,15 @@ export interface NaraMascotProps {
   pose?: NaraPose;
   /** Target box size in px (longest side). Defaults to 96 for full, 36 for head. */
   size?: number;
-  /** Enable lightweight GPU micro-animation (float / blink / wave). */
+  /** Float, blink and wave micro-animations (light, GPU-driven). */
   animated?: boolean;
   /** Contrast container behind NARA (required on teal/dark surfaces per Style Guide). */
   backdrop?: NaraBackdrop;
-  /** Enables tap-to-react spring bounce, momentary expression shift, and micro-tip tooltip. */
+  /** On tap: spring bounce, a brief expression change and a micro-tip tooltip. */
   interactive?: boolean;
-  /** Optional custom micro-tip phrases shown when tapped (requires interactive=true). */
+  /** Custom micro-tip phrases shown on tap. Needs `interactive`. */
   pokeLines?: readonly string[];
-  /** Optional callback fired when NARA is tapped in interactive mode. */
+  /** Called when NARA is tapped in interactive mode. */
   onPoke?: () => void;
   accessibilityLabel?: string;
 }
@@ -57,11 +57,11 @@ const DEFAULT_MOOD_BY_POSE: Partial<Record<NaraPose, NaraMood>> = {
 };
 
 /**
- * Enforces NARA Character Style Guide rules (Page 6 & Page 8):
+ * Applies the NARA Character Style Guide rules (pages 6 and 8):
  * - Below 40px: force head-only in the happy expression for legibility.
  * - Auto variant: head below 72px, full body at 72px and above.
  * - Default mood-pose pairing when mood is not explicitly provided.
- * - Minimum clear space margin around crest, wings, and tail streamers.
+ * - Minimum clear space around the crest, wings and tail streamers.
  */
 export function resolveNaraPresentation(params: {
   variant?: NaraVariant;

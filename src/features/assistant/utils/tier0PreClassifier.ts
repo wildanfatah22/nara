@@ -18,9 +18,8 @@ export interface Tier0ClassificationResult {
 }
 
 /**
- * Synchronous (< 5ms) Tier-0 client pre-classifier.
- * Produces an instant optimistic NARA reaction for UX responsiveness and an optional
- * non-authoritative intentHint that Layer 2 Gateway may validate to skip Layer 3 LLM.
+ * Synchronous (< 5 ms) Tier-0 client pre-classifier. Returns an instant optimistic NARA reaction
+ * and an optional, non-authoritative intentHint the Layer 2 gateway may validate to skip the Layer 3 LLM.
  */
 export function classifyTier0Command(
   message: string,

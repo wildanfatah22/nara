@@ -15,7 +15,7 @@ import {
   recordedDurationSec,
 } from '../utils/voiceRecording';
 
-// Speech-optimized AAC preset (16 kHz mono, 24 kbps): 5-8x smaller .m4a payload for fast STT upload
+// AAC tuned for speech (16 kHz mono, 24 kbps): the .m4a is 5-8x smaller, so STT uploads fast.
 const SPEECH_RECORDING_OPTIONS: RecordingOptions = {
   ...RecordingPresets.HIGH_QUALITY,
   sampleRate: 16000,
@@ -82,12 +82,12 @@ export function useVoiceRecorder({ visible, onClose, onSubmitVoice }: UseVoiceRe
     try {
       if (audioRecorder.isRecording) await audioRecorder.stop();
     } catch {
-      // Abaikan error saat membersihkan sesi rekaman
+      // Cleanup failure is harmless.
     }
     try {
       await setAudioModeAsync({ allowsRecording: false, playsInSilentMode: true });
     } catch {
-      // Abaikan jika audio mode gagal di-reset
+      // Audio mode reset failure is harmless.
     }
   }, [audioRecorder]);
 
@@ -150,7 +150,7 @@ export function useVoiceRecorder({ visible, onClose, onSubmitVoice }: UseVoiceRe
       if (audioRecorder.isRecording) await audioRecorder.stop();
       await setAudioModeAsync({ allowsRecording: false, playsInSilentMode: true });
     } catch {
-      // Tetap lanjutkan memakai URI bila tersedia atau fallback
+      // Carry on with whatever URI exists; the check below handles a missing one.
     }
 
     const recordedUri = audioRecorder.uri ?? recorderState.url ?? null;

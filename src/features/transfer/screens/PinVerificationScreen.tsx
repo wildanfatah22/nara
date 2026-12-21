@@ -21,7 +21,7 @@ import { describePinError } from '../utils/pinErrorMessages';
 type Props = NativeStackScreenProps<RootStackParamList, 'PinVerification'>;
 
 export function PinVerificationScreen({ navigation, route }: Props) {
-  // FLAG_SECURE / iOS capture guard, switched by FEATURES.screenCaptureGuard
+  // FLAG_SECURE / iOS capture guard, gated by FEATURES.screenCaptureGuard.
   useScreenCaptureGuard();
 
   const { draft, idempotencyKey } = route.params;

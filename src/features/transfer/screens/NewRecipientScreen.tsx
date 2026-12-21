@@ -203,7 +203,6 @@ export function NewRecipientScreen({ navigation }: Props) {
         </View>
       </KeyboardAvoidingView>
 
-      {/* Bank Picker Sheet */}
       <BottomSheetModal
         visible={showBankPicker}
         onClose={() => setShowBankPicker(false)}

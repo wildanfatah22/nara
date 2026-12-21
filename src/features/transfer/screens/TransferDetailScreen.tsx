@@ -111,7 +111,6 @@ export function TransferDetailScreen({ navigation, route }: Props) {
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
         >
-          {/* Recipient Header */}
           <View style={styles.recipientRow}>
             <View style={styles.avatar}>
               <Text style={styles.avatarText}>{inquiry.recipient.initials}</Text>
@@ -126,7 +125,7 @@ export function TransferDetailScreen({ navigation, route }: Props) {
             </View>
           </View>
 
-          {/* Nominal Input Display (Triggers in-app CustomNumpad, NEVER OS keyboard) */}
+          {/* Opens the in-app CustomNumpad, never the OS keyboard. */}
           <View style={styles.nominalBlock}>
             <Text style={styles.fieldCaption}>Nominal</Text>
             <Pressable
@@ -152,7 +151,6 @@ export function TransferDetailScreen({ navigation, route }: Props) {
             ) : null}
           </View>
 
-          {/* Sumber Dana */}
           <View style={styles.fieldGroup}>
             <View style={styles.sumberHeader}>
               <Text style={styles.fieldCaption}>Sumber dana</Text>
@@ -187,7 +185,6 @@ export function TransferDetailScreen({ navigation, route }: Props) {
             </Pressable>
           </View>
 
-          {/* Metode Transfer */}
           <View style={styles.fieldGroup}>
             <Text style={styles.fieldCaption}>Metode transfer</Text>
             <Pressable
@@ -208,7 +205,6 @@ export function TransferDetailScreen({ navigation, route }: Props) {
             ) : null}
           </View>
 
-          {/* Tujuan Transaksi */}
           <View style={styles.fieldGroup}>
             <Text style={styles.fieldCaption}>Tujuan transaksi</Text>
             <Pressable
@@ -224,7 +220,6 @@ export function TransferDetailScreen({ navigation, route }: Props) {
             </Pressable>
           </View>
 
-          {/* Catatan */}
           <View style={styles.fieldGroup}>
             <TextField
               value={note}
@@ -271,7 +266,7 @@ export function TransferDetailScreen({ navigation, route }: Props) {
         )}
       </KeyboardAvoidingView>
 
-      {/* Picker Modal for Transfer Method / Purpose */}
+      {/* One picker modal for both transfer method and purpose. */}
       <BottomSheetModal
         visible={activePicker !== null}
         onClose={() => setActivePicker(null)}

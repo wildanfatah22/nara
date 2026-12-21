@@ -8,7 +8,8 @@ interface PrivacyOverlayProps {
 }
 
 /**
- * Covers sensitive balances and account numbers edge-to-edge when the app enters background/switcher.
+ * Full-screen cover that hides balances and account numbers while the app is in the background
+ * or the app switcher.
  */
 export function PrivacyOverlay({ visible }: PrivacyOverlayProps) {
   return (

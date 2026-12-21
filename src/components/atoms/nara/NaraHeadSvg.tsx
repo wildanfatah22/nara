@@ -61,7 +61,7 @@ function CrestFeather({ length, width, angle }: { length: number; width: number;
 }
 
 /**
- * Shared SVG <Defs> gradient for NARA's head.
+ * <Defs> gradient for NARA's head.
  */
 function NaraHeadDefs({ headGradId }: { headGradId: string }) {
   return (
@@ -76,7 +76,7 @@ function NaraHeadDefs({ headGradId }: { headGradId: string }) {
 }
 
 /**
- * Modular SVG <G> layer for NARA's head & 3-feather crest across all 9 moods.
+ * <G> layer with NARA's head and 3-feather crest, for all 9 moods.
  * Coordinate space: 120 x 124.
  */
 function NaraHeadGroup({
@@ -367,10 +367,10 @@ function NaraHeadGroup({
       <CrestFeather length={22} width={8.5} angle={40} />
       <CrestFeather length={34} width={11} angle={0} />
 
-      {/* Head Sphere */}
+      {/* Head sphere */}
       <Ellipse cx={60} cy={74} rx={45} ry={41} fill={`url(#${headGradId})`} />
 
-      {/* Soft top-left matte highlight */}
+      {/* Top-left matte highlight */}
       <Ellipse
         cx={43}
         cy={49}
@@ -382,7 +382,7 @@ function NaraHeadGroup({
         opacity={0.42}
       />
 
-      {/* Warm Ivory Face Mask */}
+      {/* Ivory face mask */}
       <Path
         d="M 60 49 C 47 46, 25 56, 25 75 C 25 96, 42 108, 60 108 C 78 108, 95 96, 95 75 C 95 56, 73 46, 60 49 Z"
         fill={naraColors.ivory}
@@ -408,7 +408,7 @@ interface NaraHeadSvgProps {
 }
 
 /**
- * Standalone SVG rendering of NARA's head & crest.
+ * Standalone <Svg> of NARA's head and crest.
  */
 export const NaraHeadSvg = React.memo(function NaraHeadSvg({
   size,

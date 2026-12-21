@@ -119,7 +119,6 @@ export function QrisPaymentScreen({ navigation, route }: Props) {
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
       >
-        {/* Merchant Identity Row */}
         <View style={styles.merchantRow}>
           <View style={styles.merchantAvatar}>
             <Text style={styles.merchantInitials}>
@@ -133,7 +132,6 @@ export function QrisPaymentScreen({ navigation, route }: Props) {
           </View>
         </View>
 
-        {/* Nominal Input with Teal Underline */}
         <View style={styles.nominalSection}>
           <Text style={styles.fieldLabel}>Nominal</Text>
           <View style={styles.nominalLineWrap}>
@@ -166,7 +164,6 @@ export function QrisPaymentScreen({ navigation, route }: Props) {
           ) : null}
         </View>
 
-        {/* Sumber Dana Section with Eye Toggle */}
         <View style={styles.sourceSection}>
           <View style={styles.sourceHeaderRow}>
             <Text style={styles.fieldLabel}>Sumber dana</Text>
@@ -207,7 +204,6 @@ export function QrisPaymentScreen({ navigation, route }: Props) {
         </View>
       </ScrollView>
 
-      {/* Bottom Numpad + Selesai CTA matching screenshot */}
       <View
         style={[
           styles.numpadDock,

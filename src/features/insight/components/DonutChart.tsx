@@ -11,9 +11,7 @@ interface DonutChartProps {
   strokeWidth?: number;
 }
 
-/**
- * Proportional SVG Donut Chart matching insightrekap.mp4 Rincian kategori.
- */
+/** "Rincian kategori" donut, arcs sized by each category's share (ref: insightrekap.mp4). */
 export function DonutChart({
   categories,
   size = 188,
@@ -67,7 +65,7 @@ export function DonutChart({
         </G>
       </Svg>
 
-      {/* Center badge highlighting top category */}
+      {/* Center badge: icon of the top category. */}
       {dominant ? (
         <View style={styles.centerBadge}>
           {renderCategoryIcon(dominant.iconKey, 24, dominant.color)}

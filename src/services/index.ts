@@ -10,10 +10,7 @@ function loadMockApiService(): MockApiService {
   return (require('./mock/mockAdapter') as { mockApiService: MockApiService }).mockApiService;
 }
 
-/**
- * Single API entrypoint used across all hooks & screens.
- * Switch EXPO_PUBLIC_USE_MOCK_API=false in .env when connecting to the real backend.
- */
+/** API entrypoint for all hooks and screens. Set EXPO_PUBLIC_USE_MOCK_API=false in .env for the real backend. */
 export const apiService: WondrApiService = ENV.USE_MOCK_API
   ? loadMockApiService()
   : realApiService;

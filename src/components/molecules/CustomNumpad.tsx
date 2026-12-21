@@ -22,7 +22,7 @@ interface CustomNumpadProps {
 }
 
 /**
- * In-app numeric keypad matching wondr Detail Transfer & PIN input.
+ * In-app numeric keypad, as on wondr's Detail Transfer and PIN screens.
  */
 export function CustomNumpad({
   onDigit,

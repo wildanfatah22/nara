@@ -32,7 +32,7 @@ export function extractHostFromScriptUrl(scriptUrl?: string | null): string | nu
 }
 
 /**
- * Resolves the API base URL cleanly:
+ * Resolves the API base URL:
  * - Explicit URL (other than "auto") is used as-is.
  * - "auto" or empty resolves dynamically from Metro scriptURL host when running in Expo Go / Dev Client,
  *   avoiding "Koneksi terputus" errors across Wi-Fi / hotspot switches.
@@ -53,9 +53,7 @@ export function resolveApiBaseUrl(
   return DEFAULT_API_BASE_URL;
 }
 
-/**
- * Generates a short correlation ID for X-Request-Id header tracing.
- */
+/** Short correlation ID for the X-Request-Id header. */
 export function createRequestId(): string {
   const rand = Math.random().toString(36).slice(2, 8);
   const ts = Date.now().toString(36).slice(-6);

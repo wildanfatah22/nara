@@ -21,7 +21,7 @@ export function TransferConfirmScreen({ navigation, route }: Props) {
   const user = useAuthStore((s) => s.user);
   const [showDetails, setShowDetails] = useState(false);
 
-  // Unique per confirmation session to prevent double transfer on retries/double-tap
+  // Idempotency key, one per confirmation session: a retry or double tap cannot debit twice.
   const idempotencyKey = useMemo(() => createIdempotencyKey(), []);
   const qrisDiscount = draft.assistantContext?.qrisPayload?.discountAmount ?? 0;
   const totalAmount = Math.max(0, draft.amount + draft.adminFee - qrisDiscount);
@@ -80,7 +80,6 @@ export function TransferConfirmScreen({ navigation, route }: Props) {
           </View>
         </View>
 
-        {/* Detail Transfer flat white layout with horizontal divider matching screenshot */}
         <View style={styles.detailBlock}>
           <Text style={styles.detailHeading}>
             {isQris ? 'Detail pembayaran' : 'Detail transfer'}
@@ -143,7 +142,6 @@ export function TransferConfirmScreen({ navigation, route }: Props) {
         </View>
       </ScrollView>
 
-      {/* Sticky Footer */}
       <View
         style={[
           styles.footer,

@@ -14,7 +14,7 @@ interface MaintenanceBottomSheetProps {
 }
 
 /**
- * Reusable alert bottom sheet matching Growth maintenance / coming soon alerts.
+ * Alert bottom sheet in the style of the Growth maintenance and coming-soon alerts.
  */
 export function MaintenanceBottomSheet({
   visible,

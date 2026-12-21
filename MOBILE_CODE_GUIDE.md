@@ -69,6 +69,7 @@ Daftar lengkap ada di `nara/package.json`. Yang paling sering kamu temui:
 | `expo` (SDK 58), `react-native` 0.88 | Fondasi aplikasi | semua file |
 | `@react-navigation/native-stack` | Pindah antar layar | `src/app/navigation/RootNavigator.tsx` |
 | `zustand` | State global di HP (login, UI, chat) | `src/store/*.ts` |
+| `immer` | Mengubah state bersarang dengan sintaks biasa, tanpa salin manual | `uiStore`, `createAssistantChatStore` |
 | `@tanstack/react-query` | Mengambil, menyimpan cache, dan memperbarui data dari server | `src/features/*/hooks/*.ts` |
 | `axios` | Mengirim request HTTP ke backend | `src/services/api/client.ts` |
 | `expo-secure-store` | Menyimpan token & data rahasia secara terenkripsi | `src/utils/secureStorage.ts` |
@@ -178,6 +179,21 @@ const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
 ```
 
 Fungsi `(s) => s.isAuthenticated` disebut *selector*. Komponen hanya render ulang kalau nilai yang dipilih berubah, bukan setiap kali isi store berubah.
+
+**Immer.** State Zustand tidak boleh diubah langsung; setiap perubahan harus menghasilkan objek baru. Untuk data bersarang, salinan manualnya jadi panjang. `uiStore` dan `createAssistantChatStore` memakai middleware `immer` (`zustand/middleware/immer`), jadi setter boleh menulis seolah mengubah langsung dan Immer yang membuat salinannya:
+
+```ts
+// tanpa Immer
+hideToast: () => set((state) => ({ toast: { ...state.toast, visible: false } })),
+
+// dengan Immer (src/store/uiStore.ts)
+hideToast: () =>
+  set((state) => {
+    state.toast.visible = false;
+  }),
+```
+
+`set({ ... })` biasa tetap jalan seperti sebelumnya. Di store chat, pesan ditambah dengan `state.messages.push(...)`. Karena Immer membekukan state di mode development, data yang diambil dari store jangan diubah di tempat (misalnya `.sort()` langsung pada array store); salin dulu dengan `[...arr]`.
 
 Di luar komponen (misalnya di `App.tsx` atau di interceptor), store dibaca dengan `useAuthStore.getState()`.
 

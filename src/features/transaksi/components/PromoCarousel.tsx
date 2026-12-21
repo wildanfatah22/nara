@@ -1,11 +1,11 @@
 import React, { useState } from 'react';
 import {
-  Dimensions,
   FlatList,
   Pressable,
   StyleSheet,
   Text,
   View,
+  useWindowDimensions,
   type NativeScrollEvent,
   type NativeSyntheticEvent,
 } from 'react-native';
@@ -17,16 +17,16 @@ interface PromoCarouselProps {
   onPressPromo: (promo: PromoItem) => void;
 }
 
-const { width: SCREEN_WIDTH } = Dimensions.get('window');
-const CARD_WIDTH = Math.min(Math.round(SCREEN_WIDTH * 0.73), 300);
 const CARD_HEIGHT = 150;
 const CARD_GAP = spacing.md;
 
 export function PromoCarousel({ promos, onPressPromo }: PromoCarouselProps) {
   const [activeIdx, setActiveIdx] = useState(0);
+  const { width: screenWidth } = useWindowDimensions();
+  const cardWidth = Math.min(Math.round(screenWidth * 0.73), 300);
 
   const handleScrollEnd = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
-    const idx = Math.round(e.nativeEvent.contentOffset.x / (CARD_WIDTH + CARD_GAP));
+    const idx = Math.round(e.nativeEvent.contentOffset.x / (cardWidth + CARD_GAP));
     setActiveIdx(Math.max(0, Math.min(idx, Math.max(promos.length - 1, 0))));
   };
 
@@ -37,7 +37,7 @@ export function PromoCarousel({ promos, onPressPromo }: PromoCarouselProps) {
         keyExtractor={(item) => item.id}
         horizontal
         showsHorizontalScrollIndicator={false}
-        snapToInterval={CARD_WIDTH + CARD_GAP}
+        snapToInterval={cardWidth + CARD_GAP}
         decelerationRate="fast"
         style={styles.bleed}
         contentContainerStyle={styles.listContent}
@@ -47,18 +47,19 @@ export function PromoCarousel({ promos, onPressPromo }: PromoCarouselProps) {
             onPress={() => onPressPromo(item)}
             style={({ pressed }) => [
               styles.card,
+              { width: cardWidth },
               { backgroundColor: item.bgColor || colors.promoLime },
               pressed && styles.pressed,
             ]}
             accessibilityRole="button"
             accessibilityLabel={item.title}
           >
-            <View style={styles.artArea}>
+            <View style={[styles.artArea, { width: cardWidth * 0.5 }]}>
               <Text style={styles.artLabel} numberOfLines={3}>
                 {item.tag}
               </Text>
             </View>
-            <View style={styles.left}>
+            <View style={[styles.left, { width: cardWidth * 0.52 }]}>
               <View style={styles.datePill}>
                 <Text style={styles.dateText}>{item.periodLabel}</Text>
               </View>
@@ -96,7 +97,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.lg,
   },
   card: {
-    width: CARD_WIDTH,
     height: CARD_HEIGHT,
     borderRadius: radius.sm,
     overflow: 'hidden',
@@ -108,7 +108,6 @@ const styles = StyleSheet.create({
     top: -30,
     bottom: -30,
     right: -20,
-    width: CARD_WIDTH * 0.5,
     borderTopLeftRadius: CARD_HEIGHT,
     borderBottomLeftRadius: CARD_HEIGHT,
     backgroundColor: colors.promoArtTeal,
@@ -124,7 +123,6 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
   left: {
-    width: CARD_WIDTH * 0.52,
     gap: spacing.sm,
   },
   datePill: {

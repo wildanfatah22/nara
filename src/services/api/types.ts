@@ -670,7 +670,7 @@ export interface AssistantChatRequest {
   message: string;
   preferredSourceAccountId?: string;
   selectedOptionId?: string;
-  /** Non-authoritative Tier-0 hint for Layer 2 Gateway fast-path routing */
+  /** Tier-0 hint for Layer 2 Gateway fast-path routing. Advisory only; the backend decides. */
   intentHint?: AssistantClientIntentHint;
 }
 
@@ -865,9 +865,7 @@ export interface QrisPaymentExecuteRequest {
   pin: string;
 }
 
-/**
- * Shared contract implemented by both real HTTP client and stateful mock adapter.
- */
+/** Implemented by both the HTTP client and the stateful mock adapter. */
 export interface WondrApiService {
   login(payload: LoginRequest): Promise<AuthSessionData>;
   biometricLogin(payload: BiometricLoginRequest): Promise<AuthSessionData>;

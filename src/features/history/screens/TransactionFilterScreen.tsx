@@ -107,7 +107,6 @@ export function TransactionFilterScreen({ navigation }: Props) {
     <SafeAreaView style={styles.safeArea}>
       <ScreenHeader title="Filter transaksi" />
 
-      {/* Filter Status Banner */}
       <View
         style={[
           styles.statusBanner,
@@ -131,7 +130,6 @@ export function TransactionFilterScreen({ navigation }: Props) {
         ]}
         showsVerticalScrollIndicator={false}
       >
-        {/* 1. Sumber dana */}
         <View style={styles.accordion}>
           <Pressable
             onPress={() => toggleSection('source')}
@@ -202,7 +200,6 @@ export function TransactionFilterScreen({ navigation }: Props) {
           ) : null}
         </View>
 
-        {/* 2. Periode transaksi */}
         <View style={styles.accordion}>
           <Pressable
             onPress={() => toggleSection('period')}
@@ -265,7 +262,6 @@ export function TransactionFilterScreen({ navigation }: Props) {
           ) : null}
         </View>
 
-        {/* 3. Metode transaksi */}
         <View style={styles.accordion}>
           <Pressable
             onPress={() => toggleSection('method')}
@@ -307,7 +303,6 @@ export function TransactionFilterScreen({ navigation }: Props) {
           ) : null}
         </View>
 
-        {/* 4. Status transaksi */}
         <View style={styles.accordion}>
           <Pressable
             onPress={() => toggleSection('status')}
@@ -350,7 +345,6 @@ export function TransactionFilterScreen({ navigation }: Props) {
         </View>
       </ScrollView>
 
-      {/* Sticky Footer */}
       <View
         style={[
           styles.footer,

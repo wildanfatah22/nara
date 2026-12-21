@@ -12,8 +12,8 @@ interface WrappedHomeBannerProps {
 }
 
 /**
- * Home entry to wondr Wrapped, styled like the story itself (dark stage, lime numbers) so it
- * reads as "your recap", not another promo. Numbers come from the backend's Wrapped data.
+ * Home entry to wondr Wrapped, styled like the story itself (dark stage, lime numbers) to set
+ * it apart from promo banners. Numbers come from the backend's Wrapped data.
  */
 export function WrappedHomeBanner({ onPress }: WrappedHomeBannerProps) {
   // Always shown: while loading or if the numbers fail to load, it falls back to generic copy.

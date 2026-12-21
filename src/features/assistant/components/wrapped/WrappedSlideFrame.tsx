@@ -1,11 +1,10 @@
 import React, { memo } from 'react';
-import { Animated, Pressable, View } from 'react-native';
+import { Animated, Pressable, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useStoryBeat } from '../../hooks/useStoryBeat';
 import type { StoryBeat } from '../../utils/wrappedPresentation';
 import { WrappedAuraBackground } from './WrappedAuraBackground';
 import {
-  WRAPPED_SCREEN_WIDTH,
   WRAPPED_SLIDE_THEMES,
   WRAPPED_SLIDE_KEYS,
   wrappedLayout,
@@ -42,12 +41,9 @@ export const WrappedSlideFrame = memo(function WrappedSlideFrame({
   const index = WRAPPED_SLIDE_KEYS.indexOf(slideKey);
   const beat = useStoryBeat(isActive, isPaused);
   const insets = useSafeAreaInsets();
+  const { width } = useWindowDimensions();
 
-  const inputRange = [
-    (index - 1) * WRAPPED_SCREEN_WIDTH,
-    index * WRAPPED_SCREEN_WIDTH,
-    (index + 1) * WRAPPED_SCREEN_WIDTH,
-  ];
+  const inputRange = [(index - 1) * width, index * width, (index + 1) * width];
   const scale = scrollX.interpolate({
     inputRange,
     outputRange: [0.92, 1, 0.92],
@@ -61,7 +57,7 @@ export const WrappedSlideFrame = memo(function WrappedSlideFrame({
 
   return (
     <View
-      style={wrappedLayout.slidePage}
+      style={[wrappedLayout.slidePage, { width }]}
       onTouchStart={() => onHoldChange(true)}
       onTouchEnd={() => onHoldChange(false)}
       onTouchCancel={() => onHoldChange(false)}

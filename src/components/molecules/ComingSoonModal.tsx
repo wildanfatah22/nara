@@ -8,7 +8,7 @@ import { SheetHandle } from '../atoms/SheetHandle';
 import { PrimaryButton } from '../atoms/PrimaryButton';
 
 /**
- * Clean placeholder sheet for out-of-scope features in the video MVP.
+ * Placeholder sheet for features outside the video MVP scope.
  */
 export function ComingSoonModal() {
   const comingSoonTitle = useUiStore((s) => s.comingSoonTitle);

@@ -1,12 +1,12 @@
 import { create } from 'zustand';
+import { castDraft } from 'immer';
+import { immer } from 'zustand/middleware/immer';
 import { describeChatFailure } from '@/features/assistant/utils/chatErrors';
 import {
   VOICE_PLACEHOLDER_TEXT,
   applyVoiceFailure,
   assistantNotice,
   isWrappedRequest,
-  removeMessage,
-  replaceMessageText,
   toAssistantMessage,
   userMessage,
   wrappedShortcutReply,
@@ -91,165 +91,179 @@ function isUnsupportedEndpoint(err: unknown): boolean {
 export function createAssistantChatStore(api: AssistantChatApi) {
   let activeController: AbortController | null = null;
 
-  return create<AssistantChatState>((set, get) => {
-    const append = (...items: ChatMessageItem[]) =>
-      set((state) => ({ messages: [...state.messages, ...items] }));
-
-    /** Marks NARA as thinking and returns the controller for this request. */
-    const startRequest = (reaction: OptimisticNaraThinking): AbortController => {
-      const controller = new AbortController();
-      activeController = controller;
-      set({ isThinking: true, thinkingReaction: reaction });
-      return controller;
-    };
-
-    const finishRequest = (controller: AbortController) => {
-      if (activeController !== controller) return;
-      activeController = null;
-      set({ isThinking: false, thinkingReaction: DEFAULT_THINKING_REACTION });
-    };
-
-    /** Sends one chat request; on failure NARA explains why and, if useful, offers a retry. */
-    const runChatRequest = (pending: PendingChatRequest) => {
-      const controller = startRequest(pending.reaction);
-
-      void api
-        .sendAssistantMessage(pending.request, controller.signal)
-        .then((response) => {
-          if (!controller.signal.aborted) append(toAssistantMessage(response));
-        })
-        .catch((err: unknown) => {
-          if (controller.signal.aborted) return;
-          const failure = describeChatFailure(err);
-          append(assistantNotice(failure.text, failure.retryable ? pending : undefined));
-        })
-        .finally(() => finishRequest(controller));
-    };
-
-    return {
-      sessionId: newSessionId(),
-      messages: [],
-      isThinking: false,
-      thinkingReaction: DEFAULT_THINKING_REACTION,
-
-      sendMessage: (text, options) => {
-        const trimmed = text.trim();
-        if (!trimmed || get().isThinking) return false;
-
-        append(userMessage(options?.displayUserText ?? trimmed));
-        if (isWrappedRequest(trimmed)) {
-          append(wrappedShortcutReply());
-          return true;
-        }
-
-        const tier0 = classifyTier0Command(trimmed, options?.source ?? 'LOCAL_PARSER');
-        runChatRequest({
-          reaction: tier0.optimisticReaction,
-          request: {
-            sessionId: get().sessionId,
-            message: trimmed,
-            preferredSourceAccountId: options?.preferredSourceAccountId,
-            selectedOptionId: options?.selectedOptionId,
-            intentHint: tier0.intentHint,
-          },
+  // immer: chat updates edit the draft (`push`, `splice`, `msg.text = ...`) instead of copying arrays.
+  return create<AssistantChatState>()(
+    immer((set, get) => {
+      const append = (...items: ChatMessageItem[]) =>
+        set((state) => {
+          state.messages.push(...castDraft(items));
         });
-        return true;
-      },
 
-      retryMessage: (noticeId) => {
-        const notice = get().messages.find((msg) => msg.id === noticeId);
-        if (!notice?.retry || get().isThinking) return;
-        set((state) => ({ messages: removeMessage(state.messages, noticeId) }));
-        runChatRequest(notice.retry);
-      },
+      /** Marks NARA as thinking and returns the controller for this request. */
+      const startRequest = (reaction: OptimisticNaraThinking): AbortController => {
+        const controller = new AbortController();
+        activeController = controller;
+        set({ isThinking: true, thinkingReaction: reaction });
+        return controller;
+      };
 
-      sendVoiceMessage: (params) => {
-        if (get().isThinking) return false;
+      const finishRequest = (controller: AbortController) => {
+        if (activeController !== controller) return;
+        activeController = null;
+        set({ isThinking: false, thinkingReaction: DEFAULT_THINKING_REACTION });
+      };
 
-        const controller = startRequest(LISTENING_REACTION);
-        const { sessionId } = get();
-        const voiceMessage = userMessage(
-          params.simulatedTranscript?.trim() || VOICE_PLACEHOLDER_TEXT,
-          { durationSec: params.durationSec }
-        );
-        append(voiceMessage);
+      /** Sends one chat request; on failure NARA explains why and, if useful, offers a retry. */
+      const runChatRequest = (pending: PendingChatRequest) => {
+        const controller = startRequest(pending.reaction);
 
-        const setVoiceText = (text: string) =>
-          set((state) => ({
-            messages: replaceMessageText(state.messages, voiceMessage.id, text),
-          }));
-
-        const voiceRequest: AssistantVoiceRequest = {
-          sessionId,
-          audioUri: params.audioUri,
-          durationSec: params.durationSec,
-          preferredSourceAccountId: params.preferredSourceAccountId,
-          simulatedTranscript: params.simulatedTranscript,
-        };
-
-        /** Step 1 transcribes (fast feedback), step 2 asks the assistant with a Tier-0 hint. */
-        const runTwoStepVoice = async (): Promise<AssistantChatResponse | null> => {
-          let transcript = '';
-          try {
-            const transcribed = await api.transcribeAssistantVoice(voiceRequest, controller.signal);
-            if (controller.signal.aborted) return null;
-
-            transcript = transcribed.transcript.trim();
-            setVoiceText(transcript);
-            if (isWrappedRequest(transcript)) {
-              append(wrappedShortcutReply());
-              return null;
-            }
-
-            const tier0 = classifyTier0Command(transcript, 'LOCAL_PARSER');
-            set({ thinkingReaction: tier0.optimisticReaction });
-
-            return await api.sendAssistantMessage(
-              {
-                sessionId,
-                message: transcript,
-                preferredSourceAccountId: params.preferredSourceAccountId,
-                intentHint: tier0.intentHint,
-              },
-              controller.signal
-            );
-          } catch (err) {
-            if (controller.signal.aborted) return null;
-            if (!isUnsupportedEndpoint(err) || transcript) throw err;
-
-            const legacy = await api.sendAssistantVoice(voiceRequest, controller.signal);
-            if (controller.signal.aborted) return null;
-            setVoiceText(legacy.transcript);
-            return legacy.assistant;
-          }
-        };
-
-        void runTwoStepVoice()
+        void api
+          .sendAssistantMessage(pending.request, controller.signal)
           .then((response) => {
-            if (response && !controller.signal.aborted) append(toAssistantMessage(response));
+            if (!controller.signal.aborted) append(toAssistantMessage(response));
           })
           .catch((err: unknown) => {
             if (controller.signal.aborted) return;
-            const feedback = formatVoiceErrorFeedback(err, params.simulatedTranscript);
-            set((state) => ({
-              messages: applyVoiceFailure(state.messages, voiceMessage.id, feedback),
-            }));
+            const failure = describeChatFailure(err);
+            append(assistantNotice(failure.text, failure.retryable ? pending : undefined));
           })
           .finally(() => finishRequest(controller));
+      };
 
-        return true;
-      },
+      return {
+        sessionId: newSessionId(),
+        messages: [],
+        isThinking: false,
+        thinkingReaction: DEFAULT_THINKING_REACTION,
 
-      resetChat: () => {
-        activeController?.abort();
-        activeController = null;
-        set({
-          sessionId: newSessionId(),
-          messages: [],
-          isThinking: false,
-          thinkingReaction: DEFAULT_THINKING_REACTION,
-        });
-      },
-    };
-  });
+        sendMessage: (text, options) => {
+          const trimmed = text.trim();
+          if (!trimmed || get().isThinking) return false;
+
+          append(userMessage(options?.displayUserText ?? trimmed));
+          if (isWrappedRequest(trimmed)) {
+            append(wrappedShortcutReply());
+            return true;
+          }
+
+          const tier0 = classifyTier0Command(trimmed, options?.source ?? 'LOCAL_PARSER');
+          runChatRequest({
+            reaction: tier0.optimisticReaction,
+            request: {
+              sessionId: get().sessionId,
+              message: trimmed,
+              preferredSourceAccountId: options?.preferredSourceAccountId,
+              selectedOptionId: options?.selectedOptionId,
+              intentHint: tier0.intentHint,
+            },
+          });
+          return true;
+        },
+
+        retryMessage: (noticeId) => {
+          const notice = get().messages.find((msg) => msg.id === noticeId);
+          if (!notice?.retry || get().isThinking) return;
+          set((state) => {
+            const index = state.messages.findIndex((msg) => msg.id === noticeId);
+            if (index !== -1) state.messages.splice(index, 1);
+          });
+          runChatRequest(notice.retry);
+        },
+
+        sendVoiceMessage: (params) => {
+          if (get().isThinking) return false;
+
+          const controller = startRequest(LISTENING_REACTION);
+          const { sessionId } = get();
+          const voiceMessage = userMessage(
+            params.simulatedTranscript?.trim() || VOICE_PLACEHOLDER_TEXT,
+            { durationSec: params.durationSec }
+          );
+          append(voiceMessage);
+
+          const setVoiceText = (text: string) =>
+            set((state) => {
+              const msg = state.messages.find((item) => item.id === voiceMessage.id);
+              if (msg) msg.text = text;
+            });
+
+          const voiceRequest: AssistantVoiceRequest = {
+            sessionId,
+            audioUri: params.audioUri,
+            durationSec: params.durationSec,
+            preferredSourceAccountId: params.preferredSourceAccountId,
+            simulatedTranscript: params.simulatedTranscript,
+          };
+
+          /** Step 1 transcribes (fast feedback), step 2 asks the assistant with a Tier-0 hint. */
+          const runTwoStepVoice = async (): Promise<AssistantChatResponse | null> => {
+            let transcript = '';
+            try {
+              const transcribed = await api.transcribeAssistantVoice(
+                voiceRequest,
+                controller.signal
+              );
+              if (controller.signal.aborted) return null;
+
+              transcript = transcribed.transcript.trim();
+              setVoiceText(transcript);
+              if (isWrappedRequest(transcript)) {
+                append(wrappedShortcutReply());
+                return null;
+              }
+
+              const tier0 = classifyTier0Command(transcript, 'LOCAL_PARSER');
+              set({ thinkingReaction: tier0.optimisticReaction });
+
+              return await api.sendAssistantMessage(
+                {
+                  sessionId,
+                  message: transcript,
+                  preferredSourceAccountId: params.preferredSourceAccountId,
+                  intentHint: tier0.intentHint,
+                },
+                controller.signal
+              );
+            } catch (err) {
+              if (controller.signal.aborted) return null;
+              if (!isUnsupportedEndpoint(err) || transcript) throw err;
+
+              const legacy = await api.sendAssistantVoice(voiceRequest, controller.signal);
+              if (controller.signal.aborted) return null;
+              setVoiceText(legacy.transcript);
+              return legacy.assistant;
+            }
+          };
+
+          void runTwoStepVoice()
+            .then((response) => {
+              if (response && !controller.signal.aborted) append(toAssistantMessage(response));
+            })
+            .catch((err: unknown) => {
+              if (controller.signal.aborted) return;
+              const feedback = formatVoiceErrorFeedback(err, params.simulatedTranscript);
+              set((state) => {
+                state.messages = castDraft(
+                  applyVoiceFailure(state.messages, voiceMessage.id, feedback)
+                );
+              });
+            })
+            .finally(() => finishRequest(controller));
+
+          return true;
+        },
+
+        resetChat: () => {
+          activeController?.abort();
+          activeController = null;
+          set({
+            sessionId: newSessionId(),
+            messages: [],
+            isThinking: false,
+            thinkingReaction: DEFAULT_THINKING_REACTION,
+          });
+        },
+      };
+    })
+  );
 }

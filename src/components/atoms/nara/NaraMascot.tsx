@@ -50,8 +50,8 @@ const BACKDROP_BG: Record<Exclude<NaraBackdrop, 'none'>, string> = {
 };
 
 /**
- * Unified NARA mascot component enforcing Character Style Guide rules
- * (minimum size, mood-pose defaults, clear space, and background contrast).
+ * NARA mascot. Applies the Character Style Guide rules: minimum size, default pose per mood,
+ * clear space and background contrast.
  */
 export const NaraMascot = React.memo(function NaraMascot({
   variant = 'auto',
