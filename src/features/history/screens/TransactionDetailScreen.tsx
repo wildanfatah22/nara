@@ -5,6 +5,7 @@ import { Share2 } from 'lucide-react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { RootStackParamList } from '@/app/navigation/types';
 import { PrimaryButton, ScreenHeader } from '@/components';
+import { useUiStore } from '@/store/uiStore';
 import { colors, radius, spacing, typography } from '@/theme';
 import { formatIDR, formatWIBTimestamp } from '@/utils/formatters';
 import { transactionStatusColor } from '../utils/transactionStatus';
@@ -13,6 +14,7 @@ type Props = NativeStackScreenProps<RootStackParamList, 'TransactionDetail'>;
 
 /** One row of "Bukti Transaksi", opened by tapping it in the history list. */
 export function TransactionDetailScreen({ route }: Props) {
+  const showToast = useUiStore((s) => s.showToast);
   const { item } = route.params;
   const isIncome = item.type === 'INCOME';
   const signedAmount = `${isIncome ? '+' : '-'}${formatIDR(item.amount)}`;
@@ -37,6 +39,8 @@ export function TransactionDetailScreen({ route }: Props) {
         `Waktu: ${timestamp}`,
         `ID Transaksi: ${item.id}`,
       ].join('\n'),
+    }).catch(() => {
+      showToast('Bukti transaksi belum bisa dibagikan. Coba lagi, ya.', 'error');
     });
 
   return (

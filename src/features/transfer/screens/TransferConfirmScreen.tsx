@@ -8,6 +8,8 @@ import { ScreenHeader, SlideToConfirm } from '@/components';
 import { useAuthStore } from '@/store/authStore';
 import { colors, radius, spacing, typography } from '@/theme';
 import { formatIDR } from '@/utils/formatters';
+import { DraftExpiredSheet } from '../components/DraftExpiredSheet';
+import { isDraftExpired } from '../utils/draftExpiry';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'TransferConfirm'>;
 
@@ -20,6 +22,7 @@ export function TransferConfirmScreen({ navigation, route }: Props) {
   const insets = useSafeAreaInsets();
   const user = useAuthStore((s) => s.user);
   const [showDetails, setShowDetails] = useState(false);
+  const [isExpired, setIsExpired] = useState(false);
 
   // Idempotency key, one per confirmation session: a retry or double tap cannot debit twice.
   const idempotencyKey = useMemo(() => createIdempotencyKey(), []);
@@ -155,9 +158,17 @@ export function TransferConfirmScreen({ navigation, route }: Props) {
 
         <SlideToConfirm
           label={isBillOrTopup ? 'Geser untuk bayar' : 'Geser untuk transfer'}
-          onConfirm={() => navigation.navigate('PinVerification', { draft, idempotencyKey })}
+          onConfirm={() => {
+            if (isDraftExpired(draft)) {
+              setIsExpired(true);
+              return;
+            }
+            navigation.navigate('PinVerification', { draft, idempotencyKey });
+          }}
         />
       </View>
+
+      <DraftExpiredSheet visible={isExpired} onDismiss={() => setIsExpired(false)} />
     </SafeAreaView>
   );
 }

@@ -6,7 +6,13 @@ import { focusManager, onlineManager, QueryClientProvider } from '@tanstack/reac
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { RootNavigator } from '@/app/navigation/RootNavigator';
-import { AppErrorBoundary, ComingSoonModal, PrivacyOverlay, TopToast } from '@/components';
+import {
+  AppErrorBoundary,
+  ComingSoonModal,
+  OfflineBanner,
+  PrivacyOverlay,
+  TopToast,
+} from '@/components';
 import { ENV } from '@/config/env';
 import { useAuthStore } from '@/store/authStore';
 import { useUiStore } from '@/store/uiStore';
@@ -77,6 +83,7 @@ export default function App() {
             <RootNavigator />
           </AppErrorBoundary>
           <ComingSoonModal />
+          <OfflineBanner />
           <TopToast />
           <AppPrivacyCover />
         </QueryClientProvider>

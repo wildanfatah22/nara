@@ -10,7 +10,7 @@ import {
 } from 'lucide-react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { RootStackParamList } from '@/app/navigation/types';
-import { SegmentedPillTabs, SkeletonShimmer } from '@/components';
+import { QueryErrorState, SegmentedPillTabs, SkeletonShimmer } from '@/components';
 import { ENV } from '@/config/env';
 import { useAccounts } from '@/features/transaksi/hooks/useTransaksiData';
 import type { RecapType } from '@/services/api/types';
@@ -85,7 +85,13 @@ export function RekapDetailScreen({ navigation }: Props) {
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
       >
-        {recapQuery.isLoading || !recap ? (
+        {recapQuery.isError && !recap ? (
+          <QueryErrorState
+            subject="rekap keuangan"
+            onRetry={() => void recapQuery.refetch()}
+            isRetrying={recapQuery.isFetching}
+          />
+        ) : recapQuery.isLoading || !recap ? (
           <View style={styles.skeletonWrap}>
             <SkeletonShimmer height={48} borderRadius={radius.md} />
             <SkeletonShimmer height={140} borderRadius={radius.lg} />

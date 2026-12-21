@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { MaintenanceBottomSheet, SkeletonShimmer } from '@/components';
+import { MaintenanceBottomSheet, QueryErrorState, SkeletonShimmer } from '@/components';
 import type { GrowthProductItem } from '@/services/api/types';
 import { useUiStore } from '@/store/uiStore';
 import { radius, spacing } from '@/theme';
@@ -20,7 +20,7 @@ interface GrowthTabViewProps {
 
 export function GrowthTabView({ onPressPortfolioCard }: GrowthTabViewProps = {}) {
   const openComingSoon = useUiStore((s) => s.openComingSoon);
-  const { data, isLoading } = useGrowthOverview();
+  const { data, isLoading, isError, isFetching, refetch } = useGrowthOverview();
 
   const [maintenance, setMaintenance] = useState<MaintenanceAlertState>({
     visible: false,
@@ -41,6 +41,17 @@ export function GrowthTabView({ onPressPortfolioCard }: GrowthTabViewProps = {})
     }
     openComingSoon(product.name);
   };
+
+  if (isError && !data) {
+    return (
+      <QueryErrorState
+        subject="data Growth"
+        onRetry={() => void refetch()}
+        isRetrying={isFetching}
+        style={styles.skeletonWrap}
+      />
+    );
+  }
 
   if (isLoading || !data) {
     return (

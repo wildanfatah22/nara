@@ -4,7 +4,14 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ticket } from 'lucide-react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { RootStackParamList } from '@/app/navigation/types';
-import { NaraMascot, PrimaryButton, SegmentedPillTabs, SkeletonShimmer, ScreenHeader } from '@/components';
+import {
+  NaraMascot,
+  PrimaryButton,
+  QueryErrorState,
+  SegmentedPillTabs,
+  SkeletonShimmer,
+  ScreenHeader,
+} from '@/components';
 import { useUiStore } from '@/store/uiStore';
 import { colors, naraColors, radius, spacing, typography } from '@/theme';
 import { formatIDR } from '@/utils/formatters';
@@ -26,7 +33,13 @@ const TAB_OPTIONS = [
 export function RewardsWalletScreen({ navigation }: Props) {
   const [activeTab, setActiveTab] = useState<RewardTab>('QUESTS');
   const setSelectedVoucherId = useUiStore((s) => s.setSelectedVoucherId);
-  const { data: rewardsWallet, isLoading: isRewardsLoading } = useRewardsWallet();
+  const {
+    data: rewardsWallet,
+    isLoading: isRewardsLoading,
+    isError: isRewardsError,
+    isFetching: isRewardsFetching,
+    refetch: refetchRewards,
+  } = useRewardsWallet();
   const { acceptQuest, claimQuestReward, isQuestActionPending } = useRewardsActions();
 
   return (
@@ -47,7 +60,13 @@ export function RewardsWalletScreen({ navigation }: Props) {
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
       >
-        {isRewardsLoading || !rewardsWallet ? (
+        {isRewardsError && !rewardsWallet ? (
+          <QueryErrorState
+            subject="data reward"
+            onRetry={() => void refetchRewards()}
+            isRetrying={isRewardsFetching}
+          />
+        ) : isRewardsLoading || !rewardsWallet ? (
           <View style={styles.skeletonWrap}>
             <SkeletonShimmer height={160} borderRadius={radius.lg} />
             <SkeletonShimmer height={160} borderRadius={radius.lg} />

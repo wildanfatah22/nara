@@ -69,5 +69,11 @@ registerApiTokenProvider({
   getRefreshToken: () => secureStorage.getRefreshToken(),
   onTokensRefreshed: (accessToken, refreshToken) =>
     secureStorage.setTokens(accessToken, refreshToken),
-  onUnauthorized: () => useAuthStore.getState().clearLocalSession(),
+  onUnauthorized: async () => {
+    const wasLoggedIn = useAuthStore.getState().isAuthenticated;
+    await useAuthStore.getState().clearLocalSession();
+    // Without this the user just lands on PreLogin with no idea why.
+    if (wasLoggedIn)
+      useUiStore.getState().showToast('Sesi kamu berakhir. Silakan masuk lagi.', 'error');
+  },
 });

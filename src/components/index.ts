@@ -15,6 +15,7 @@ export {
   type NaraVariant,
 } from './atoms/nara';
 export { PrimaryButton } from './atoms/PrimaryButton';
+export { OfflineBanner } from './organisms/OfflineBanner';
 export { PrivacyOverlay } from './organisms/PrivacyOverlay';
 export { QueryErrorState } from './molecules/QueryErrorState';
 export { ScreenHeader, type ScreenHeaderProps } from './molecules/ScreenHeader';

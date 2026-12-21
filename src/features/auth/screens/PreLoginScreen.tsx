@@ -116,6 +116,8 @@ export function PreLoginScreen({ navigation }: Props) {
       setSelectedVoucherId(null);
       await queryClient.resetQueries();
       showToast('Data demo berhasil direset ke kondisi awal.', 'success');
+    } catch {
+      showToast('Data demo gagal direset. Coba lagi, ya.', 'error');
     } finally {
       setIsResettingDemo(false);
     }

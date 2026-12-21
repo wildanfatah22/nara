@@ -49,16 +49,20 @@ export function TransferSuccessScreen({ navigation, route }: Props) {
   };
 
   const handleShare = async () => {
-    await Share.share({
-      message: [
-        'Bukti Transfer wondr by BNI',
-        `Nominal: ${formatIDR(receipt.amount)}`,
-        `Penerima: ${receipt.recipient.accountHolderName} (${receipt.recipient.bankName} · ${receipt.recipient.accountNumber})`,
-        `Sumber Dana: ${receipt.sourceAccount.productName} · ${receipt.sourceAccount.maskedAccountNumber}`,
-        `Waktu: ${receipt.formattedTimestamp}`,
-        `Ref ID: ${receipt.refId}`,
-      ].join('\n'),
-    });
+    try {
+      await Share.share({
+        message: [
+          'Bukti Transfer wondr by BNI',
+          `Nominal: ${formatIDR(receipt.amount)}`,
+          `Penerima: ${receipt.recipient.accountHolderName} (${receipt.recipient.bankName} · ${receipt.recipient.accountNumber})`,
+          `Sumber Dana: ${receipt.sourceAccount.productName} · ${receipt.sourceAccount.maskedAccountNumber}`,
+          `Waktu: ${receipt.formattedTimestamp}`,
+          `Ref ID: ${receipt.refId}`,
+        ].join('\n'),
+      });
+    } catch {
+      showToast('Bukti transfer belum bisa dibagikan. Coba lagi, ya.', 'error');
+    }
   };
 
   const handleBackToHome = useCallback(() => {

@@ -20,6 +20,7 @@ import {
   BottomSheetModal,
   NaraMascot,
   PrimaryButton,
+  QueryErrorState,
   ScreenHeader,
   SheetHandle,
   SkeletonShimmer,
@@ -54,7 +55,13 @@ const TIER_LABEL: Record<BadgeTier, string> = {
 export function SahabatProfileScreen({ navigation }: Props) {
   const user = useAuthStore((s) => s.user);
   const selectedPeriod = useUiStore((s) => s.selectedInsightPeriod);
-  const { data: rewardsWallet, isLoading: isRewardsLoading } = useRewardsWallet();
+  const {
+    data: rewardsWallet,
+    isLoading: isRewardsLoading,
+    isError: isRewardsError,
+    isFetching: isRewardsFetching,
+    refetch: refetchRewards,
+  } = useRewardsWallet();
   const { updatePinnedBadges, isBadgeUpdatePending } = useRewardsActions();
 
   const [activeSlotIdx, setActiveSlotIdx] = useState<number | null>(null);
@@ -131,7 +138,13 @@ export function SahabatProfileScreen({ navigation }: Props) {
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
       >
-        {isRewardsLoading || !profile ? (
+        {isRewardsError && !rewardsWallet ? (
+          <QueryErrorState
+            subject="profil Sahabat"
+            onRetry={() => void refetchRewards()}
+            isRetrying={isRewardsFetching}
+          />
+        ) : isRewardsLoading || !profile ? (
           <View style={styles.skeletonWrap}>
             <SkeletonShimmer height={175} borderRadius={radius.lg} />
             <SkeletonShimmer height={125} borderRadius={radius.lg} />

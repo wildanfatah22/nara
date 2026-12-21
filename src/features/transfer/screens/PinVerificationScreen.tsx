@@ -16,6 +16,8 @@ import {
   useExecuteQrisMutation,
   useExecuteTransferMutation,
 } from '../hooks/useTransferData';
+import { DraftExpiredSheet } from '../components/DraftExpiredSheet';
+import { isDraftExpired } from '../utils/draftExpiry';
 import { describePinError } from '../utils/pinErrorMessages';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'PinVerification'>;
@@ -37,12 +39,18 @@ export function PinVerificationScreen({ navigation, route }: Props) {
   const [pin, setPin] = useState('');
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [lockedMessage, setLockedMessage] = useState<string | null>(null);
+  const [isExpired, setIsExpired] = useState(false);
 
   const submitPin = useCallback(
     (enteredPin: string) => {
       if (!validatePin(enteredPin) || isSubmitting) return;
       setErrorMsg(null);
       setPin('');
+      // The server would reject it anyway; say so before the PIN leaves the device.
+      if (isDraftExpired(draft)) {
+        setIsExpired(true);
+        return;
+      }
 
       const onSuccess = (receipt: TransferReceiptData) => {
         navigation.replace('TransferSuccess', {
@@ -154,7 +162,7 @@ export function PinVerificationScreen({ navigation, route }: Props) {
   }, [clearLocalSession, navigation]);
 
   const handleDigit = (digit: string) => {
-    if (isSubmitting || lockedMessage) return;
+    if (isSubmitting || lockedMessage || isExpired) return;
     setErrorMsg(null);
     setPin((prev) => {
       if (prev.length >= PIN_LENGTH) return prev;
@@ -219,6 +227,8 @@ export function PinVerificationScreen({ navigation, route }: Props) {
         message={lockedMessage ?? ''}
         onClose={handleCloseLockedSheet}
       />
+
+      <DraftExpiredSheet visible={isExpired} onDismiss={() => setIsExpired(false)} />
 
       <BrandedLoader visible={isSubmitting} variant="overlay" />
     </SafeAreaView>

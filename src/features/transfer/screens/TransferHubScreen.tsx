@@ -22,7 +22,7 @@ import {
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { RootStackParamList } from '@/app/navigation/types';
 import { useDebouncedValue } from '@/hooks/useDebouncedValue';
-import { BrandedLoader, SegmentedPillTabs, ScreenHeader } from '@/components';
+import { BrandedLoader, QueryErrorState, SegmentedPillTabs, ScreenHeader } from '@/components';
 import { ApiClientError, type RecipientItem, type RecipientTab } from '@/services/api/types';
 import { useUiStore } from '@/store/uiStore';
 import { colors, radius, spacing, typography } from '@/theme';
@@ -214,21 +214,29 @@ export function TransferHubScreen({ navigation }: Props) {
           </View>
         }
         ListEmptyComponent={
-          <View style={styles.emptyBox}>
-            <View style={styles.emptyArt}>
-              <UserPlus size={28} color={colors.brandOrangeDark} />
+          recipientsQuery.isError ? (
+            <QueryErrorState
+              subject="daftar penerima"
+              onRetry={() => void recipientsQuery.refetch()}
+              isRetrying={recipientsQuery.isFetching}
+            />
+          ) : (
+            <View style={styles.emptyBox}>
+              <View style={styles.emptyArt}>
+                <UserPlus size={28} color={colors.brandOrangeDark} />
+              </View>
+              <Text style={styles.emptyTitle}>
+                {activeTab === 'saved'
+                  ? 'Kamu belum pernah simpan penerima'
+                  : 'Belum ada transaksi terakhir'}
+              </Text>
+              <Text style={styles.emptyDesc}>
+                {activeTab === 'saved'
+                  ? 'Yuk, transfer sekarang dan simpan penerimanya. Nanti kalau mau transfer, bisa langsung pilih dari daftar ini.'
+                  : 'Riwayat transfer terakhirmu akan tampil di sini.'}
+              </Text>
             </View>
-            <Text style={styles.emptyTitle}>
-              {activeTab === 'saved'
-                ? 'Kamu belum pernah simpan penerima'
-                : 'Belum ada transaksi terakhir'}
-            </Text>
-            <Text style={styles.emptyDesc}>
-              {activeTab === 'saved'
-                ? 'Yuk, transfer sekarang dan simpan penerimanya. Nanti kalau mau transfer, bisa langsung pilih dari daftar ini.'
-                : 'Riwayat transfer terakhirmu akan tampil di sini.'}
-            </Text>
-          </View>
+          )
         }
         renderItem={({ item: row }) => {
           if (row.kind === 'header') {

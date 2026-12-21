@@ -4,7 +4,7 @@ import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 import { PiggyBank, ThumbsDown, ThumbsUp } from 'lucide-react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { RootStackParamList } from '@/app/navigation/types';
-import { BrandedLoader, PrimaryButton, ScreenHeader } from '@/components';
+import { BrandedLoader, PrimaryButton, QueryErrorState, ScreenHeader } from '@/components';
 import { useUiStore } from '@/store/uiStore';
 import { colors, radius, spacing, typography } from '@/theme';
 import {
@@ -19,7 +19,13 @@ export function InsightDetailScreen({ navigation }: Props) {
   const setActiveDashboardTab = useUiStore((s) => s.setActiveDashboardTab);
   const showToast = useUiStore((s) => s.showToast);
 
-  const { data: highlight, isLoading } = useInsightHighlight();
+  const {
+    data: highlight,
+    isLoading,
+    isError,
+    isFetching,
+    refetch,
+  } = useInsightHighlight();
   const feedbackMutation = useInsightFeedbackMutation();
 
   const handleFeedback = (feedback: 'LIKE' | 'DISLIKE') => {
@@ -60,7 +66,13 @@ export function InsightDetailScreen({ navigation }: Props) {
           <Text style={styles.heroCaption}>Life Goals · Bunga s.d. 2,70%</Text>
         </View>
 
-        {highlight ? (
+        {isError && !highlight ? (
+          <QueryErrorState
+            subject="insight"
+            onRetry={() => void refetch()}
+            isRetrying={isFetching}
+          />
+        ) : highlight ? (
           <View style={styles.articleBody}>
             <Text style={styles.articleTitle}>{highlight.title}</Text>
             <Text style={styles.articleText}>{highlight.fullContent}</Text>
