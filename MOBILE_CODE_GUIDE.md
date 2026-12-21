@@ -96,7 +96,8 @@ nara/
     ├── app/navigation/     # daftar layar (RootNavigator) & tipe parameter tiap layar
     ├── components/         # komponen UI yang dipakai banyak fitur, diimpor dari '@/components'
     │   ├── atoms/          #   unit terkecil: PrimaryButton, TextField, SheetHandle, ... + nara/ (maskot)
-    │   └── molecules/      #   gabungan atom: ScreenHeader, CustomNumpad, SlideToConfirm, TopToast, ...
+    │   ├── molecules/      #   gabungan atom: ScreenHeader, CustomNumpad, SlideToConfirm, ...
+    │   └── organisms/      #   bagian layar utuh: bottom sheet, modal, toast, error boundary
     ├── config/             # env.ts (mock/live, URL) & features.ts (saklar fitur)
     ├── features/           # satu folder per fitur
     │   └── <fitur>/
@@ -131,12 +132,13 @@ Pola ini disebut *feature-based structure*: semua yang berhubungan dengan satu f
 
 ### Atomic Design
 
-Komponen bersama mengikuti Atomic Design dari materi sesi 2 (slide 17): atom, molekul, lalu layar.
+Komponen bersama mengikuti Atomic Design dari materi sesi 2 (slide 17). Slide hanya memakai atom, molekul, dan layar; proyek ini menambah lapis organisme untuk bottom sheet, modal, dan overlay yang sudah berupa bagian layar utuh.
 
 | Lapisan | Aturan | Contoh |
 |---|---|---|
 | Atom (`src/components/atoms/`) | Unit UI terkecil. Tidak memakai komponen buatan kita yang lain, hanya `View`, `Text`, `Pressable`, dan library. | `PrimaryButton`, `TextField`, `SheetHandle`, `WondrLogo`, `SkeletonShimmer`, `BrandedLoader`, `BottomSheetModal`, `NaraMascot` |
-| Molekul (`src/components/molecules/`) | Merakit atom atau beberapa elemen menjadi satu bagian UI dengan satu tugas. Data masuk lewat props, aksi keluar lewat callback. | `ScreenHeader`, `CustomNumpad`, `SlideToConfirm`, `QueryErrorState`, `ComingSoonModal`, `SourceAccountPickerModal`, `TopToast` |
+| Molekul (`src/components/molecules/`) | Merakit atom atau beberapa elemen menjadi satu bagian UI dengan satu tugas. Data masuk lewat props, aksi keluar lewat callback. | `ScreenHeader`, `SegmentedPillTabs`, `SettingToggleRow`, `CustomNumpad`, `SlideToConfirm`, `QueryErrorState`, `FloatingQRISButton` |
+| Organisme (`src/components/organisms/`) | Bagian layar utuh atau overlay yang berdiri sendiri, dirakit dari atom dan molekul. | `ComingSoonModal`, `MaintenanceBottomSheet`, `SourceAccountPickerModal`, `PrivacyOverlay`, `TopToast`, `AppErrorBoundary` |
 | Layar (`src/features/<fitur>/screens/`) | Mengambil data dan state, lalu merakit molekul. | `DashboardScreen`, `TransferConfirmScreen`, `SahabatWondrScreen` |
 
 Semua atom dan molekul diekspor dari satu pintu, `src/components/index.ts`, jadi fitur cukup menulis `import { PrimaryButton } from '@/components'` tanpa perlu tahu foldernya. Komponen yang hanya dipakai satu fitur tetap di `src/features/<fitur>/components/`.
