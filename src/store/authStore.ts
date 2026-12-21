@@ -1,9 +1,12 @@
 import { create } from 'zustand';
+import { createJSONStorage, persist } from 'zustand/middleware';
+import { ENV } from '@/config/env';
 import { apiService } from '@/services';
 import { registerApiTokenProvider } from '@/services/api/client';
 import type { AuthSessionData, UserProfile } from '@/services/api/types';
 import { queryClient } from '@/utils/queryClient';
-import { secureStorage } from '@/utils/secureStorage';
+import { secureStateStorage, secureStorage } from '@/utils/secureStorage';
+import { canRestoreSession } from '@/utils/sessionIdle';
 import { clearWidgetSnapshot } from '@/widget/widgetStore';
 import { clearAssistantChat } from './assistantChatStore';
 import { useUiStore } from './uiStore';
@@ -12,57 +15,106 @@ interface AuthState {
   isAuthenticated: boolean;
   user: UserProfile | null;
   lastActivityAt: number;
+  /** When the app last went to the background; persisted so a cold boot can tell how long ago. */
+  leftAppAt: number | null;
+  /** False until the persisted session is read back from SecureStore (see HydrationGate). */
+  hasHydrated: boolean;
+  setLeftAppAt: (at: number | null) => void;
   setSession: (session: AuthSessionData) => Promise<void>;
   clearLocalSession: () => Promise<void>;
   logout: () => Promise<void>;
   touchActivity: () => void;
 }
 
-export const useAuthStore = create<AuthState>((set, get) => ({
-  isAuthenticated: false,
-  user: null,
-  lastActivityAt: Date.now(),
-
-  setSession: async (session: AuthSessionData) => {
-    await secureStorage.setTokens(session.accessToken, session.refreshToken);
-    // Every login starts with balances and portfolio masked.
-    useUiStore.getState().resetPrivacyMasks();
-    set({
-      isAuthenticated: true,
-      user: session.user,
-      lastActivityAt: Date.now(),
-    });
-  },
-
-  clearLocalSession: async () => {
-    await secureStorage.clearTokens();
-    queryClient.clear();
-    clearAssistantChat();
-    useUiStore.getState().resetUserScopedState();
-    // The home-screen widget goes to its locked state: nobody is logged in any more.
-    void clearWidgetSnapshot();
-    set({
+export const useAuthStore = create<AuthState>()(
+  persist(
+    (set, get) => ({
       isAuthenticated: false,
       user: null,
       lastActivityAt: Date.now(),
-    });
-  },
+      leftAppAt: null,
+      hasHydrated: false,
 
-  logout: async () => {
-    if (get().isAuthenticated) {
-      try {
-        await apiService.logout();
-      } catch {
-        // Tear down the local session even if the logout call fails (offline, expired token).
-      }
+      setLeftAppAt: (at) => {
+        set({ leftAppAt: at });
+      },
+
+      setSession: async (session: AuthSessionData) => {
+        await secureStorage.setTokens(session.accessToken, session.refreshToken);
+        // Every login starts with balances and portfolio masked.
+        useUiStore.getState().resetPrivacyMasks();
+        set({
+          isAuthenticated: true,
+          user: session.user,
+          lastActivityAt: Date.now(),
+          leftAppAt: null,
+        });
+      },
+
+      clearLocalSession: async () => {
+        await secureStorage.clearTokens();
+        queryClient.clear();
+        clearAssistantChat();
+        useUiStore.getState().resetUserScopedState();
+        // The home-screen widget goes to its locked state: nobody is logged in any more.
+        void clearWidgetSnapshot();
+        set({
+          isAuthenticated: false,
+          user: null,
+          lastActivityAt: Date.now(),
+          leftAppAt: null,
+        });
+      },
+
+      logout: async () => {
+        if (get().isAuthenticated) {
+          try {
+            await apiService.logout();
+          } catch {
+            // Tear down the local session even if the logout call fails (offline, expired token).
+          }
+        }
+        await get().clearLocalSession();
+      },
+
+      touchActivity: () => {
+        set({ lastActivityAt: Date.now() });
+      },
+    }),
+    {
+      name: 'wondr_auth_session',
+      storage: createJSONStorage(() => secureStateStorage),
+      // Tokens already live in their own SecureStore keys; only the session shell is persisted.
+      partialize: (s) => ({
+        isAuthenticated: s.isAuthenticated,
+        user: s.user,
+        leftAppAt: s.leftAppAt,
+      }),
+      onRehydrateStorage: () => () => {
+        void finishColdBoot();
+      },
     }
-    await get().clearLocalSession();
-  },
+  )
+);
 
-  touchActivity: () => {
-    set({ lastActivityAt: Date.now() });
-  },
-}));
+/** Keeps a persisted session only within the idle window, then opens the HydrationGate. */
+async function finishColdBoot(): Promise<void> {
+  try {
+    const { isAuthenticated, leftAppAt } = useAuthStore.getState();
+    if (!isAuthenticated) return;
+    const restorable =
+      canRestoreSession(isAuthenticated, leftAppAt, Date.now(), ENV.SESSION_IDLE_TIMEOUT_MS) &&
+      (await secureStorage.getRefreshToken()) !== null;
+    if (restorable) {
+      useUiStore.getState().resetPrivacyMasks();
+      useAuthStore.setState({ leftAppAt: null, lastActivityAt: Date.now() });
+    } else {
+      await useAuthStore.getState().clearLocalSession();
+    }
+  } finally {
+    useAuthStore.setState({ hasHydrated: true });
+  }
+}
 
 registerApiTokenProvider({
   getAccessToken: () => secureStorage.getAccessToken(),

@@ -53,12 +53,15 @@ export default function App() {
       if (isInactiveOrBg) {
         // iOS goes inactive → background; keep the first timestamp.
         backgroundedAtRef.current ??= Date.now();
+        // Persisted, so a cold boot after the app is swiped away knows how long it was closed.
+        useAuthStore.getState().setLeftAppAt(backgroundedAtRef.current);
         return;
       }
 
       if (nextState === 'active') {
         const backgroundedAt = backgroundedAtRef.current;
         backgroundedAtRef.current = null;
+        useAuthStore.getState().setLeftAppAt(null);
         const { isAuthenticated, logout, touchActivity } = useAuthStore.getState();
         if (
           isAuthenticated &&

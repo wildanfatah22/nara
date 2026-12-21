@@ -1,5 +1,6 @@
 import * as SecureStore from 'expo-secure-store';
 import { Platform } from 'react-native';
+import type { StateStorage } from 'zustand/middleware';
 
 const ACCESS_TOKEN_KEY = 'wondr_access_token';
 const REFRESH_TOKEN_KEY = 'wondr_refresh_token';
@@ -136,5 +137,28 @@ export const secureStorage = {
     const stored = await getItem(LAST_IDENTIFIER_KEY);
     lastIdentifierCache = stored;
     return stored;
+  },
+};
+
+const lastWritten = new Map<string, string>();
+
+/**
+ * Zustand `persist` storage on SecureStore (encrypted, never AsyncStorage for auth state).
+ * `persist` writes on every `set`; identical values are skipped so activity pings cost nothing.
+ */
+export const secureStateStorage: StateStorage = {
+  getItem: async (name) => {
+    const value = await getItem(name);
+    if (value !== null) lastWritten.set(name, value);
+    return value;
+  },
+  setItem: async (name, value) => {
+    if (lastWritten.get(name) === value) return;
+    lastWritten.set(name, value);
+    await setItem(name, value);
+  },
+  removeItem: async (name) => {
+    lastWritten.delete(name);
+    await deleteItem(name);
   },
 };

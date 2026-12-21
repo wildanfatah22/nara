@@ -1,9 +1,23 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { shouldLogoutOnResume } from '../sessionIdle.ts';
+import { canRestoreSession, shouldLogoutOnResume } from '../sessionIdle.ts';
 import { buildChatRows } from '../../features/assistant/utils/chatMessages.ts';
 
 const FIVE_MIN = 5 * 60 * 1000;
+
+describe('canRestoreSession', () => {
+  const now = Date.parse('2026-12-21T03:00:00.000Z');
+
+  it('restores a session closed less than the idle timeout ago', () => {
+    assert.equal(canRestoreSession(true, now - 60_000, now, FIVE_MIN), true);
+  });
+
+  it('drops a session closed longer ago, left in the foreground, or logged out', () => {
+    assert.equal(canRestoreSession(true, now - FIVE_MIN - 1, now, FIVE_MIN), false);
+    assert.equal(canRestoreSession(true, null, now, FIVE_MIN), false);
+    assert.equal(canRestoreSession(false, now - 60_000, now, FIVE_MIN), false);
+  });
+});
 
 describe('shouldLogoutOnResume', () => {
   it('keeps the session when the app never went to the background', () => {

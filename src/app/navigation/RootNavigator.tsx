@@ -1,6 +1,7 @@
 import React, { useEffect } from 'react';
 import { NavigationContainer } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
+import { HydrationGate } from '@/components';
 import { FEATURES } from '@/config/features';
 import { AuthLoginModal } from '@/features/auth/screens/AuthLoginModal';
 import { PreLoginScreen } from '@/features/auth/screens/PreLoginScreen';
@@ -45,69 +46,62 @@ export function RootNavigator() {
   }, [isAuthenticated]);
 
   return (
-    <NavigationContainer linking={linking}>
-      <Stack.Navigator
-        initialRouteName={hasSeenSplash ? 'PreLogin' : 'Splash'}
-        screenOptions={{ headerShown: false }}
-      >
-        {!isAuthenticated ? (
-          <>
-            <Stack.Screen name="Splash" component={SplashScreen} />
-            <Stack.Screen name="PreLogin" component={PreLoginScreen} />
-            <Stack.Screen
-              name="AuthLogin"
-              component={AuthLoginModal}
-              options={{ presentation: 'modal' }}
-            />
-          </>
-        ) : (
-          <>
-            <Stack.Screen name="Dashboard" component={DashboardScreen} />
-            <Stack.Screen name="Portfolio" component={PortfolioScreen} />
-            <Stack.Screen name="AllAccounts" component={AllAccountsScreen} />
-            <Stack.Screen name="PensionDetail" component={PensionDetailScreen} />
-            <Stack.Screen name="SahabatWondr" component={SahabatWondrScreen} />
-            <Stack.Screen name="SahabatProfile" component={SahabatProfileScreen} />
-            {FEATURES.privacyVault ? (
-              <Stack.Screen name="PrivacyVault" component={PrivacyVaultScreen} />
-            ) : null}
-            <Stack.Screen name="RewardsWallet" component={RewardsWalletScreen} />
-            <Stack.Screen name="WondrWrapped" component={WondrWrappedScreen} />
-            <Stack.Screen name="QrisScanner" component={QrisScannerScreen} />
-            <Stack.Screen name="QrisPayment" component={QrisPaymentScreen} />
-            <Stack.Screen name="InsightDetail" component={InsightDetailScreen} />
-            <Stack.Screen name="RekapDetail" component={RekapDetailScreen} />
-            <Stack.Screen
-              name="CategoryTransactions"
-              component={CategoryTransactionsScreen}
-            />
-            <Stack.Screen name="RecapSettings" component={RecapSettingsScreen} />
-            <Stack.Screen
-              name="TransactionHistory"
-              component={TransactionHistoryScreen}
-            />
-            <Stack.Screen name="TransactionDetail" component={TransactionDetailScreen} />
-            <Stack.Screen
-              name="TransactionFilter"
-              component={TransactionFilterScreen}
-            />
-            <Stack.Screen name="TransferHub" component={TransferHubScreen} />
-            <Stack.Screen name="NewRecipient" component={NewRecipientScreen} />
-            <Stack.Screen name="TransferDetail" component={TransferDetailScreen} />
-            <Stack.Screen name="TransferConfirm" component={TransferConfirmScreen} />
-            <Stack.Screen
-              name="PinVerification"
-              component={PinVerificationScreen}
-              options={{ presentation: 'modal' }}
-            />
-            <Stack.Screen
-              name="TransferSuccess"
-              component={TransferSuccessScreen}
-              options={{ gestureEnabled: false }}
-            />
-          </>
-        )}
-      </Stack.Navigator>
-    </NavigationContainer>
+    <HydrationGate>
+      <NavigationContainer linking={linking}>
+        <Stack.Navigator
+          initialRouteName={hasSeenSplash ? 'PreLogin' : 'Splash'}
+          screenOptions={{ headerShown: false }}
+        >
+          {!isAuthenticated ? (
+            <>
+              <Stack.Screen name="Splash" component={SplashScreen} />
+              <Stack.Screen name="PreLogin" component={PreLoginScreen} />
+              <Stack.Screen
+                name="AuthLogin"
+                component={AuthLoginModal}
+                options={{ presentation: 'modal' }}
+              />
+            </>
+          ) : (
+            <>
+              <Stack.Screen name="Dashboard" component={DashboardScreen} />
+              <Stack.Screen name="Portfolio" component={PortfolioScreen} />
+              <Stack.Screen name="AllAccounts" component={AllAccountsScreen} />
+              <Stack.Screen name="PensionDetail" component={PensionDetailScreen} />
+              <Stack.Screen name="SahabatWondr" component={SahabatWondrScreen} />
+              <Stack.Screen name="SahabatProfile" component={SahabatProfileScreen} />
+              {FEATURES.privacyVault ? (
+                <Stack.Screen name="PrivacyVault" component={PrivacyVaultScreen} />
+              ) : null}
+              <Stack.Screen name="RewardsWallet" component={RewardsWalletScreen} />
+              <Stack.Screen name="WondrWrapped" component={WondrWrappedScreen} />
+              <Stack.Screen name="QrisScanner" component={QrisScannerScreen} />
+              <Stack.Screen name="QrisPayment" component={QrisPaymentScreen} />
+              <Stack.Screen name="InsightDetail" component={InsightDetailScreen} />
+              <Stack.Screen name="RekapDetail" component={RekapDetailScreen} />
+              <Stack.Screen name="CategoryTransactions" component={CategoryTransactionsScreen} />
+              <Stack.Screen name="RecapSettings" component={RecapSettingsScreen} />
+              <Stack.Screen name="TransactionHistory" component={TransactionHistoryScreen} />
+              <Stack.Screen name="TransactionDetail" component={TransactionDetailScreen} />
+              <Stack.Screen name="TransactionFilter" component={TransactionFilterScreen} />
+              <Stack.Screen name="TransferHub" component={TransferHubScreen} />
+              <Stack.Screen name="NewRecipient" component={NewRecipientScreen} />
+              <Stack.Screen name="TransferDetail" component={TransferDetailScreen} />
+              <Stack.Screen name="TransferConfirm" component={TransferConfirmScreen} />
+              <Stack.Screen
+                name="PinVerification"
+                component={PinVerificationScreen}
+                options={{ presentation: 'modal' }}
+              />
+              <Stack.Screen
+                name="TransferSuccess"
+                component={TransferSuccessScreen}
+                options={{ gestureEnabled: false }}
+              />
+            </>
+          )}
+        </Stack.Navigator>
+      </NavigationContainer>
+    </HydrationGate>
   );
 }

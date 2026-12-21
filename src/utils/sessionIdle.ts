@@ -11,3 +11,18 @@ export function shouldLogoutOnResume(
   if (backgroundedAt === null) return false;
   return now - backgroundedAt > idleTimeoutMs;
 }
+
+/**
+ * Cold boot: a persisted session comes back only if the app was closed (sent to the background)
+ * less than the idle timeout ago. A crash in the foreground leaves `leftAppAt` null, so no restore.
+ */
+export function canRestoreSession(
+  isAuthenticated: boolean,
+  leftAppAt: number | null,
+  now: number,
+  idleTimeoutMs: number
+): boolean {
+  return (
+    isAuthenticated && leftAppAt !== null && !shouldLogoutOnResume(leftAppAt, now, idleTimeoutMs)
+  );
+}

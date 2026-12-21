@@ -4,6 +4,7 @@ export { BrandedLoader } from './atoms/BrandedLoader';
 export { ComingSoonModal } from './organisms/ComingSoonModal';
 export { CustomNumpad } from './molecules/CustomNumpad';
 export { FloatingQRISButton } from './molecules/FloatingQRISButton';
+export { HydrationGate } from './organisms/HydrationGate';
 export { MaintenanceBottomSheet } from './organisms/MaintenanceBottomSheet';
 export {
   NaraMascot,
