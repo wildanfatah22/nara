@@ -157,6 +157,14 @@ export function mapAssistantPayloadToNara(
         prop: 'none',
         captionHint: 'Sedikit lagi targetmu tercapai!',
       };
+
+    case 'NAVIGATION':
+      return {
+        mood: 'happy',
+        pose: 'pointing',
+        prop: 'none',
+        captionHint: 'Ini menu yang kamu cari',
+      };
   }
 }
 

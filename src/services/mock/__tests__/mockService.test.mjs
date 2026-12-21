@@ -228,6 +228,18 @@ describe('MockApiService & assistantEngine integration', () => {
     assert.ok(anomaly.payload.suggestedQuests.length > 0);
   });
 
+  it('points to an existing menu when the user asks where something is', async () => {
+    const menu = await service.sendAssistantMessage({
+      sessionId: 'ses_menu',
+      message: 'kartu kreditku di mana?',
+    });
+    assert.equal(menu.intentType, 'NAVIGATION');
+    assert.deepEqual(menu.payload, {
+      kind: 'NAVIGATION',
+      shortcuts: [{ id: 'CREDIT_CARD', label: 'Kartu Kredit' }],
+    });
+  });
+
   it('manages RPG profile XP, badge unlocks, and 3-slot pinned badge showcase', async () => {
     const initialWallet = await service.getRewardsWallet();
     assert.equal(initialWallet.profile.pinnedBadgeIds.length, 3);

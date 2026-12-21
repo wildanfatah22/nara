@@ -23,6 +23,7 @@ import {
   TopupBillMultiCard,
   TransferDraftCard,
 } from './cards/PaymentIntentCards';
+import { MenuShortcutCard } from './cards/MenuShortcutCard';
 
 export interface AssistantIntentCardsProps {
   payload: AssistantPayload;
@@ -53,6 +54,7 @@ export interface AssistantIntentCardsProps {
   onAcceptQuest: (questId: string) => void;
   onClaimQuest: (questId: string) => void;
   onOpenRewardsWallet: () => void;
+  onOpenShortcut: (shortcutId: string) => void;
   liveQuests?: QuestItem[];
 }
 
@@ -73,6 +75,7 @@ export const AssistantIntentCards = memo(function AssistantIntentCards({
   onAcceptQuest,
   onClaimQuest,
   onOpenRewardsWallet,
+  onOpenShortcut,
   liveQuests,
 }: AssistantIntentCardsProps) {
   if (!payload) return null;
@@ -151,6 +154,8 @@ export const AssistantIntentCards = memo(function AssistantIntentCards({
           onOpenRewardsWallet={onOpenRewardsWallet}
         />
       );
+    case 'NAVIGATION':
+      return <MenuShortcutCard payload={payload} onOpenShortcut={onOpenShortcut} />;
     default:
       return null;
   }

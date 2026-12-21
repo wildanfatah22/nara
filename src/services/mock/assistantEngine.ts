@@ -16,6 +16,7 @@ import {
   parseRecurringCommand,
   parseSplitBillCommand,
 } from './assistantParser';
+import { matchMenuShortcutReply } from '@/features/assistant/utils/menuShortcuts';
 import { EXPENSE_CATEGORY_META, type MockDbState } from './mockDb';
 
 const BI_FAST_FEE = 2500;
@@ -699,6 +700,19 @@ export function processAssistantChat(
         isExtremeAmount,
         extremeWarningText,
       },
+    };
+  }
+
+  const menuReply = matchMenuShortcutReply(message);
+  if (menuReply) {
+    return {
+      intentId,
+      intentType: 'NAVIGATION',
+      replyText: menuReply.replyText,
+      payload:
+        menuReply.shortcuts.length > 0
+          ? { kind: 'NAVIGATION', shortcuts: menuReply.shortcuts }
+          : null,
     };
   }
 

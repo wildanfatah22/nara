@@ -296,6 +296,7 @@ export type AssistantIntentType =
   | 'RECURRING_INTENT'
   | 'SPENDING_ANOMALY'
   | 'QUEST_PROGRESS'
+  | 'NAVIGATION'
   | 'CLARIFICATION'
   | 'GENERAL_HELP'
   | 'OUT_OF_SCOPE';
@@ -604,6 +605,17 @@ export interface AssistantQuestProgressPayload {
   availableVoucherCount: number;
 }
 
+export interface AssistantNavigationShortcut {
+  id: string;
+  label: string;
+}
+
+/** Buttons that open an existing app screen ("kartu kreditku di mana?"). */
+export interface AssistantNavigationPayload {
+  kind: 'NAVIGATION';
+  shortcuts: AssistantNavigationShortcut[];
+}
+
 export type AssistantPayload =
   | AssistantTransferPayload
   | AssistantDisambiguationPayload
@@ -616,6 +628,7 @@ export type AssistantPayload =
   | AssistantRecurringPayload
   | AssistantSpendingAnomalyPayload
   | AssistantQuestProgressPayload
+  | AssistantNavigationPayload
   | null;
 
 export interface SplitBillCreateRequest {

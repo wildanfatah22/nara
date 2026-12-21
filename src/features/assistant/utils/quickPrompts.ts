@@ -6,6 +6,9 @@ const MAX_TRANSFER_PROMPTS = 2;
 const TRANSFER_EXAMPLE_AMOUNTS = ['200rb', '500rb'] as const;
 const TOPUP_EXAMPLE_AMOUNT = '100rb';
 
+/** Shows that NARA can also point to a menu the user cannot find. */
+const MENU_FINDER_PROMPT = 'Kartu kreditku di mana?';
+
 const INSIGHT_PROMPTS = [
   'Kenapa pengeluaran bulan ini bengkak?',
   'Bulan ini habis berapa buat makan?',
@@ -65,6 +68,6 @@ export function buildQuickPrompts(
   if (capabilities.recurringSchedules) {
     prompts.push('Jadwalin transfer uang kos 1,5jt ke Dewi tiap tanggal 1');
   }
-  prompts.push(...INSIGHT_PROMPTS);
+  prompts.push(...INSIGHT_PROMPTS, MENU_FINDER_PROMPT);
   return prompts;
 }
