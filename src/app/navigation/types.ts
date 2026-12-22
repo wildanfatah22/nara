@@ -45,6 +45,7 @@ export type RootStackParamList = {
   Dashboard: undefined;
   Portfolio: undefined;
   AllAccounts: { initialTab?: 'SAVINGS' | 'CREDIT_CARD' } | undefined;
+  AccountInfo: { accountId: string };
   PensionDetail: undefined;
   SahabatWondr: { initialPrompt?: string; autoStartVoice?: boolean } | undefined;
   SahabatProfile: undefined;
@@ -80,4 +81,9 @@ export type RootStackParamList = {
   TransferConfirm: { draft: TransferDraft };
   PinVerification: { draft: TransferDraft; idempotencyKey: string };
   TransferSuccess: { receipt: TransferReceiptData; bankCode: string };
+  EwalletLink: { providerCode: string; providerName?: string };
+  EwalletTopup: { providerCode: string };
+  TopupConfirm: { draft: TransferDraft };
+  /** `phoneNumber` is set only when the user typed one (no number on file). */
+  EwalletVerify: { providerCode: string; providerName?: string; phoneNumber?: string };
 };

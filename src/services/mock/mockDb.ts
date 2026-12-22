@@ -229,16 +229,20 @@ export function createInitialMockDb(): MockDbState {
     ],
     ewallets: [
       {
+        id: 'tb_gopay_01',
         providerCode: 'GOPAY',
         providerName: 'GoPay',
         isLinked: true,
         balance: 150000,
+        maskedPhoneNumber: '0812****1111',
       },
       {
+        id: 'tb_linkaja_01',
         providerCode: 'LINKAJA',
         providerName: 'LinkAja!',
         isLinked: false,
         balance: null,
+        maskedPhoneNumber: '0812****1111',
       },
     ],
     insightHighlight: {
@@ -914,6 +918,7 @@ export function createInitialMockDb(): MockDbState {
         rewardVoucherTitle: 'Voucher Diskon QRIS Rp25.000',
         rewardDiscountAmount: 25000,
         status: 'OFFERED',
+        claimable: false,
       },
       {
         id: 'q_shop_01',
@@ -928,6 +933,7 @@ export function createInitialMockDb(): MockDbState {
         rewardVoucherTitle: 'Voucher Cashback Belanja Rp15.000',
         rewardDiscountAmount: 15000,
         status: 'OFFERED',
+        claimable: false,
       },
     ],
     badges: [

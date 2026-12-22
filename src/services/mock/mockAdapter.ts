@@ -2,6 +2,8 @@ import {
   ApiClientError,
   type AssistantChatRequest,
   type AssistantChatResponse,
+  type AssistantTopupBillInquiryRequest,
+  type AssistantTopupBillOption,
   type AssistantPrivacySettings,
   type AssistantPrivacyUpdateRequest,
   type AssistantTopupBillExecuteRequest,
@@ -67,6 +69,7 @@ import {
   type MockDbState,
 } from './mockDb';
 import {
+  buildTopupBillResponse,
   createTransferInquiryForDb,
   processAssistantChat,
 } from './assistantEngine';
@@ -75,6 +78,7 @@ import {
   loadPersistedMockSlice,
   savePersistedMockDb,
 } from './mockPersistence';
+import { maskPhone, phoneOnFile } from '@/utils/ewalletLink';
 
 const SIMULATED_LATENCY_MS = 350;
 const MAX_PIN_ATTEMPTS = 3;
@@ -101,6 +105,15 @@ function delay(ms: number, signal?: AbortSignal): Promise<void> {
     };
     signal?.addEventListener('abort', onAbort, { once: true });
   });
+}
+
+/** Mirrors the backend rule: SPEND_CAP pays out only after its period, ACTION_COUNT once the target is met. */
+function isQuestClaimable(quest: QuestItem): boolean {
+  if (quest.status !== 'ACTIVE' && quest.status !== 'COMPLETED') return false;
+  if (quest.questType === 'ACTION_COUNT') {
+    return (quest.currentCount ?? 0) >= (quest.targetCount ?? 1);
+  }
+  return quest.remainingDays <= 0 && quest.currentSpend <= quest.targetLimit;
 }
 
 function clone<T>(value: T): T {
@@ -302,6 +315,50 @@ export class MockApiService implements WondrApiService {
     await this.ensureHydrated();
     await delay(200);
     return clone(this.db.ewallets);
+  }
+
+  async linkEwallet(providerCode: string, phoneNumber?: string): Promise<EwalletSummaryItem> {
+    await this.ensureHydrated();
+    await delay(600);
+    const code = providerCode.toUpperCase();
+    const wallet = this.db.ewallets.find((w) => w.providerCode.toUpperCase() === code);
+    if (!wallet) {
+      // Mirrors the backend: no row yet -> create a linked one with the typed or on-file number.
+      const masked = phoneNumber ? maskPhone(phoneNumber) : phoneOnFile(this.db.ewallets, code);
+      if (!masked) throw new ApiClientError('Nomor HP wajib diisi.', 400, 'VALIDATION_ERROR');
+      const created: EwalletSummaryItem = {
+        id: `ew_${code.toLowerCase()}_${Date.now()}`,
+        providerCode: code,
+        providerName: providerCode,
+        isLinked: true,
+        balance: 0,
+        maskedPhoneNumber: masked,
+      };
+      this.db.ewallets.push(created);
+      this.persist();
+      return clone(created);
+    }
+    if (!wallet.isLinked) {
+      wallet.isLinked = true;
+      wallet.balance = 0;
+      this.persist();
+    }
+    return clone(wallet);
+  }
+
+  async unlinkEwallet(providerCode: string): Promise<EwalletSummaryItem> {
+    await this.ensureHydrated();
+    await delay(400);
+    const wallet = this.db.ewallets.find(
+      (w) => w.providerCode.toUpperCase() === providerCode.toUpperCase()
+    );
+    if (!wallet) throw new ApiClientError('Akun e-wallet tidak ditemukan.', 404, 'NOT_FOUND');
+    if (wallet.isLinked) {
+      wallet.isLinked = false;
+      wallet.balance = null;
+      this.persist();
+    }
+    return clone(wallet);
   }
 
   async getInsightHighlight(): Promise<InsightHighlightData> {
@@ -868,6 +925,30 @@ export class MockApiService implements WondrApiService {
     };
   }
 
+  async inquireTopupBill(payload: AssistantTopupBillInquiryRequest): Promise<AssistantChatResponse> {
+    await this.ensureHydrated();
+    await delay(400);
+    const wallet = this.db.ewallets.find((w) => w.id === payload.ewalletAccountId && w.isLinked);
+    if (!wallet) throw new ApiClientError('Akun e-wallet tidak ditemukan.', 404, 'NOT_FOUND');
+    const option: AssistantTopupBillOption = this.db.topupBillOptions.find(
+      (o) => o.id === wallet.id
+    ) ?? {
+      id: wallet.id,
+      category: 'EWALLET',
+      providerCode: wallet.providerCode,
+      providerName: wallet.providerName,
+      customerId: '081200001111',
+      customerLabel: `${wallet.providerName} (081200001111)`,
+      billAmount: null,
+      adminFee: 1500,
+    };
+    // Mock execute looks options up by id; make a freshly linked wallet payable too.
+    if (!this.db.topupBillOptions.some((o) => o.id === option.id)) {
+      this.db.topupBillOptions.push(option);
+    }
+    return buildTopupBillResponse(this.db, option, payload.amount, payload.sourceAccountId);
+  }
+
   async executeAssistantTopupBill(
     payload: AssistantTopupBillExecuteRequest,
     idempotencyKey: string
@@ -1044,6 +1125,7 @@ export class MockApiService implements WondrApiService {
   async getRewardsWallet(): Promise<RewardsWalletData> {
     await this.ensureHydrated();
     await delay(180);
+    this.db.quests.forEach((q) => (q.claimable = isQuestClaimable(q)));
     return {
       profile: clone(this.db.rpgProfile),
       quests: clone(this.db.quests),
@@ -1060,6 +1142,7 @@ export class MockApiService implements WondrApiService {
       throw new ApiClientError('Quest tidak ditemukan.', 404, 'NOT_FOUND');
     }
     quest.status = 'ACTIVE';
+    quest.claimable = isQuestClaimable(quest);
     this.persist();
     return clone(quest);
   }
@@ -1071,15 +1154,18 @@ export class MockApiService implements WondrApiService {
     if (!quest) {
       throw new ApiClientError('Quest tidak ditemukan.', 404, 'NOT_FOUND');
     }
-    if (quest.currentSpend > quest.targetLimit) {
+    if (!isQuestClaimable(quest)) {
       throw new ApiClientError(
-        'Pengeluaran masih melebihi batas target quest.',
+        quest.currentSpend > quest.targetLimit
+          ? 'Pengeluaran masih melebihi batas target quest.'
+          : 'Quest hemat baru bisa diklaim setelah periodenya berakhir.',
         422,
         'VALIDATION_ERROR'
       );
     }
 
     quest.status = 'CLAIMED';
+    quest.claimable = false;
     this.grantXp(150);
 
     const badge = this.db.badges.find((b) => b.title === quest.rewardBadgeTitle);

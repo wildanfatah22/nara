@@ -8,6 +8,7 @@ import type {
   AssistantPrivacySettings,
   AssistantPrivacyUpdateRequest,
   AssistantTopupBillExecuteRequest,
+  AssistantTopupBillInquiryRequest,
   AssistantVoiceRequest,
   AssistantVoiceResponse,
   AssistantVoiceTranscribeResponse,
@@ -130,6 +131,21 @@ export const realApiService: WondrApiService = {
   getEwalletSummaries: () =>
     unwrap(httpClient.get<ApiResponse<EwalletSummaryItem[]>>('/ewallets/summary')),
 
+  linkEwallet: (providerCode: string, phoneNumber?: string) =>
+    unwrap(
+      httpClient.post<ApiResponse<EwalletSummaryItem>>(
+        `/ewallets/${encodeURIComponent(providerCode)}/link`,
+        phoneNumber ? { phoneNumber } : undefined
+      )
+    ),
+
+  unlinkEwallet: (providerCode: string) =>
+    unwrap(
+      httpClient.post<ApiResponse<EwalletSummaryItem>>(
+        `/ewallets/${encodeURIComponent(providerCode)}/unlink`
+      )
+    ),
+
   getInsightHighlight: () =>
     unwrap(httpClient.get<ApiResponse<InsightHighlightData>>('/insights/highlight')),
 
@@ -212,6 +228,9 @@ export const realApiService: WondrApiService = {
         { signal, timeout: ASSISTANT_VOICE_TIMEOUT_MS }
       )
     ),
+
+  inquireTopupBill: (payload: AssistantTopupBillInquiryRequest) =>
+    unwrap(httpClient.post<ApiResponse<AssistantChatResponse>>('/assistant/topup-bill/inquiry', payload)),
 
   executeAssistantTopupBill: (
     payload: AssistantTopupBillExecuteRequest,

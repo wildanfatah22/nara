@@ -39,6 +39,8 @@ export interface AssistantIntentCardsProps {
   ) => void;
   onSelectCandidate: (candidate: AssistantRecipientCandidate, amount: number | null) => void;
   onOpenNewRecipient: () => void;
+  /** NARA could not find a linked e-wallet: open the link flow for that provider. */
+  onLinkEwallet: (providerCode: string, providerName?: string) => void;
   onSwitchSourceAccount: (account: AccountItem, pendingAmount?: number, targetLabel?: string) => void;
   onSelectTopupOption: (option: AssistantTopupBillOption, requestedAmount: number | null) => void;
   onPressMutationTx: (tx: CategoryTransactionItem) => void;
@@ -66,6 +68,7 @@ export const AssistantIntentCards = memo(function AssistantIntentCards({
   onConfirmTopupBill,
   onSelectCandidate,
   onOpenNewRecipient,
+  onLinkEwallet,
   onSwitchSourceAccount,
   onSelectTopupOption,
   onPressMutationTx,
@@ -92,7 +95,13 @@ export const AssistantIntentCards = memo(function AssistantIntentCards({
     case 'DISAMBIGUATION':
       return <DisambiguationCarousel payload={payload} onSelectCandidate={onSelectCandidate} />;
     case 'NOT_FOUND':
-      return <NotFoundRecipientCard payload={payload} onOpenNewRecipient={onOpenNewRecipient} />;
+      return (
+        <NotFoundRecipientCard
+          payload={payload}
+          onOpenNewRecipient={onOpenNewRecipient}
+          onLinkEwallet={onLinkEwallet}
+        />
+      );
     case 'INSUFFICIENT_BALANCE':
       return (
         <InsufficientBalanceCard

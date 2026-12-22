@@ -4,7 +4,6 @@ import {
   Easing,
   KeyboardAvoidingView,
   Modal,
-  Platform,
   Pressable,
   StyleSheet,
   View,
@@ -128,10 +127,7 @@ export function BottomSheetModal({
       onRequestClose={onClose}
     >
       {avoidKeyboard ? (
-        <KeyboardAvoidingView
-          style={styles.root}
-          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-        >
+        <KeyboardAvoidingView style={styles.root} behavior="padding">
           {content}
         </KeyboardAvoidingView>
       ) : (

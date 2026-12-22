@@ -135,10 +135,14 @@ export interface AccountItem {
 }
 
 export interface EwalletSummaryItem {
+  /** E-wallet account id; also the top-up option id. */
+  id: string;
   providerCode: 'GOPAY' | 'LINKAJA' | string;
   providerName: string;
   isLinked: boolean;
   balance: number | null;
+  /** Phone registered for this wallet, masked by the backend (`0812****1111`). */
+  maskedPhoneNumber?: string | null;
 }
 
 // --- Insight ---
@@ -343,6 +347,9 @@ export interface AssistantDisambiguationPayload {
 export interface AssistantNotFoundPayload {
   kind: 'NOT_FOUND';
   queryName: string;
+  /** Set only when the target is a known e-wallet the user has not linked yet. */
+  ewalletProviderCode?: string | null;
+  ewalletProviderName?: string | null;
 }
 
 export interface AssistantInsufficientBalancePayload {
@@ -357,6 +364,12 @@ export interface AssistantInsufficientBalancePayload {
     accountNumber: string;
     amount: number;
   };
+}
+
+export interface AssistantTopupBillInquiryRequest {
+  ewalletAccountId: string;
+  sourceAccountId: string;
+  amount: number;
 }
 
 export interface AssistantTopupBillPayload {
@@ -437,7 +450,8 @@ export interface SpendingAnomalyItem {
   period: string;
 }
 
-export type QuestStatus = 'OFFERED' | 'ACTIVE' | 'COMPLETED' | 'CLAIMED';
+/** EXPIRED is set by the backend on read (period over and nothing left to claim); it is never stored. */
+export type QuestStatus = 'OFFERED' | 'ACTIVE' | 'COMPLETED' | 'CLAIMED' | 'EXPIRED';
 
 export type QuestType = 'SPEND_CAP' | 'ACTION_COUNT';
 
@@ -456,6 +470,8 @@ export interface QuestItem {
   rewardVoucherTitle: string;
   rewardDiscountAmount: number;
   status: QuestStatus;
+  /** Backend decides: SPEND_CAP only after its period ends under the cap, ACTION_COUNT once the target is met. */
+  claimable: boolean;
 }
 
 export type BadgeTier = 'BRONZE' | 'SILVER' | 'GOLD';
@@ -495,7 +511,7 @@ export interface VoucherItem {
   merchantScope: string;
   discountAmount: number;
   expiryLabel: string;
-  status: 'AVAILABLE' | 'USED';
+  status: 'AVAILABLE' | 'USED' | 'EXPIRED';
 }
 
 export interface RewardsWalletData {
@@ -889,6 +905,9 @@ export interface WondrApiService {
   getPromos(placement: PromoPlacement): Promise<PromoItem[]>;
   getAccounts(): Promise<AccountItem[]>;
   getEwalletSummaries(): Promise<EwalletSummaryItem[]>;
+  /** `phoneNumber` only when the user has no e-wallet number on file yet. */
+  linkEwallet(providerCode: string, phoneNumber?: string): Promise<EwalletSummaryItem>;
+  unlinkEwallet(providerCode: string): Promise<EwalletSummaryItem>;
 
   getInsightHighlight(): Promise<InsightHighlightData>;
   submitInsightFeedback(id: string, payload: InsightFeedbackRequest): Promise<InsightFeedbackData>;
@@ -924,6 +943,8 @@ export interface WondrApiService {
     payload: AssistantVoiceRequest,
     signal?: AbortSignal
   ): Promise<AssistantVoiceResponse>;
+  /** Top-up form draft (no chat); same rules and token as the chat draft. */
+  inquireTopupBill(payload: AssistantTopupBillInquiryRequest): Promise<AssistantChatResponse>;
   executeAssistantTopupBill(
     payload: AssistantTopupBillExecuteRequest,
     idempotencyKey: string

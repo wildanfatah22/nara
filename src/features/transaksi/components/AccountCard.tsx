@@ -1,7 +1,7 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import * as Clipboard from 'expo-clipboard';
-import { Eye, EyeOff } from 'lucide-react-native';
+import { Copy, Eye, EyeOff } from 'lucide-react-native';
 import type { AccountItem } from '@/services/api/types';
 import { useUiStore } from '@/store/uiStore';
 import { colors, radius, spacing, typography } from '@/theme';
@@ -12,11 +12,20 @@ export const ACCOUNT_CARD_HEIGHT = 156;
 interface AccountCardProps {
   account: AccountItem;
   width?: number;
+  /** Opens Info rekening; the card is not tappable without it. */
+  onPress?: () => void;
+  /** Copy glyph after the account number (Info rekening shows it). */
+  showCopyIcon?: boolean;
 }
 
-export function AccountCard({ account, width = 276 }: AccountCardProps) {
-  const isBalanceHidden = useUiStore((s) => s.isBalanceHidden);
-  const toggleBalanceHidden = useUiStore((s) => s.toggleBalanceHidden);
+export function AccountCard({
+  account,
+  width = 276,
+  onPress,
+  showCopyIcon = false,
+}: AccountCardProps) {
+  // Per card: revealing one account must not reveal the others. Hidden again on remount.
+  const [isBalanceHidden, setIsBalanceHidden] = useState(true);
   const showToast = useUiStore((s) => s.showToast);
 
   const handleCopy = async () => {
@@ -29,7 +38,13 @@ export function AccountCard({ account, width = 276 }: AccountCardProps) {
   };
 
   return (
-    <View style={[styles.card, { width }]}>
+    <Pressable
+      onPress={onPress}
+      disabled={!onPress}
+      style={[styles.card, { width }]}
+      accessibilityRole={onPress ? 'button' : undefined}
+      accessibilityLabel={onPress ? `Info rekening ${account.productName}` : undefined}
+    >
       {/* Lighter orange arc on the right side of the card */}
       <View style={styles.arc} />
 
@@ -51,6 +66,7 @@ export function AccountCard({ account, width = 276 }: AccountCardProps) {
         accessibilityHint="Ketuk untuk menyalin nomor rekening"
       >
         <Text style={styles.accountNo}>{account.accountNumber}</Text>
+        {showCopyIcon ? <Copy size={20} color={colors.textPrimary} strokeWidth={2.2} /> : null}
       </Pressable>
 
       <View style={styles.balanceSection}>
@@ -60,7 +76,7 @@ export function AccountCard({ account, width = 276 }: AccountCardProps) {
             {isBalanceHidden ? formatIDRMasked() : formatIDR(account.effectiveBalance)}
           </Text>
           <Pressable
-            onPress={toggleBalanceHidden}
+            onPress={() => setIsBalanceHidden((prev) => !prev)}
             hitSlop={8}
             style={({ pressed }) => [styles.eyeBtn, pressed && styles.pressed]}
             accessibilityLabel={isBalanceHidden ? 'Tampilkan saldo' : 'Sembunyikan saldo'}
@@ -73,7 +89,7 @@ export function AccountCard({ account, width = 276 }: AccountCardProps) {
           </Pressable>
         </View>
       </View>
-    </View>
+    </Pressable>
   );
 }
 
@@ -120,6 +136,9 @@ const styles = StyleSheet.create({
   accountNoRow: {
     marginTop: spacing.xs,
     alignSelf: 'flex-start',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
   },
   accountNo: {
     ...typography.h1,

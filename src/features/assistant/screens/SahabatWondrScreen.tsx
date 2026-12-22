@@ -98,7 +98,9 @@ export function SahabatWondrScreen({ navigation, route }: Props) {
       ? latestReaction.pose
       : 'waving';
   const openQuestCount = useMemo(
-    () => (rewardsWallet?.quests ?? []).filter((quest) => quest.status !== 'CLAIMED').length,
+    () => (rewardsWallet?.quests ?? []).filter(
+        (quest) => quest.status !== 'CLAIMED' && quest.status !== 'EXPIRED'
+      ).length,
     [rewardsWallet?.quests]
   );
   const headerStatusText = isThinking
@@ -184,10 +186,7 @@ export function SahabatWondrScreen({ navigation, route }: Props) {
         onReset={resetChat}
       />
 
-      <KeyboardAvoidingView
-        style={styles.flex}
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-      >
+      <KeyboardAvoidingView style={styles.flex} behavior="padding">
         {capabilities.recurringSchedules ? (
           <RecurringScheduleBanner
             schedules={schedules}
