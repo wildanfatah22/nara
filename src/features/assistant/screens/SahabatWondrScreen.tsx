@@ -98,7 +98,9 @@ export function SahabatWondrScreen({ navigation, route }: Props) {
       ? latestReaction.pose
       : 'waving';
   const openQuestCount = useMemo(
-    () => (rewardsWallet?.quests ?? []).filter((quest) => quest.status !== 'CLAIMED').length,
+    () => (rewardsWallet?.quests ?? []).filter(
+        (quest) => quest.status !== 'CLAIMED' && quest.status !== 'EXPIRED'
+      ).length,
     [rewardsWallet?.quests]
   );
   const headerStatusText = isThinking

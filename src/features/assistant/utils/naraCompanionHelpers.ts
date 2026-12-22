@@ -67,7 +67,7 @@ export function resolveDashboardNudge(params: {
   const { wallet, now = new Date() } = params;
   const quests = wallet?.quests ?? [];
 
-  const completedQuests = quests.filter((q) => q.status === 'COMPLETED');
+  const completedQuests = quests.filter((q) => q.claimable);
   if (completedQuests.length > 0) {
     return {
       text: `${completedQuests.length} quest siap diklaim. Ambil hadiahnya!`,
@@ -85,7 +85,7 @@ export function resolveDashboardNudge(params: {
     };
   }
 
-  const activeQuests = quests.filter((q) => q.status === 'ACTIVE');
+  const activeQuests = quests.filter((q) => q.status === 'ACTIVE' && !q.claimable);
   if (activeQuests.length > 0) {
     return {
       text: `Lagi jalanin ${activeQuests.length} misi sehat nih. Semangat!`,
@@ -114,8 +114,8 @@ export function resolveCompanionSummary(params: {
 
   const profile = wallet?.profile;
   const quests = wallet?.quests ?? [];
-  const completedCount = quests.filter((q) => q.status === 'COMPLETED').length;
-  const activeCount = quests.filter((q) => q.status === 'ACTIVE').length;
+  const completedCount = quests.filter((q) => q.claimable).length;
+  const activeCount = quests.filter((q) => q.status === 'ACTIVE' && !q.claimable).length;
 
   const streakDays = profile ? profile.streakDays : null;
   const shared = { greeting, streakDays, activeQuestCount: activeCount };

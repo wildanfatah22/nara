@@ -450,7 +450,8 @@ export interface SpendingAnomalyItem {
   period: string;
 }
 
-export type QuestStatus = 'OFFERED' | 'ACTIVE' | 'COMPLETED' | 'CLAIMED';
+/** EXPIRED is set by the backend on read (period over and nothing left to claim); it is never stored. */
+export type QuestStatus = 'OFFERED' | 'ACTIVE' | 'COMPLETED' | 'CLAIMED' | 'EXPIRED';
 
 export type QuestType = 'SPEND_CAP' | 'ACTION_COUNT';
 
@@ -469,6 +470,8 @@ export interface QuestItem {
   rewardVoucherTitle: string;
   rewardDiscountAmount: number;
   status: QuestStatus;
+  /** Backend decides: SPEND_CAP only after its period ends under the cap, ACTION_COUNT once the target is met. */
+  claimable: boolean;
 }
 
 export type BadgeTier = 'BRONZE' | 'SILVER' | 'GOLD';
@@ -508,7 +511,7 @@ export interface VoucherItem {
   merchantScope: string;
   discountAmount: number;
   expiryLabel: string;
-  status: 'AVAILABLE' | 'USED';
+  status: 'AVAILABLE' | 'USED' | 'EXPIRED';
 }
 
 export interface RewardsWalletData {

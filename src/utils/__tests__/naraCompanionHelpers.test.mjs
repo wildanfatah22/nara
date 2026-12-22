@@ -22,7 +22,7 @@ const BASE_PROFILE = {
   },
 };
 
-function makeQuest(id, status) {
+function makeQuest(id, status, claimable = status === 'COMPLETED') {
   return {
     id,
     categoryCode: 'FOOD_BEVERAGE',
@@ -35,6 +35,7 @@ function makeQuest(id, status) {
     rewardVoucherTitle: 'Voucher',
     rewardDiscountAmount: 10000,
     status,
+    claimable,
   };
 }
 
@@ -97,6 +98,39 @@ describe('naraCompanionHelpers', () => {
     assert.equal(fallbackVoice.action, 'VOICE');
     assert.equal(fallbackVoice.hasAttentionDot, false);
     assert.match(fallbackVoice.text, /Selamat sore/);
+  });
+
+  it('treats a spend-cap quest whose period ended as ready to claim, and ignores expired quests', () => {
+    const readySpendCap = resolveDashboardNudge({
+      wallet: {
+        profile: BASE_PROFILE,
+        quests: [makeQuest('1', 'ACTIVE', true)],
+        badges: [],
+        vouchers: [],
+      },
+    });
+    assert.match(readySpendCap.text, /1 quest siap diklaim/);
+
+    const onlyExpired = resolveDashboardNudge({
+      now: new Date('2026-12-03T09:00:00Z'),
+      wallet: {
+        profile: BASE_PROFILE,
+        quests: [makeQuest('1', 'EXPIRED')],
+        badges: [],
+        vouchers: [],
+      },
+    });
+    assert.equal(onlyExpired.action, 'VOICE');
+
+    const summary = resolveCompanionSummary({
+      wallet: {
+        profile: BASE_PROFILE,
+        quests: [makeQuest('1', 'ACTIVE', true), makeQuest('2', 'ACTIVE'), makeQuest('3', 'EXPIRED')],
+        badges: [],
+        vouchers: [],
+      },
+    });
+    assert.equal(summary.activeQuestCount, 1);
   });
 
   it('maps RPG level progression to NARA props deterministically', () => {

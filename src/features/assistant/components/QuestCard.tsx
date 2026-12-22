@@ -21,6 +21,8 @@ const STAMP_TILTS = [-8, 5, -3, 7, -6, 4, -2, 6, -7, 3];
 function statusLabel(quest: QuestItem): string {
   if (quest.status === 'OFFERED') return 'Tawaran baru';
   if (quest.status === 'CLAIMED') return 'Sudah diklaim';
+  if (quest.status === 'EXPIRED') return 'Sudah berakhir';
+  if (quest.claimable) return 'Siap diklaim';
   return `Sisa ${quest.remainingDays} hari`;
 }
 
@@ -32,9 +34,14 @@ export function QuestCard({ quest, isBusy = false, onAccept, onClaim }: QuestCar
   const isActionCount = quest.questType === 'ACTION_COUNT';
   const targetCount = Math.max(quest.targetCount ?? 1, 1);
   const currentCount = Math.min(quest.currentCount ?? 0, targetCount);
-  const canClaim = isActionCount
-    ? currentCount >= targetCount
-    : quest.currentSpend <= quest.targetLimit;
+  const canClaim = quest.claimable;
+  // Meter colour: still on track, even when the claim has to wait for the period to end.
+  const onTrack = isActionCount ? currentCount >= targetCount : quest.currentSpend <= quest.targetLimit;
+  const waitLabel = isActionCount
+    ? 'Target belum tercapai'
+    : onTrack
+      ? 'Klaim setelah periode selesai'
+      : 'Batas terlampaui';
 
   return (
     <View style={styles.card}>
@@ -49,13 +56,13 @@ export function QuestCard({ quest, isBusy = false, onAccept, onClaim }: QuestCar
       ) : isActionCount ? (
         <Meter
           ratio={currentCount / targetCount}
-          isGood={canClaim}
+          isGood={onTrack}
           label={`${currentCount} dari ${targetCount} aksi`}
         />
       ) : (
         <Meter
           ratio={quest.currentSpend / Math.max(quest.targetLimit, 1)}
-          isGood={canClaim}
+          isGood={onTrack}
           label={`${formatIDR(quest.currentSpend)} dari batas ${formatIDR(quest.targetLimit)}`}
         />
       )}
@@ -76,13 +83,13 @@ export function QuestCard({ quest, isBusy = false, onAccept, onClaim }: QuestCar
         />
       ) : quest.status === 'ACTIVE' || quest.status === 'COMPLETED' ? (
         <PrimaryButton
-          label={
-            canClaim ? 'Klaim hadiah' : isActionCount ? 'Target belum tercapai' : 'Batas terlampaui'
-          }
+          label={canClaim ? 'Klaim hadiah' : waitLabel}
           disabled={isBusy || !canClaim}
           onPress={() => onClaim(quest.id)}
           style={[styles.cta, canClaim && styles.claimBtn]}
         />
+      ) : quest.status === 'EXPIRED' ? (
+        <Text style={styles.expiredText}>Quest ini sudah berakhir tanpa hadiah.</Text>
       ) : (
         <View style={styles.claimedRow}>
           <CheckCircle2 size={16} color={colors.incomeGreen} />
@@ -257,5 +264,10 @@ const styles = StyleSheet.create({
     ...typography.captionMedium,
     color: colors.incomeGreen,
     fontWeight: '700',
+  },
+  expiredText: {
+    ...typography.captionMedium,
+    color: colors.textSecondary,
+    paddingVertical: spacing.xs,
   },
 });

@@ -107,6 +107,15 @@ function delay(ms: number, signal?: AbortSignal): Promise<void> {
   });
 }
 
+/** Mirrors the backend rule: SPEND_CAP pays out only after its period, ACTION_COUNT once the target is met. */
+function isQuestClaimable(quest: QuestItem): boolean {
+  if (quest.status !== 'ACTIVE' && quest.status !== 'COMPLETED') return false;
+  if (quest.questType === 'ACTION_COUNT') {
+    return (quest.currentCount ?? 0) >= (quest.targetCount ?? 1);
+  }
+  return quest.remainingDays <= 0 && quest.currentSpend <= quest.targetLimit;
+}
+
 function clone<T>(value: T): T {
   return JSON.parse(JSON.stringify(value)) as T;
 }
@@ -1116,6 +1125,7 @@ export class MockApiService implements WondrApiService {
   async getRewardsWallet(): Promise<RewardsWalletData> {
     await this.ensureHydrated();
     await delay(180);
+    this.db.quests.forEach((q) => (q.claimable = isQuestClaimable(q)));
     return {
       profile: clone(this.db.rpgProfile),
       quests: clone(this.db.quests),
@@ -1132,6 +1142,7 @@ export class MockApiService implements WondrApiService {
       throw new ApiClientError('Quest tidak ditemukan.', 404, 'NOT_FOUND');
     }
     quest.status = 'ACTIVE';
+    quest.claimable = isQuestClaimable(quest);
     this.persist();
     return clone(quest);
   }
@@ -1143,15 +1154,18 @@ export class MockApiService implements WondrApiService {
     if (!quest) {
       throw new ApiClientError('Quest tidak ditemukan.', 404, 'NOT_FOUND');
     }
-    if (quest.currentSpend > quest.targetLimit) {
+    if (!isQuestClaimable(quest)) {
       throw new ApiClientError(
-        'Pengeluaran masih melebihi batas target quest.',
+        quest.currentSpend > quest.targetLimit
+          ? 'Pengeluaran masih melebihi batas target quest.'
+          : 'Quest hemat baru bisa diklaim setelah periodenya berakhir.',
         422,
         'VALIDATION_ERROR'
       );
     }
 
     quest.status = 'CLAIMED';
+    quest.claimable = false;
     this.grantXp(150);
 
     const badge = this.db.badges.find((b) => b.title === quest.rewardBadgeTitle);

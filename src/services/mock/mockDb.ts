@@ -918,6 +918,7 @@ export function createInitialMockDb(): MockDbState {
         rewardVoucherTitle: 'Voucher Diskon QRIS Rp25.000',
         rewardDiscountAmount: 25000,
         status: 'OFFERED',
+        claimable: false,
       },
       {
         id: 'q_shop_01',
@@ -932,6 +933,7 @@ export function createInitialMockDb(): MockDbState {
         rewardVoucherTitle: 'Voucher Cashback Belanja Rp15.000',
         rewardDiscountAmount: 15000,
         status: 'OFFERED',
+        claimable: false,
       },
     ],
     badges: [
