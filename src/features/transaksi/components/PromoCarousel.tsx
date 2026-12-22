@@ -9,6 +9,7 @@ import {
   type NativeScrollEvent,
   type NativeSyntheticEvent,
 } from 'react-native';
+import { RemoteImage } from '@/features/content/components/RemoteImage';
 import type { PromoItem } from '@/services/api/types';
 import { colors, radius, spacing, typography } from '@/theme';
 
@@ -55,9 +56,15 @@ export function PromoCarousel({ promos, onPressPromo }: PromoCarouselProps) {
             accessibilityLabel={item.title}
           >
             <View style={[styles.artArea, { width: cardWidth * 0.5 }]}>
-              <Text style={styles.artLabel} numberOfLines={3}>
-                {item.tag}
-              </Text>
+              <RemoteImage
+                uri={item.imageUrl}
+                style={styles.artImage}
+                fallback={
+                  <Text style={styles.artLabel} numberOfLines={3}>
+                    {item.tag}
+                  </Text>
+                }
+              />
             </View>
             <View style={[styles.left, { width: cardWidth * 0.52 }]}>
               <View style={styles.datePill}>
@@ -115,6 +122,10 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     paddingLeft: spacing.xl,
     paddingRight: spacing.xxl + 4,
+  },
+  artImage: {
+    width: '100%',
+    height: CARD_HEIGHT - spacing.lg,
   },
   artLabel: {
     ...typography.h3,

@@ -55,6 +55,30 @@ EXPO_PUBLIC_LOGIN_IDENTIFIER=nara.demo@example.com
 - Di mode ini, chat Sahabat Wondr menyembunyikan fitur yang belum didukung `nara-services`: split bill, scan struk, jadwal transfer rutin, dan bayar tagihan. Daftarnya diatur di `src/features/assistant/utils/assistantCapabilities.ts`, jadi aktifkan lagi di sana saat endpoint backend-nya siap.
 - Contoh perintah cepat (*quick prompt*) memakai nama penerima dan e-wallet milik user sendiri, bukan nama demo.
 
+### C. Konten Remote via Cloud Firestore (opsional)
+Banner promo (layar pra-login dan tab Transaksi) serta ikon menu cepat bisa diganti dari Firebase tanpa rilis ulang dan tanpa menyentuh backend. Firestore hanya menyimpan konten pemasaran; saldo, transaksi, dan data nasabah tetap di backend/Oracle.
+
+Tanpa variabel `EXPO_PUBLIC_FIREBASE_*`, app memakai banner dari mock/backend seperti biasa.
+
+**Setup sekali di Firebase Console (paket Spark gratis):**
+1. Buat project, tambahkan **Web app**, lalu salin config-nya ke `.env` (lihat `.env.example`).
+2. **Firestore Database** > buat database dalam *production mode*.
+3. **Rules** > tempel isi [`firestore.rules`](./firestore.rules) > *Publish* (atau `npx firebase-tools deploy --only firestore:rules`).
+4. **Authentication** > aktifkan *Email/Password* > tambah 1 user admin konten.
+5. **Firestore** > buat koleksi `content_admins` dengan dokumen ber-ID **UID** user admin tadi (isi field bebas, misalnya `name`).
+6. Jalankan ulang Metro dengan `npx expo start -c`.
+
+**Model data:**
+| Koleksi | Isi |
+|---|---|
+| `app_banners/{autoId}` | `placement` (`prelogin`/`dashboard`), `title`, `subtitle`, `tag`, `periodLabel`, `bgColor` (`#RRGGBB`), `imageUrl` (https atau `null`), `order`, `active`, `createdAt`, `updatedAt` |
+| `app_menu_icons/{key}` | ID = key menu (`Transfer`, `E-Wallet`, `Virtual Account`, …), field `label`, `iconUrl` (PNG/WebP https), `tileColor`, `order`, `visible`. Diatur lewat Console |
+| `content_admins/{uid}` | Penanda akun admin konten. Hanya dibuat lewat Console |
+
+**Kelola Konten (CRUD banner dari HP):** tekan lama nomor versi app di layar pra-login, masuk dengan akun admin, lalu tambah, ubah, nonaktifkan, atau hapus banner. Perubahan langsung muncul di app lewat `onSnapshot`.
+
+Gambar tidak disimpan di Firestore: isi `imageUrl` dengan alamat https publik (misalnya Firebase Hosting gratis). Kalau URL kosong atau gagal dimuat, app menampilkan desain bawaan.
+
 ---
 
 ## 4. Perintah Pengembangan & Pengujian

@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import {
   Earth,
@@ -8,6 +8,9 @@ import {
   ShoppingBag,
   WalletMinimal,
 } from 'lucide-react-native';
+import { RemoteImage } from '@/features/content/components/RemoteImage';
+import { useRemoteMenuIcons } from '@/features/content/hooks/useRemoteMenuIcons';
+import { mergeMenuIcons } from '@/features/content/utils/remoteContent';
 import { colors, spacing, typography } from '@/theme';
 
 interface QuickFeatureItem {
@@ -97,9 +100,12 @@ interface QuickFeatureGridProps {
 }
 
 export function QuickFeatureGrid({ onSelectFeature }: QuickFeatureGridProps) {
+  const overrides = useRemoteMenuIcons();
+  const features = useMemo(() => mergeMenuIcons(FEATURES, overrides), [overrides]);
+
   return (
     <View style={styles.grid}>
-      {FEATURES.map((item) => (
+      {features.map((item) => (
         <Pressable
           key={item.key}
           onPress={() => onSelectFeature(item.key)}
@@ -114,7 +120,7 @@ export function QuickFeatureGrid({ onSelectFeature }: QuickFeatureGridProps) {
               item.outlined && styles.tileOutlined,
             ]}
           >
-            {item.icon}
+            <RemoteImage uri={item.iconUrl} style={styles.remoteIcon} fallback={item.icon} />
           </View>
           <Text style={styles.label} numberOfLines={2}>
             {item.label}
@@ -136,6 +142,10 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     paddingHorizontal: 2,
     gap: spacing.sm,
+  },
+  remoteIcon: {
+    width: ICON_SIZE,
+    height: ICON_SIZE,
   },
   tile: {
     width: 56,

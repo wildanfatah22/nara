@@ -26,6 +26,8 @@ import { BrandedLoader, NaraMascot, PrimaryButton, WondrLogo } from '@/component
 import { ENV } from '@/config/env';
 import type { PromoItem } from '@/services/api/types';
 import { resetMockDemoData } from '@/services';
+import { RemoteImage } from '@/features/content/components/RemoteImage';
+import { isFirebaseConfigured } from '@/services/firebase/firebaseApp';
 import { usePromos } from '@/features/transaksi/hooks/useTransaksiData';
 import { useUiStore } from '@/store/uiStore';
 import { useBiometricLogin } from '../hooks/useBiometricLogin';
@@ -148,7 +150,14 @@ export function PreLoginScreen({ navigation }: Props) {
         ]}
       />
       <View style={styles.promoVisualCircle}>
-        <NaraMascot variant="full" mood="happy" pose="waving" size={132} backdrop="ivory" />
+        <RemoteImage
+          uri={item.imageUrl}
+          style={styles.promoImage}
+          accessibilityLabel={item.title}
+          fallback={
+            <NaraMascot variant="full" mood="happy" pose="waving" size={132} backdrop="ivory" />
+          }
+        />
       </View>
       <View style={[styles.promoLeft, { width: screenWidth * 0.5 }]}>
         <View style={styles.periodPill}>
@@ -234,7 +243,17 @@ export function PreLoginScreen({ navigation }: Props) {
           />
 
           <View style={styles.footerMetaRow}>
-            <Text style={styles.versionText}>{ENV.APP_VERSION}</Text>
+            {/* Hidden door for content admins; does nothing visible to customers. */}
+            <Pressable
+              onLongPress={() =>
+                isFirebaseConfigured
+                  ? navigation.navigate('ContentAdmin')
+                  : showToast('Konten remote belum diaktifkan.', 'error')
+              }
+              delayLongPress={800}
+            >
+              <Text style={styles.versionText}>{ENV.APP_VERSION}</Text>
+            </Pressable>
             {ENV.USE_MOCK_API ? (
               <Pressable
                 onPress={handleResetDemo}
@@ -290,6 +309,10 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     overflow: 'hidden',
+  },
+  promoImage: {
+    width: 150,
+    height: 150,
   },
   promoLeft: {
     gap: spacing.sm,

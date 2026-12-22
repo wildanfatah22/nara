@@ -40,6 +40,8 @@ export type RootStackParamList = {
   Splash: undefined;
   PreLogin: undefined;
   AuthLogin: undefined;
+  /** Firestore banner admin, reached by long-pressing the app version on PreLogin. */
+  ContentAdmin: undefined;
   Dashboard: undefined;
   Portfolio: undefined;
   AllAccounts: { initialTab?: 'SAVINGS' | 'CREDIT_CARD' } | undefined;

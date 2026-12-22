@@ -4,6 +4,7 @@ import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { HydrationGate } from '@/components';
 import { FEATURES } from '@/config/features';
 import { AuthLoginModal } from '@/features/auth/screens/AuthLoginModal';
+import { ContentAdminScreen } from '@/features/content/screens/ContentAdminScreen';
 import { PreLoginScreen } from '@/features/auth/screens/PreLoginScreen';
 import { SplashScreen } from '@/features/auth/screens/SplashScreen';
 import { PrivacyVaultScreen } from '@/features/assistant/screens/PrivacyVaultScreen';
@@ -49,7 +50,7 @@ export function RootNavigator() {
     <HydrationGate>
       <NavigationContainer linking={linking}>
         <Stack.Navigator
-          initialRouteName={hasSeenSplash ? 'PreLogin' : 'Splash'}
+          initialRouteName={isAuthenticated ? 'Dashboard' : hasSeenSplash ? 'PreLogin' : 'Splash'}
           screenOptions={{ headerShown: false }}
         >
           {!isAuthenticated ? (
@@ -61,6 +62,7 @@ export function RootNavigator() {
                 component={AuthLoginModal}
                 options={{ presentation: 'modal' }}
               />
+              <Stack.Screen name="ContentAdmin" component={ContentAdminScreen} />
             </>
           ) : (
             <>
