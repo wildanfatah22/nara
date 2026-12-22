@@ -11,9 +11,9 @@ import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { RootStackParamList } from '@/app/navigation/types';
 import { BrandedLoader } from '@/components';
 import { FEATURES } from '@/config/features';
-import { colors, spacing } from '@/theme';
+import { colors, naraColors, spacing } from '@/theme';
 import { ChatBubble } from '../components/chat/ChatBubble';
-import { ChatHeader } from '../components/chat/ChatHeader';
+import { CHAT_PANEL_OVERLAP, ChatHeader } from '../components/chat/ChatHeader';
 import { ChatThinkingRow } from '../components/chat/ChatThinkingRow';
 import { ChatStarters } from '../components/chat/ChatStarters';
 import { RecurringScheduleBanner } from '../components/chat/RecurringScheduleBanner';
@@ -91,14 +91,9 @@ export function SahabatWondrScreen({ navigation, route }: Props) {
     intentType: lastAssistantMessage?.response?.intentType,
   });
   const headerMood = isThinking ? thinkingReaction.mood : latestReaction.mood;
-  // Before any reply NARA waves hello; after that the pose follows the latest reply.
-  const headerPose = isThinking
-    ? 'standing'
-    : lastAssistantMessage?.response
-      ? latestReaction.pose
-      : 'waving';
   const openQuestCount = useMemo(
-    () => (rewardsWallet?.quests ?? []).filter(
+    () =>
+      (rewardsWallet?.quests ?? []).filter(
         (quest) => quest.status !== 'CLAIMED' && quest.status !== 'EXPIRED'
       ).length,
     [rewardsWallet?.quests]
@@ -173,7 +168,6 @@ export function SahabatWondrScreen({ navigation, route }: Props) {
     <SafeAreaView style={styles.safeArea} edges={['top']}>
       <ChatHeader
         mood={headerMood}
-        pose={headerPose}
         statusText={headerStatusText}
         isThinking={isThinking}
         openQuestCount={openQuestCount}
@@ -186,7 +180,7 @@ export function SahabatWondrScreen({ navigation, route }: Props) {
         onReset={resetChat}
       />
 
-      <KeyboardAvoidingView style={styles.flex} behavior="padding">
+      <KeyboardAvoidingView style={styles.panel} behavior="padding">
         {capabilities.recurringSchedules ? (
           <RecurringScheduleBanner
             schedules={schedules}
@@ -272,10 +266,18 @@ function useRunOnce<T>(value: T | undefined, effect: (value: T) => void): void {
 const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
-    backgroundColor: colors.bgPrimary,
+    // The status-bar strip matches the cream header.
+    backgroundColor: naraColors.ivory,
   },
-  flex: {
+  // White sheet with rounded top corners, laid over the bottom of the cream header.
+  panel: {
     flex: 1,
+    marginTop: -CHAT_PANEL_OVERLAP,
+    paddingTop: spacing.xs,
+    backgroundColor: colors.bgPrimary,
+    borderTopLeftRadius: CHAT_PANEL_OVERLAP,
+    borderTopRightRadius: CHAT_PANEL_OVERLAP,
+    overflow: 'hidden',
   },
   chatContent: {
     paddingHorizontal: spacing.lg,

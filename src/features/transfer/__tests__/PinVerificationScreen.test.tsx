@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, jest } from '@jest/globals';
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { PinVerificationScreen } from '@/features/transfer/screens/PinVerificationScreen';
 import { ApiClientError } from '@/services/api/types';
+import { useAssistantChatStore } from '@/store/assistantChatStore';
 import { makeDraft, receipt } from './transferFixtures';
 
 jest.mock('@/components', () => jest.requireActual('./componentsMock'));
@@ -96,5 +97,21 @@ describe('PinVerificationScreen', () => {
       receipt,
       bankCode: '009',
     });
+  });
+
+  it('notes the success in the NARA chat only for drafts started there', async () => {
+    useAssistantChatStore.getState().resetChat();
+    for (const fromChat of [false, true]) {
+      const { props } = setup({ ...makeDraft(), fromChat });
+      await render(<PinVerificationScreen {...props} />);
+      await typePin('123456');
+      const { onSuccess } = mockTransfer.mutate.mock.calls.at(-1)![1];
+      await act(async () => onSuccess(receipt));
+    }
+
+    const notes = useAssistantChatStore.getState().messages;
+    expect(notes).toHaveLength(1);
+    expect(notes[0]).toMatchObject({ tone: 'success', sender: 'ASSISTANT' });
+    expect(notes[0].text).toMatch(/^Transfer Rp.+ berhasil\. Bukti ada di riwayat\.$/);
   });
 });

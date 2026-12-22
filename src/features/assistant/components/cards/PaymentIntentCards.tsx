@@ -35,7 +35,8 @@ export function TransferDraftCard({
   const total = payload.amount + payload.adminFee;
   return (
     <DraftSlip
-      lead="Transfer ke"
+      heading="Draf transfer siap"
+      headingNote="Cek dulu, transfer baru jalan setelah PIN."
       title={recipient.accountHolderName}
       subtitle={`${recipient.bankName} ${recipient.accountNumber}`}
       amount={formatIDR(payload.amount)}
@@ -53,7 +54,7 @@ export function TransferDraftCard({
           </View>
         ) : null
       }
-      ctaLabel="Lanjut ke konfirmasi"
+      ctaLabel="Lanjut ke Konfirmasi"
       onPressCta={() => onConfirmTransfer(payload, intentId)}
     />
   );
@@ -202,13 +203,14 @@ export function TopupBillCard({
   const total = payload.amount + option.adminFee;
   return (
     <DraftSlip
-      lead={option.category === 'EWALLET' ? `Isi saldo ${option.providerName}` : 'Bayar tagihan'}
-      title={option.customerLabel}
-      subtitle={
+      heading={option.category === 'EWALLET' ? 'Draf top-up siap' : 'Draf pembayaran siap'}
+      headingNote={
         option.category === 'EWALLET'
-          ? `ID ${option.customerId}`
-          : `${option.providerName}, ID ${option.customerId}`
+          ? 'Cek dulu, saldo baru terisi setelah PIN.'
+          : 'Cek dulu, tagihan baru dibayar setelah PIN.'
       }
+      title={option.customerLabel}
+      subtitle={`${option.providerName}, ID ${option.customerId}`}
       amount={formatIDR(payload.amount)}
       rows={[
         { label: 'Dari rekening', value: payload.sourceAccount.productName },
@@ -216,7 +218,7 @@ export function TopupBillCard({
         { label: 'Total dipotong', value: formatIDR(total), emphasis: true },
       ]}
       accessibilityLabel={describeAssistantCard(payload) ?? undefined}
-      ctaLabel="Lanjut ke konfirmasi"
+      ctaLabel="Lanjut ke Konfirmasi"
       onPressCta={() => onConfirmTopupBill(payload, intentId)}
     />
   );

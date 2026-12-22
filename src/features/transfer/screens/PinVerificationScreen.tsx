@@ -6,6 +6,8 @@ import type { RootStackParamList } from '@/app/navigation/types';
 import { BrandedLoader, CustomNumpad, MaintenanceBottomSheet, ScreenHeader } from '@/components';
 import { ENV } from '@/config/env';
 import type { TransferReceiptData } from '@/services/api/types';
+import { chatSuccessText } from '@/features/assistant/utils/chatMessages';
+import { useAssistantChatStore } from '@/store/assistantChatStore';
 import { useAuthStore } from '@/store/authStore';
 import { useUiStore } from '@/store/uiStore';
 import { colors, radius, spacing, typography } from '@/theme';
@@ -53,6 +55,9 @@ export function PinVerificationScreen({ navigation, route }: Props) {
       }
 
       const onSuccess = (receipt: TransferReceiptData) => {
+        if (draft.fromChat) {
+          useAssistantChatStore.getState().appendSuccess(chatSuccessText(draft, receipt));
+        }
         navigation.replace('TransferSuccess', {
           receipt,
           bankCode: draft.inquiry.recipient.bankCode,
@@ -68,10 +73,7 @@ export function PinVerificationScreen({ navigation, route }: Props) {
         }
       };
 
-      if (
-        draft.assistantContext?.kind === 'QRIS' &&
-        draft.assistantContext.qrisPayload
-      ) {
+      if (draft.assistantContext?.kind === 'QRIS' && draft.assistantContext.qrisPayload) {
         const qris = draft.assistantContext.qrisPayload;
         executeQrisMutation.mutate(
           {
@@ -215,11 +217,7 @@ export function PinVerificationScreen({ navigation, route }: Props) {
         ) : null}
       </View>
 
-      <CustomNumpad
-        onDigit={handleDigit}
-        onBackspace={handleBackspace}
-        showTripleZero={false}
-      />
+      <CustomNumpad onDigit={handleDigit} onBackspace={handleBackspace} showTripleZero={false} />
 
       <MaintenanceBottomSheet
         visible={lockedMessage !== null}

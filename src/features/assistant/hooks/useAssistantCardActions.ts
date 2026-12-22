@@ -54,13 +54,16 @@ export function useAssistantCardActions({
     () => ({
       onConfirmTransfer: (payload, intentId) =>
         navigation.navigate('TransferConfirm', {
-          draft: draftFromAssistantTransfer(payload, { intentId }),
+          draft: { ...draftFromAssistantTransfer(payload, { intentId }), fromChat: true },
         }),
       // E-wallet top-ups share the form's Konfirmasi top-up; bills keep the payment confirmation.
       onConfirmTopupBill: (payload, intentId) =>
-        navigation.navigate(payload.option.category === 'EWALLET' ? 'TopupConfirm' : 'TransferConfirm', {
-          draft: draftFromTopupBill(payload, intentId),
-        }),
+        navigation.navigate(
+          payload.option.category === 'EWALLET' ? 'TopupConfirm' : 'TransferConfirm',
+          {
+            draft: { ...draftFromTopupBill(payload, intentId), fromChat: true },
+          }
+        ),
       onSelectCandidate: (candidate, amount) => {
         const amountText = amount ? ` ${amount}` : '';
         sendMessage(`Transfer ke ${candidate.accountHolderName}${amountText}`, {
@@ -143,7 +146,10 @@ export function useAssistantCardActions({
       prepareRecurringExecution(schedule.id, {
         onSuccess: (payload) =>
           navigation.navigate('TransferConfirm', {
-            draft: draftFromAssistantTransfer(payload, { note: schedule.title }),
+            draft: {
+              ...draftFromAssistantTransfer(payload, { note: schedule.title }),
+              fromChat: true,
+            },
           }),
       }),
     [navigation, prepareRecurringExecution]

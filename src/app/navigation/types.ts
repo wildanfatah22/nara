@@ -20,6 +20,8 @@ export interface TransferDraft {
   purposeLabel: string;
   note: string;
   extremeWarningText?: string;
+  /** Started from a NARA chat card: on success NARA notes it in the chat. */
+  fromChat?: boolean;
   assistantContext?: {
     intentId: string;
     kind: 'TRANSFER' | 'EWALLET' | 'BILL' | 'QRIS';

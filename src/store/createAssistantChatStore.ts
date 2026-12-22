@@ -8,6 +8,7 @@ import {
   assistantNotice,
   isWrappedRequest,
   menuListReply,
+  successNotice,
   toAssistantMessage,
   userMessage,
   wrappedShortcutReply,
@@ -70,6 +71,8 @@ export interface AssistantChatState {
   retryMessage: (noticeId: string) => void;
   /** Starts a new conversation ("Mulai ulang"). */
   resetChat: () => void;
+  /** NARA's note after a transaction started from the chat went through. */
+  appendSuccess: (text: string) => void;
 }
 
 let sessionCounter = 0;
@@ -165,6 +168,8 @@ export function createAssistantChatStore(api: AssistantChatApi) {
           });
           return true;
         },
+
+        appendSuccess: (text) => append(successNotice(text)),
 
         retryMessage: (noticeId) => {
           const notice = get().messages.find((msg) => msg.id === noticeId);

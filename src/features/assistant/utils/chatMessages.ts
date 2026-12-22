@@ -1,4 +1,10 @@
-import type { AssistantChatRequest, AssistantChatResponse } from '@/services/api/types';
+import type { TransferDraft } from '@/app/navigation/types';
+import type {
+  AssistantChatRequest,
+  AssistantChatResponse,
+  TransferReceiptData,
+} from '@/services/api/types';
+import { formatIDR } from '@/utils/formatters';
 import { allMenuShortcuts } from './menuShortcuts';
 import type { NaraFollowUpChip } from './naraCompanionHelpers';
 import type { OptimisticNaraThinking } from './tier0PreClassifier';
@@ -26,6 +32,10 @@ export interface ChatMessageItem {
   retry?: PendingChatRequest;
   /** Chips for a reply made on the device (no backend intent to derive them from). */
   followUps?: readonly NaraFollowUpChip[];
+  /** When the message was added (ms); shown as the WIB clock above NARA's bubbles. */
+  createdAt?: number;
+  /** `error`: a failed request; `success`: a transaction started from chat went through. */
+  tone?: 'error' | 'success';
 }
 
 let messageCounter = 0;
@@ -45,6 +55,7 @@ export function userMessage(text: string, voice?: { durationSec?: number }): Cha
     id: nextMessageId(voice ? 'usr_voice' : 'usr'),
     sender: 'USER',
     text,
+    createdAt: Date.now(),
     ...(voice ? { isVoice: true, voiceDurationSec: voice.durationSec } : {}),
   };
 }
@@ -55,11 +66,44 @@ export function toAssistantMessage(response: AssistantChatResponse): ChatMessage
     sender: 'ASSISTANT',
     text: response.replyText,
     response,
+    createdAt: Date.now(),
   };
 }
 
 export function assistantNotice(text: string, retry?: PendingChatRequest): ChatMessageItem {
-  return { id: nextMessageId('err'), sender: 'ASSISTANT', text, retry };
+  return {
+    id: nextMessageId('err'),
+    sender: 'ASSISTANT',
+    text,
+    retry,
+    tone: 'error',
+    createdAt: Date.now(),
+  };
+}
+
+export function successNotice(text: string): ChatMessageItem {
+  return {
+    id: nextMessageId('ok'),
+    sender: 'ASSISTANT',
+    text,
+    tone: 'success',
+    createdAt: Date.now(),
+  };
+}
+
+/** NARA's note in the chat after a transaction started there has gone through. */
+export function chatSuccessText(draft: TransferDraft, receipt: TransferReceiptData): string {
+  const amount = formatIDR(receipt.amount);
+  const context = draft.assistantContext;
+  const what =
+    context?.kind === 'QRIS'
+      ? `Pembayaran ${amount} ke ${context.qrisPayload?.merchantName ?? receipt.recipient.accountHolderName}`
+      : context?.kind === 'EWALLET'
+        ? `Top-up ${context.providerName ?? receipt.recipient.bankName} ${amount}`
+        : context?.kind === 'BILL'
+          ? `Pembayaran tagihan ${amount}`
+          : `Transfer ${amount} ke ${receipt.recipient.accountHolderName}`;
+  return `${what} berhasil. Bukti ada di riwayat.`;
 }
 
 /** "wrapped" / "kilas balik"; not "rekap", which is a mutation query for the backend. */
@@ -75,6 +119,7 @@ export function wrappedShortcutReply(): ChatMessageItem {
     id: nextMessageId('wrapped'),
     sender: 'ASSISTANT',
     text: 'wondr Wrapped kamu sudah siap. Ketuk tombol di bawah untuk membukanya.',
+    createdAt: Date.now(),
     followUps: [{ id: 'fu_wrapped', label: 'Buka wondr Wrapped', target: 'WRAPPED' }],
   };
 }
@@ -135,6 +180,7 @@ export function menuListReply(): ChatMessageItem {
     id: intentId,
     sender: 'ASSISTANT',
     text: replyText,
+    createdAt: Date.now(),
     response: {
       intentId,
       intentType: 'NAVIGATION',

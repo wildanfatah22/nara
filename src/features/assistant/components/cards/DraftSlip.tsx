@@ -1,10 +1,7 @@
 import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { PrimaryButton } from '@/components';
-import { colors, radius, spacing, typography } from '@/theme';
-
-const DASH_COUNT = 28;
-const NOTCH_SIZE = 18;
+import { colors, naraColors, radius, spacing, typography } from '@/theme';
 
 export interface DraftSlipRow {
   label: string;
@@ -13,13 +10,15 @@ export interface DraftSlipRow {
 }
 
 interface DraftSlipProps {
-  /** Short phrase before the title, e.g. "Transfer ke". */
-  lead: string;
+  /** Band label, e.g. "Draf transfer siap". */
+  heading: string;
+  /** One line under the band saying nothing moves before the PIN. */
+  headingNote: string;
   title: string;
   subtitle: string;
   amount: string;
   rows: DraftSlipRow[];
-  /** Screen-reader summary of everything above the tear line and the amount block. */
+  /** Screen-reader summary of the draft. */
   accessibilityLabel?: string;
   /** Optional block between the rows and the button (e.g. a large-amount warning). */
   notice?: React.ReactNode;
@@ -28,12 +27,12 @@ interface DraftSlipProps {
 }
 
 /**
- * A transaction draft drawn like a bank slip: who it goes to on top, a torn edge, then the
- * amount. Only used for drafts the user is about to confirm with their PIN, so it stands
- * apart from the informational cards.
+ * A transaction draft the user is about to confirm with their PIN: a cream band that says it
+ * still needs the PIN, who it goes to beside the amount, the cost rows, then one button.
  */
 export function DraftSlip({
-  lead,
+  heading,
+  headingNote,
   title,
   subtitle,
   amount,
@@ -44,23 +43,38 @@ export function DraftSlip({
   onPressCta,
 }: DraftSlipProps) {
   return (
-    <View style={styles.slip}>
+    <View style={styles.card}>
       <View accessible accessibilityLabel={accessibilityLabel}>
-        <View style={styles.top}>
-          <Text style={styles.lead}>{lead}</Text>
-          <Text style={styles.title}>{title}</Text>
-          <Text style={styles.subtitle}>{subtitle}</Text>
+        <View style={styles.band}>
+          <View style={styles.bandTop}>
+            <Text style={styles.heading}>{heading}</Text>
+            <View style={styles.pinBadge}>
+              <Text style={styles.pinBadgeText}>Butuh PIN</Text>
+            </View>
+          </View>
+          <Text style={styles.headingNote}>{headingNote}</Text>
         </View>
 
-        <TearLine />
+        <View style={styles.body}>
+          <View style={styles.who}>
+            <View style={styles.whoText}>
+              <Text style={styles.title} numberOfLines={2}>
+                {title}
+              </Text>
+              <Text style={styles.subtitle} numberOfLines={1}>
+                {subtitle}
+              </Text>
+            </View>
+            <Text style={styles.amount} adjustsFontSizeToFit numberOfLines={1}>
+              {amount}
+            </Text>
+          </View>
 
-        <View style={styles.bottom}>
-          <Text style={styles.amount} adjustsFontSizeToFit numberOfLines={1}>
-            {amount}
-          </Text>
+          <View style={styles.divider} />
+
           <View style={styles.rows}>
             {rows.map((row) => (
-              <View key={row.label} style={styles.row}>
+              <View key={row.label} style={[styles.row, row.emphasis && styles.rowTotal]}>
                 <Text style={[styles.rowLabel, row.emphasis && styles.rowStrong]}>{row.label}</Text>
                 <Text style={[styles.rowValue, row.emphasis && styles.rowStrong]}>{row.value}</Text>
               </View>
@@ -77,41 +91,65 @@ export function DraftSlip({
   );
 }
 
-/** Dashed tear with a half-circle bite on each side (the bites take the chat background). */
-function TearLine() {
-  return (
-    <View style={styles.tear} importantForAccessibility="no-hide-descendants">
-      <View style={[styles.notch, styles.notchLeft]} />
-      <View style={styles.dashes}>
-        {Array.from({ length: DASH_COUNT }, (_, i) => (
-          <View key={i} style={styles.dash} />
-        ))}
-      </View>
-      <View style={[styles.notch, styles.notchRight]} />
-    </View>
-  );
-}
-
 const styles = StyleSheet.create({
-  slip: {
-    backgroundColor: colors.infoMint,
-    borderRadius: radius.md,
+  card: {
+    backgroundColor: colors.bgPrimary,
+    borderRadius: radius.lg,
+    borderWidth: 1,
+    borderColor: colors.borderLight,
     overflow: 'hidden',
     marginTop: spacing.xs,
   },
-  top: {
+  band: {
+    backgroundColor: naraColors.ivory,
     paddingHorizontal: spacing.lg,
-    paddingTop: spacing.lg,
-    paddingBottom: spacing.md,
+    paddingVertical: spacing.md,
     gap: 2,
   },
-  lead: {
-    ...typography.caption,
+  bandTop: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: spacing.sm,
+  },
+  heading: {
+    ...typography.micro,
+    fontWeight: '800',
+    letterSpacing: 0.6,
+    textTransform: 'uppercase',
+    color: naraColors.orangeTextOnIvory,
+  },
+  pinBadge: {
+    backgroundColor: colors.tileMint,
+    borderRadius: radius.pill,
+    paddingHorizontal: spacing.sm,
+    paddingVertical: 2,
+  },
+  pinBadgeText: {
+    ...typography.micro,
+    fontWeight: '700',
     color: colors.tealInk,
   },
+  headingNote: {
+    ...typography.caption,
+    color: colors.textSecondary,
+  },
+  body: {
+    paddingHorizontal: spacing.lg,
+    paddingTop: spacing.md,
+    gap: spacing.md,
+  },
+  who: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: spacing.md,
+  },
+  whoText: {
+    flex: 1,
+    gap: 2,
+  },
   title: {
-    ...typography.h3,
-    fontWeight: '700',
+    ...typography.bodyBold,
     color: colors.textPrimary,
   },
   subtitle: {
@@ -119,45 +157,16 @@ const styles = StyleSheet.create({
     color: colors.textSecondary,
     fontVariant: ['tabular-nums'],
   },
-  tear: {
-    height: NOTCH_SIZE,
-    justifyContent: 'center',
-  },
-  dashes: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    marginHorizontal: NOTCH_SIZE / 2 + spacing.sm,
-    overflow: 'hidden',
-  },
-  dash: {
-    width: 5,
-    height: 1.5,
-    borderRadius: 1,
-    backgroundColor: colors.tealMint,
-  },
-  notch: {
-    position: 'absolute',
-    width: NOTCH_SIZE,
-    height: NOTCH_SIZE,
-    borderRadius: NOTCH_SIZE / 2,
-    backgroundColor: colors.bgPrimary,
-  },
-  notchLeft: {
-    left: -NOTCH_SIZE / 2,
-  },
-  notchRight: {
-    right: -NOTCH_SIZE / 2,
-  },
-  bottom: {
-    paddingHorizontal: spacing.lg,
-    paddingTop: spacing.md,
-    gap: spacing.sm,
-  },
   amount: {
-    ...typography.displayAmount,
+    ...typography.h2,
+    fontWeight: '800',
     color: colors.textPrimary,
     fontVariant: ['tabular-nums'],
-    letterSpacing: -0.5,
+    maxWidth: '55%',
+  },
+  divider: {
+    height: StyleSheet.hairlineWidth,
+    backgroundColor: colors.borderLight,
   },
   rows: {
     gap: spacing.xs,
@@ -166,6 +175,9 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     gap: spacing.md,
+  },
+  rowTotal: {
+    marginTop: spacing.xs,
   },
   rowLabel: {
     ...typography.caption,

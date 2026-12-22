@@ -66,7 +66,7 @@ export const ChatComposer = React.memo(function ChatComposer({
         <TextInput
           value={inputText}
           onChangeText={setInputText}
-          placeholder="Contoh: transfer ke Andi 50rb"
+          placeholder="Ketik atau ketuk mic untuk bicara"
           placeholderTextColor={colors.textMuted}
           returnKeyType="send"
           onSubmitEditing={handleSend}
@@ -92,9 +92,9 @@ export const ChatComposer = React.memo(function ChatComposer({
           accessibilityState={{ disabled: isBusy }}
         >
           {hasText ? (
-            <ArrowUp size={20} color={colors.bgPrimary} strokeWidth={2.5} />
+            <ArrowUp size={22} color={colors.textPrimary} strokeWidth={2.5} />
           ) : (
-            <Mic size={20} color={colors.bgPrimary} />
+            <Mic size={22} color={colors.textPrimary} />
           )}
         </Pressable>
       </View>
@@ -103,6 +103,8 @@ export const ChatComposer = React.memo(function ChatComposer({
 });
 
 const ACTION_SIZE = 44;
+const INPUT_HEIGHT = 46;
+const MAIN_SIZE = 52;
 
 const styles = StyleSheet.create({
   wrap: {
@@ -114,7 +116,7 @@ const styles = StyleSheet.create({
   },
   composer: {
     flexDirection: 'row',
-    alignItems: 'flex-end',
+    alignItems: 'center',
     gap: spacing.sm,
   },
   counter: {
@@ -138,22 +140,25 @@ const styles = StyleSheet.create({
   },
   textInput: {
     flex: 1,
-    minHeight: ACTION_SIZE,
+    minHeight: INPUT_HEIGHT,
     maxHeight: 112,
-    backgroundColor: colors.tileGray,
-    borderRadius: ACTION_SIZE / 2,
+    backgroundColor: colors.bgPrimary,
+    borderWidth: 1,
+    borderColor: colors.borderLight,
+    borderRadius: INPUT_HEIGHT / 2,
     paddingHorizontal: spacing.lg,
-    paddingTop: 11,
-    paddingBottom: 11,
+    paddingTop: 12,
+    paddingBottom: 12,
     fontSize: 15,
     lineHeight: 20,
     color: colors.textPrimary,
   },
+  // The big teal circle from the design: mic while empty, send once there is text.
   actionBtn: {
-    width: ACTION_SIZE,
-    height: ACTION_SIZE,
-    borderRadius: ACTION_SIZE / 2,
-    backgroundColor: colors.surfaceDark,
+    width: MAIN_SIZE,
+    height: MAIN_SIZE,
+    borderRadius: MAIN_SIZE / 2,
+    backgroundColor: colors.naraTileTeal,
     alignItems: 'center',
     justifyContent: 'center',
   },

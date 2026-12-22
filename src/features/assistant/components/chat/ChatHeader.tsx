@@ -1,33 +1,36 @@
-import React from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import React, { useEffect, useState } from 'react';
+import { Keyboard, Pressable, StyleSheet, Text, View } from 'react-native';
 import { ArrowLeft, RotateCcw, Trophy } from 'lucide-react-native';
-import { NaraMascot, type NaraMood, type NaraPose } from '@/components';
-import { colors, interaction, radius, spacing, typography } from '@/theme';
+import { NaraMascot, type NaraMood } from '@/components';
+import { colors, interaction, naraColors, radius, spacing, typography } from '@/theme';
 
 interface ChatHeaderProps {
   mood: NaraMood;
-  pose: NaraPose;
   statusText: string;
   isThinking: boolean;
   /** Quests the user can still act on (offered, active or ready to claim). */
   openQuestCount: number;
   onBack: () => void;
-  /** Set when Privacy Vault is on: tapping the title opens it. */
+  /** Set when Privacy Vault is on: tapping the status pill opens it. */
   onOpenPrivacy?: () => void;
   onOpenProfile: () => void;
   onOpenRewards: () => void;
   onReset: () => void;
 }
 
-const NARA_SIZE = 60;
+const HERO_SIZE = 64;
+const RING_SIZE = HERO_SIZE + 16;
+
+/** How far the white chat panel overlaps the header (see SahabatWondrScreen). */
+export const CHAT_PANEL_OVERLAP = 24;
 
 /**
- * Chat app bar. NARA stands on the teal line at the bottom edge and changes pose with the latest
- * reply (pointing at a menu, thinking, celebrating), so the bubbles below need no avatar.
+ * Chat header (design option B): NARA's face as the hero above the conversation, with a status
+ * pill that says what she is doing. Her expression follows the latest reply, so the bubbles
+ * below carry no avatar. The hero folds away while the keyboard is open to keep room for chat.
  */
 export function ChatHeader({
   mood,
-  pose,
   statusText,
   isThinking,
   openQuestCount,
@@ -37,65 +40,83 @@ export function ChatHeader({
   onOpenRewards,
   onReset,
 }: ChatHeaderProps) {
+  const isKeyboardOpen = useKeyboardOpen();
+
   return (
     <View style={styles.header}>
-      <IconButton label="Kembali" onPress={onBack}>
-        <ArrowLeft size={22} color={colors.textPrimary} />
-      </IconButton>
-
-      <Pressable
-        onPress={onOpenPrivacy}
-        disabled={!onOpenPrivacy}
-        style={styles.titleCol}
-        accessibilityRole={onOpenPrivacy ? 'button' : 'header'}
-        accessibilityLabel={
-          onOpenPrivacy
-            ? `Sahabat Wondr. ${statusText}. Buka AI Privacy Vault`
-            : `Sahabat Wondr. ${statusText}`
-        }
-      >
-        <Text style={styles.title} numberOfLines={1}>
-          Sahabat Wondr
+      <View style={styles.bar}>
+        <Text style={styles.title} accessibilityRole="header" numberOfLines={1}>
+          NARA
         </Text>
-        <View style={styles.statusRow}>
-          <View style={[styles.liveDot, isThinking && styles.liveDotBusy]} />
-          <Text style={styles.status} numberOfLines={1}>
-            {statusText}
-          </Text>
+
+        <IconButton label="Kembali" onPress={onBack}>
+          <ArrowLeft size={22} color={colors.textPrimary} />
+        </IconButton>
+
+        <View style={styles.actions}>
+          <Pressable
+            onPress={onOpenRewards}
+            style={({ pressed }) => [styles.questPill, pressed && interaction.pressed]}
+            accessibilityRole="button"
+            accessibilityLabel={
+              openQuestCount > 0
+                ? `${openQuestCount} quest berjalan. Buka quest dan reward`
+                : 'Buka quest dan reward'
+            }
+            hitSlop={6}
+          >
+            <Trophy size={14} color={colors.brandOrangeDark} />
+            <Text style={styles.questText}>
+              {openQuestCount > 0 ? `${openQuestCount} quest` : 'Quest'}
+            </Text>
+          </Pressable>
+          <IconButton label="Mulai percakapan baru" onPress={onReset}>
+            <RotateCcw size={18} color={colors.textSecondary} />
+          </IconButton>
         </View>
-      </Pressable>
+      </View>
 
-      <Pressable
-        onPress={onOpenRewards}
-        style={({ pressed }) => [styles.questPill, pressed && interaction.pressed]}
-        accessibilityRole="button"
-        accessibilityLabel={
-          openQuestCount > 0
-            ? `${openQuestCount} quest berjalan. Buka quest dan reward`
-            : 'Buka quest dan reward'
-        }
-        hitSlop={6}
-      >
-        <Trophy size={14} color={colors.brandOrangeDark} />
-        <Text style={styles.questText}>
-          {openQuestCount > 0 ? `${openQuestCount} quest` : 'Quest'}
-        </Text>
-      </Pressable>
+      {isKeyboardOpen ? null : (
+        <View style={styles.hero}>
+          <Pressable
+            onPress={onOpenProfile}
+            style={({ pressed }) => [styles.ring, pressed && interaction.pressed]}
+            accessibilityRole="button"
+            accessibilityLabel="NARA. Buka profil Sahabat dan badge"
+          >
+            <NaraMascot variant="head" mood={mood} size={HERO_SIZE} animated={isThinking} />
+          </Pressable>
 
-      <IconButton label="Mulai percakapan baru" onPress={onReset}>
-        <RotateCcw size={18} color={colors.textSecondary} />
-      </IconButton>
-
-      <Pressable
-        onPress={onOpenProfile}
-        style={({ pressed }) => [styles.nara, pressed && interaction.pressed]}
-        accessibilityRole="button"
-        accessibilityLabel="NARA. Buka profil Sahabat dan badge"
-      >
-        <NaraMascot variant="full" mood={mood} pose={pose} size={NARA_SIZE} animated={isThinking} />
-      </Pressable>
+          <Pressable
+            onPress={onOpenPrivacy}
+            disabled={!onOpenPrivacy}
+            style={styles.statusPill}
+            accessibilityRole={onOpenPrivacy ? 'button' : 'text'}
+            accessibilityLabel={onOpenPrivacy ? `${statusText}. Buka AI Privacy Vault` : statusText}
+            accessibilityLiveRegion="polite"
+          >
+            <View style={[styles.liveDot, isThinking && styles.liveDotBusy]} />
+            <Text style={styles.status} numberOfLines={1}>
+              {statusText}
+            </Text>
+          </Pressable>
+        </View>
+      )}
     </View>
   );
+}
+
+function useKeyboardOpen(): boolean {
+  const [open, setOpen] = useState(false);
+  useEffect(() => {
+    const show = Keyboard.addListener('keyboardDidShow', () => setOpen(true));
+    const hide = Keyboard.addListener('keyboardDidHide', () => setOpen(false));
+    return () => {
+      show.remove();
+      hide.remove();
+    };
+  }, []);
+  return open;
 }
 
 function IconButton({
@@ -122,16 +143,35 @@ function IconButton({
 
 const styles = StyleSheet.create({
   header: {
+    backgroundColor: naraColors.ivory,
+    paddingBottom: CHAT_PANEL_OVERLAP + spacing.md,
+  },
+  bar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    minHeight: 48,
+    paddingHorizontal: spacing.xs,
+    paddingTop: spacing.xs,
+  },
+  // Centred over the whole bar; drawn first so the buttons on top stay tappable.
+  title: {
+    ...typography.h3,
+    fontWeight: '700',
+    color: colors.textPrimary,
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    top: spacing.xs,
+    bottom: 0,
+    textAlign: 'center',
+    textAlignVertical: 'center',
+    lineHeight: 44,
+  },
+  actions: {
+    marginLeft: 'auto',
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.xs,
-    paddingLeft: spacing.xs,
-    paddingRight: spacing.sm,
-    paddingTop: spacing.xs,
-    backgroundColor: colors.bgPrimary,
-    // The "floor" NARA stands on.
-    borderBottomWidth: 2,
-    borderBottomColor: colors.naraTileTeal,
   },
   iconBtn: {
     width: 40,
@@ -141,35 +181,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   iconPressed: {
-    backgroundColor: colors.tileGray,
-  },
-  titleCol: {
-    flex: 1,
-    paddingLeft: spacing.xs,
-  },
-  title: {
-    ...typography.h3,
-    fontWeight: '700',
-    color: colors.textPrimary,
-  },
-  statusRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-  },
-  liveDot: {
-    width: 7,
-    height: 7,
-    borderRadius: 4,
-    backgroundColor: colors.incomeGreen,
-  },
-  liveDotBusy: {
-    backgroundColor: colors.brandOrange,
-  },
-  status: {
-    ...typography.caption,
-    color: colors.textSecondary,
-    flexShrink: 1,
+    backgroundColor: naraColors.ivorySand,
   },
   questPill: {
     flexDirection: 'row',
@@ -185,8 +197,43 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     color: colors.brandOrangeDark,
   },
-  // Bottom-aligned with no padding below, so NARA's feet sit on the teal border.
-  nara: {
-    alignSelf: 'flex-end',
+  hero: {
+    alignItems: 'center',
+    gap: spacing.sm,
+    paddingTop: spacing.xs,
+  },
+  ring: {
+    width: RING_SIZE,
+    height: RING_SIZE,
+    borderRadius: RING_SIZE / 2,
+    borderWidth: 3,
+    borderColor: colors.naraTileTeal,
+    backgroundColor: colors.bgPrimary,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  statusPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    maxWidth: '80%',
+    paddingHorizontal: spacing.md,
+    paddingVertical: 6,
+    borderRadius: radius.pill,
+    backgroundColor: colors.bgPrimary,
+  },
+  liveDot: {
+    width: 7,
+    height: 7,
+    borderRadius: 4,
+    backgroundColor: colors.naraTileTeal,
+  },
+  liveDotBusy: {
+    backgroundColor: colors.brandOrange,
+  },
+  status: {
+    ...typography.captionMedium,
+    color: colors.textPrimary,
+    flexShrink: 1,
   },
 });

@@ -1,7 +1,12 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { canRestoreSession, shouldLogoutOnResume } from '../sessionIdle.ts';
-import { buildChatRows } from '../../features/assistant/utils/chatMessages.ts';
+import {
+  assistantNotice,
+  buildChatRows,
+  chatSuccessText,
+  successNotice,
+} from '../../features/assistant/utils/chatMessages.ts';
 
 const FIVE_MIN = 5 * 60 * 1000;
 
@@ -65,5 +70,46 @@ describe('buildChatRows', () => {
   it('keeps the original message objects (memoized bubbles compare by reference)', () => {
     const messages = [msg('a', 'ASSISTANT')];
     assert.equal(buildChatRows(messages, false)[0].item, messages[0]);
+  });
+});
+
+describe('chat message tone and success note', () => {
+  const receipt = {
+    amount: 200000,
+    recipient: { accountHolderName: 'SITI RAHMAWATI', bankName: 'BNI' },
+  };
+
+  it('marks failures as errors and stamps the time', () => {
+    const notice = assistantNotice('Koneksi terputus.');
+    assert.equal(notice.tone, 'error');
+    assert.equal(typeof notice.createdAt, 'number');
+    assert.equal(successNotice('ok').tone, 'success');
+  });
+
+  it('describes a transfer, an e-wallet top-up and a QRIS payment', () => {
+    assert.equal(
+      chatSuccessText({ assistantContext: { intentId: 'i', kind: 'TRANSFER' } }, receipt),
+      'Transfer Rp200.000 ke SITI RAHMAWATI berhasil. Bukti ada di riwayat.'
+    );
+    assert.equal(
+      chatSuccessText(
+        { assistantContext: { intentId: 'i', kind: 'EWALLET', providerName: 'GoPay' } },
+        { ...receipt, amount: 50000 }
+      ),
+      'Top-up GoPay Rp50.000 berhasil. Bukti ada di riwayat.'
+    );
+    assert.equal(
+      chatSuccessText(
+        {
+          assistantContext: {
+            intentId: 'i',
+            kind: 'QRIS',
+            qrisPayload: { merchantName: 'Kopi Kenangan' },
+          },
+        },
+        { ...receipt, amount: 25000 }
+      ),
+      'Pembayaran Rp25.000 ke Kopi Kenangan berhasil. Bukti ada di riwayat.'
+    );
   });
 });
