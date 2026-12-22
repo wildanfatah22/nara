@@ -70,6 +70,33 @@ describe('parseApiErrorBody', () => {
 
     assert.equal(parseApiErrorBody(undefined).code, 'UNKNOWN_ERROR');
   });
+
+  it('replaces English backend defaults with Indonesian copy, keeps Indonesian messages', () => {
+    const english = parseApiErrorBody({
+      success: false,
+      error: { errorCode: 'NARA-4007', message: 'Insufficient account balance.' },
+    });
+    assert.equal(english.message, 'Saldo kamu tidak cukup untuk transaksi ini.');
+
+    const pin = parseApiErrorBody({
+      success: false,
+      error: { errorCode: 'NARA-4003', message: 'The PIN you entered is incorrect.' },
+    });
+    assert.equal(pin.message, 'PIN yang kamu masukkan salah.');
+
+    const custom = parseApiErrorBody({
+      success: false,
+      error: { errorCode: 'NARA-4006', message: 'Voucher ini sudah pernah digunakan.' },
+    });
+    assert.equal(custom.message, 'Voucher ini sudah pernah digunakan.');
+
+    // Unknown backend code with an English message: generic Indonesian copy.
+    const unknown = parseApiErrorBody({
+      success: false,
+      error: { errorCode: 'NARA-9999', message: 'Something odd happened.' },
+    });
+    assert.equal(unknown.message, 'Terjadi kesalahan pada sistem. Coba lagi nanti.');
+  });
 });
 
 describe('describePinError', () => {

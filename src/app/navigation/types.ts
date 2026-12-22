@@ -1,5 +1,6 @@
 import type {
   RecapType,
+  TransactionHistoryItem,
   TransferInquiryData,
   TransferMethodCode,
   TransferReceiptData,
@@ -39,6 +40,8 @@ export type RootStackParamList = {
   Splash: undefined;
   PreLogin: undefined;
   AuthLogin: undefined;
+  /** Firestore banner admin, reached by long-pressing the app version on PreLogin. */
+  ContentAdmin: undefined;
   Dashboard: undefined;
   Portfolio: undefined;
   AllAccounts: { initialTab?: 'SAVINGS' | 'CREDIT_CARD' } | undefined;
@@ -68,6 +71,8 @@ export type RootStackParamList = {
   };
   RecapSettings: undefined;
   TransactionHistory: undefined;
+  /** The row itself: there is no per-transaction endpoint, and the item is plain data. */
+  TransactionDetail: { item: TransactionHistoryItem };
   TransactionFilter: undefined;
   TransferHub: undefined;
   NewRecipient: undefined;

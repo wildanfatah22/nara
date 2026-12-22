@@ -34,6 +34,17 @@ describe('voiceErrorMapper', () => {
     assert.equal(jsonHeaders['Content-Type'], 'application/json');
   });
 
+  it('answers in Indonesian when the server has no voice endpoint (STT disabled)', () => {
+    const missing = new ApiClientError('Resource or endpoint not found.', 404, 'NOT_FOUND');
+    const feedback = formatVoiceErrorFeedback(missing);
+    assert.equal(feedback.userBubbleText, 'Fitur suara sedang dinonaktifkan');
+    assert.match(feedback.assistantReplyText, /Ketik perintahmu langsung di chat/);
+    assert.doesNotMatch(feedback.assistantReplyText, /not found/i);
+
+    const withSim = formatVoiceErrorFeedback(missing, '  transfer 50rb ke budi ');
+    assert.equal(withSim.userBubbleText, 'transfer 50rb ke budi');
+  });
+
   it('maps backend FEATURE_MAINTENANCE, VALIDATION_ERROR, and NETWORK_ERROR clearly', () => {
     const disabledStt = new ApiClientError(
       'Provider STT dalam mode disabled/offline. Silakan ketik perintah di chat.',

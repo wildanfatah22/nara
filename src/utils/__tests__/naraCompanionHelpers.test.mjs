@@ -66,7 +66,7 @@ describe('naraCompanionHelpers', () => {
     });
     assert.equal(withCompleted.action, 'REWARDS');
     assert.equal(withCompleted.hasAttentionDot, true);
-    assert.match(withCompleted.text, /1 Misi siap diklaim/);
+    assert.match(withCompleted.text, /1 quest siap diklaim/);
 
     const withOffered = resolveDashboardNudge({
       wallet: {
@@ -159,7 +159,7 @@ describe('naraCompanionHelpers', () => {
   });
 
   it('returns contextual follow-up chips for supported assistant intents', () => {
-    assert.equal(getFollowUpChipsForIntent('MUTATION_QUERY').length, 2);
+    assert.equal(getFollowUpChipsForIntent('MUTATION_QUERY').length, 3);
     assert.equal(getFollowUpChipsForIntent('SPENDING_ANOMALY')[0].target, 'REWARDS');
     assert.equal(getFollowUpChipsForIntent('DISAMBIGUATION').length, 0);
   });
@@ -171,13 +171,34 @@ describe('naraCompanionHelpers', () => {
     });
     assert.deepEqual(
       withSuggestions.map((chip) => chip.prompt),
-      ['Transfer ke Budi 200rb', 'Isi OVO 100rb', 'Cek progres quest aku']
+      ['Transfer ke Budi 200rb', 'Isi OVO 100rb', 'Cek progres quest aku', 'Menu']
     );
 
     const noContacts = getFollowUpChipsForIntent('OUT_OF_SCOPE', {
       transferPrompts: [],
       topupPrompt: null,
     });
-    assert.deepEqual(noContacts.map((chip) => chip.id), ['fu_quest']);
+    assert.deepEqual(noContacts.map((chip) => chip.id), ['fu_quest', 'fu_menu']);
+  });
+
+  it('always leaves a next step: the menu chip, except under the full menu list', () => {
+    const suggestions = { transferPrompts: ['Transfer ke Budi 200rb'], topupPrompt: null };
+    const oneMenu = { kind: 'NAVIGATION', shortcuts: [{ id: 'CREDIT_CARD', label: 'Kartu Kredit' }] };
+    assert.deepEqual(
+      getFollowUpChipsForIntent('NAVIGATION', suggestions, oneMenu).map((chip) => chip.id),
+      ['fu_trf', 'fu_menu']
+    );
+
+    const fullList = {
+      kind: 'NAVIGATION',
+      shortcuts: ['A', 'B', 'C', 'D'].map((id) => ({ id, label: id })),
+    };
+    assert.deepEqual(
+      getFollowUpChipsForIntent('NAVIGATION', suggestions, fullList).map((chip) => chip.id),
+      ['fu_trf', 'fu_quest']
+    );
+
+    // A failed-request notice has no intent; it still offers the menu.
+    assert.deepEqual(getFollowUpChipsForIntent(undefined).map((chip) => chip.id), ['fu_menu']);
   });
 });

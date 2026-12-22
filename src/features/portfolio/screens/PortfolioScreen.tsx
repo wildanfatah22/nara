@@ -13,9 +13,9 @@ import {
 } from 'lucide-react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { RootStackParamList } from '@/app/navigation/types';
-import { SegmentedPillTabs, SkeletonShimmer, ScreenHeader } from '@/components';
+import { QueryErrorState, SegmentedPillTabs, SkeletonShimmer, ScreenHeader } from '@/components';
 import { useGrowthOverview } from '@/features/growth/hooks/useGrowthData';
-import { useTransaksiData } from '@/features/transaksi/hooks/useTransaksiData';
+import { useAccounts } from '@/features/transaksi/hooks/useTransaksiData';
 import { useUiStore } from '@/store/uiStore';
 import { colors, radius, spacing, typography } from '@/theme';
 import { formatIDR, formatIDRMasked } from '@/utils/formatters';
@@ -35,8 +35,16 @@ export function PortfolioScreen({ navigation }: Props) {
   const togglePortfolioHidden = useUiStore((s) => s.togglePortfolioHidden);
   const openComingSoon = useUiStore((s) => s.openComingSoon);
 
-  const { accounts, isLoading: isAccountsLoading } = useTransaksiData();
-  const { data: growthData, isLoading: isGrowthLoading } = useGrowthOverview();
+  const accountsQuery = useAccounts();
+  const growthQuery = useGrowthOverview();
+  const { accounts, isLoading: isAccountsLoading } = accountsQuery;
+  const { data: growthData, isLoading: isGrowthLoading } = growthQuery;
+  // A failed load must not show a Rp0 total as if it were the real balance.
+  const isPortfolioError = accountsQuery.isError || growthQuery.isError;
+  const retryPortfolio = () => {
+    if (accountsQuery.isError) void accountsQuery.refetch();
+    if (growthQuery.isError) void growthQuery.refetch();
+  };
 
   const [activeTab, setActiveTab] = useState<PortfolioTab>('ASET');
   const [expanded, setExpanded] = useState<ExpandedSection>('SAVINGS');
@@ -60,7 +68,6 @@ export function PortfolioScreen({ navigation }: Props) {
 
   return (
     <View style={styles.root}>
-      {/* Pastel teal top decorative background matching wondr Portfolio */}
       <View style={styles.topBackdrop}>
         <View style={styles.backdropCircleLarge} />
         <View style={styles.backdropCircleSmall} />
@@ -81,7 +88,6 @@ export function PortfolioScreen({ navigation }: Props) {
           }
         />
 
-        {/* Segmented Switch: Aset | Pinjaman */}
         <View style={styles.tabsWrap}>
           <SegmentedPillTabs<PortfolioTab>
             options={PORTFOLIO_TABS}
@@ -99,7 +105,6 @@ export function PortfolioScreen({ navigation }: Props) {
           contentContainerStyle={styles.scrollContent}
           showsVerticalScrollIndicator={false}
         >
-          {/* Total Summary Card */}
           <View style={styles.summaryCard}>
             <View style={styles.summaryLabelRow}>
               <Text style={styles.summaryLabel}>
@@ -119,7 +124,9 @@ export function PortfolioScreen({ navigation }: Props) {
 
             <View style={styles.summaryAmountRow}>
               <Text style={styles.summaryAmount}>
-                {displayAmount(activeTab === 'ASET' ? totalAssets : totalLoans)}
+                {isPortfolioError
+                  ? '-'
+                  : displayAmount(activeTab === 'ASET' ? totalAssets : totalLoans)}
               </Text>
               <Pressable
                 onPress={togglePortfolioHidden}
@@ -138,14 +145,19 @@ export function PortfolioScreen({ navigation }: Props) {
             </View>
           </View>
 
-          {isAccountsLoading || isGrowthLoading ? (
+          {isPortfolioError ? (
+            <QueryErrorState
+              subject="portofolio"
+              onRetry={retryPortfolio}
+              isRetrying={accountsQuery.isFetching || growthQuery.isFetching}
+            />
+          ) : isAccountsLoading || isGrowthLoading ? (
             <View style={styles.skeletonWrap}>
               <SkeletonShimmer height={74} borderRadius={radius.lg} />
               <SkeletonShimmer height={74} borderRadius={radius.lg} />
             </View>
           ) : activeTab === 'ASET' ? (
             <View style={styles.stackArea}>
-              {/* Stacked Folder Card 1: Tabungan & Giro */}
               <View style={styles.folderCard}>
                 <Pressable
                   onPress={() => toggleSection('SAVINGS')}
@@ -195,7 +207,6 @@ export function PortfolioScreen({ navigation }: Props) {
                 ) : null}
               </View>
 
-              {/* Stacked Folder Card 2: DPLK */}
               <View style={[styles.folderCard, styles.stackedOverlap]}>
                 <Pressable
                   onPress={() => toggleSection('DPLK')}
@@ -237,7 +248,6 @@ export function PortfolioScreen({ navigation }: Props) {
             </View>
           ) : (
             <View style={styles.stackArea}>
-              {/* Stacked Folder Card: Kartu Kredit */}
               <View style={styles.folderCard}>
                 <Pressable
                   onPress={() => toggleSection('CREDIT_CARD')}
@@ -284,7 +294,6 @@ export function PortfolioScreen({ navigation }: Props) {
             </View>
           )}
 
-          {/* White bottom curved surface with Tambah Produk */}
           <View style={styles.bottomSheetSurface}>
             <Pressable
               onPress={() => openComingSoon('Tambah Produk')}

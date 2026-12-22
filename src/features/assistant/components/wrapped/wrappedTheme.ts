@@ -1,8 +1,6 @@
-import { Dimensions, StyleSheet } from 'react-native';
+import { StyleSheet } from 'react-native';
 import { colors, radius, spacing } from '@/theme';
 
-export const WRAPPED_SCREEN_WIDTH = Dimensions.get('window').width;
-export const WRAPPED_SCREEN_HEIGHT = Dimensions.get('window').height;
 export const WRAPPED_SLIDE_DURATION_MS = 7000;
 export const WRAPPED_BG = '#121214';
 
@@ -141,7 +139,6 @@ export const wrappedText = StyleSheet.create({
 
 export const wrappedLayout = StyleSheet.create({
   slidePage: {
-    width: WRAPPED_SCREEN_WIDTH,
     flex: 1,
     backgroundColor: WRAPPED_BG,
     overflow: 'hidden',

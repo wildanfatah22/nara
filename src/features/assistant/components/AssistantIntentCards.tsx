@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { memo } from 'react';
 import type {
   AccountItem,
   AssistantPayload,
@@ -23,6 +23,7 @@ import {
   TopupBillMultiCard,
   TransferDraftCard,
 } from './cards/PaymentIntentCards';
+import { MenuShortcutCard } from './cards/MenuShortcutCard';
 
 export interface AssistantIntentCardsProps {
   payload: AssistantPayload;
@@ -53,10 +54,11 @@ export interface AssistantIntentCardsProps {
   onAcceptQuest: (questId: string) => void;
   onClaimQuest: (questId: string) => void;
   onOpenRewardsWallet: () => void;
+  onOpenShortcut: (shortcutId: string) => void;
   liveQuests?: QuestItem[];
 }
 
-export function AssistantIntentCards({
+export const AssistantIntentCards = memo(function AssistantIntentCards({
   payload,
   intentId,
   isActionBusy = false,
@@ -73,6 +75,7 @@ export function AssistantIntentCards({
   onAcceptQuest,
   onClaimQuest,
   onOpenRewardsWallet,
+  onOpenShortcut,
   liveQuests,
 }: AssistantIntentCardsProps) {
   if (!payload) return null;
@@ -151,7 +154,9 @@ export function AssistantIntentCards({
           onOpenRewardsWallet={onOpenRewardsWallet}
         />
       );
+    case 'NAVIGATION':
+      return <MenuShortcutCard payload={payload} onOpenShortcut={onOpenShortcut} />;
     default:
       return null;
   }
-}
+});

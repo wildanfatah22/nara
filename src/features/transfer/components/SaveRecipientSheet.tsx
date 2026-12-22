@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
-import { StyleSheet, Text, TextInput, View } from 'react-native';
-import { BottomSheetModal, PrimaryButton } from '@/components';
+import { StyleSheet, Text, View } from 'react-native';
+import { BottomSheetModal, PrimaryButton, SheetHandle, TextField } from '@/components';
 import { ApiClientError } from '@/services/api/types';
 import { colors, radius, spacing, typography } from '@/theme';
 import {
@@ -74,7 +74,7 @@ export function SaveRecipientSheet({ target, onClose, onSaved }: SaveRecipientSh
       avoidKeyboard
       sheetStyle={styles.sheet}
     >
-      <View style={styles.handle} />
+      <SheetHandle />
       <Text style={styles.title}>Simpan penerima</Text>
 
       <View style={styles.fieldGroup}>
@@ -84,7 +84,7 @@ export function SaveRecipientSheet({ target, onClose, onSaved }: SaveRecipientSh
             {alias.length}/{MAX_RECIPIENT_ALIAS_LENGTH}
           </Text>
         </View>
-        <TextInput
+        <TextField
           value={alias}
           onChangeText={(txt) => {
             setErrorMsg(null);
@@ -92,7 +92,7 @@ export function SaveRecipientSheet({ target, onClose, onSaved }: SaveRecipientSh
           }}
           maxLength={MAX_RECIPIENT_ALIAS_LENGTH}
           placeholder="Masukkan nama penerima"
-          placeholderTextColor={colors.textMuted}
+          accessibilityLabel="Nama penerima"
           style={styles.input}
         />
       </View>
@@ -124,13 +124,6 @@ const styles = StyleSheet.create({
   sheet: {
     gap: spacing.lg,
   },
-  handle: {
-    width: 40,
-    height: 4,
-    borderRadius: 2,
-    backgroundColor: colors.borderLight,
-    alignSelf: 'center',
-  },
   title: {
     ...typography.h2,
     color: colors.textPrimary,
@@ -152,13 +145,7 @@ const styles = StyleSheet.create({
     color: colors.textMuted,
   },
   input: {
-    borderWidth: 1,
-    borderColor: colors.borderLight,
-    borderRadius: radius.md,
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.md,
     ...typography.bodyBold,
-    color: colors.textPrimary,
   },
   readonlyBox: {
     backgroundColor: colors.surfaceMuted,

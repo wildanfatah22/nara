@@ -70,9 +70,7 @@ function formatRangeSummary(start: string | null, end: string | null): string {
   return `${formatPart(start)} - ${formatPart(end)}`;
 }
 
-/**
- * Full-screen calendar date range picker matching riwayattransaksi.mp4 (00:21 - 00:24).
- */
+/** Full-screen calendar date range picker (ref: riwayattransaksi.mp4, 00:21-00:24). */
 export function DateRangePickerModal({
   visible,
   initialStartDate,
@@ -141,7 +139,6 @@ export function DateRangePickerModal({
   return (
     <Modal visible={visible} animationType="slide" onRequestClose={onClose}>
       <SafeAreaView style={styles.safeArea}>
-        {/* Top Bar */}
         <View style={styles.topBar}>
           <Pressable
             onPress={() => shiftMonth(-1)}
@@ -167,7 +164,6 @@ export function DateRangePickerModal({
           </View>
         </View>
 
-        {/* Range summary + Reset */}
         <View style={styles.summaryRow}>
           <Text style={styles.rangeText}>{formatRangeSummary(startDate, endDate)}</Text>
           <Pressable onPress={handleReset} hitSlop={8}>
@@ -175,7 +171,6 @@ export function DateRangePickerModal({
           </Pressable>
         </View>
 
-        {/* Weekday headers */}
         <View style={styles.weekdayRow}>
           {WEEKDAYS.map((d, idx) => (
             <Text key={idx} style={styles.weekdayCell}>

@@ -1,15 +1,19 @@
-import React, { useEffect, useState } from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import React, { useCallback, useEffect, useState } from 'react';
+import { RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
+import { useQueryClient } from '@tanstack/react-query';
+import { usePullToRefresh } from '@/hooks/usePullToRefresh';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { RootStackParamList } from '@/app/navigation/types';
 import { SegmentedPillTabs, SkeletonShimmer } from '@/components';
+import { BiometricOfferSheet } from '@/features/auth/components/BiometricOfferSheet';
 import { GrowthTabView } from '@/features/growth/components/GrowthTabView';
 import { InsightTabView } from '@/features/insight/components/InsightTabView';
 import { TransaksiTabView } from '@/features/transaksi/components/TransaksiTabView';
 import { useAuthStore } from '@/store/authStore';
 import { useUiStore, type DashboardTab } from '@/store/uiStore';
 import { colors, radius, spacing } from '@/theme';
+import { useWidgetSync } from '@/widget/useWidgetSync';
 import { DashboardHeader } from '../components/DashboardHeader';
 import { NaraFloatingDock } from '../components/NaraFloatingDock';
 import { NotificationsSheet } from '../components/NotificationsSheet';
@@ -25,16 +29,23 @@ const DASHBOARD_TABS = [
 export function DashboardScreen({ navigation }: Props) {
   const insets = useSafeAreaInsets();
   const touchActivity = useAuthStore((s) => s.touchActivity);
-  const {
-    activeDashboardTab,
-    setActiveDashboardTab,
-    shouldShowDashboardSkeleton,
-    setShouldShowDashboardSkeleton,
-  } = useUiStore();
+  const activeDashboardTab = useUiStore((s) => s.activeDashboardTab);
+  const setActiveDashboardTab = useUiStore((s) => s.setActiveDashboardTab);
+  const shouldShowDashboardSkeleton = useUiStore((s) => s.shouldShowDashboardSkeleton);
+  const setShouldShowDashboardSkeleton = useUiStore((s) => s.setShouldShowDashboardSkeleton);
 
   const selectedInsightPeriod = useUiStore((s) => s.selectedInsightPeriod);
   const [notifVisible, setNotifVisible] = useState(false);
   const [hasUnreadNotif, setHasUnreadNotif] = useState(true);
+
+  // Pull down refreshes whatever the open tab shows (balances, insight, growth).
+  const queryClient = useQueryClient();
+  useWidgetSync();
+  const refreshVisibleData = useCallback(
+    () => queryClient.refetchQueries({ type: 'active' }),
+    [queryClient]
+  );
+  const { refreshing, onRefresh } = usePullToRefresh(refreshVisibleData);
 
   useEffect(() => {
     if (!shouldShowDashboardSkeleton) return;
@@ -147,6 +158,14 @@ export function DashboardScreen({ navigation }: Props) {
         ]}
         showsVerticalScrollIndicator={false}
         onScrollBeginDrag={touchActivity}
+        refreshControl={
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={onRefresh}
+            colors={[colors.brandOrange]}
+            tintColor={colors.brandOrange}
+          />
+        }
       >
         {renderTabBody()}
       </ScrollView>
@@ -173,6 +192,8 @@ export function DashboardScreen({ navigation }: Props) {
         onOpenRewards={() => navigation.navigate('RewardsWallet')}
         onOpenWrapped={() => navigation.navigate('WondrWrapped')}
       />
+
+      <BiometricOfferSheet />
     </SafeAreaView>
   );
 }

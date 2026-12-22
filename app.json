@@ -2,6 +2,7 @@
   "expo": {
     "name": "wondr by BNI",
     "slug": "wondr-by-bni-copycat",
+    "scheme": "wondr",
     "version": "1.6.2",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
@@ -24,7 +25,21 @@
       "favicon": "./assets/favicon.png"
     },
     "plugins": [
-      "expo-secure-store",
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/splash-icon.png",
+          "imageWidth": 232,
+          "resizeMode": "contain",
+          "backgroundColor": "#FF6B18"
+        }
+      ],
+      [
+        "expo-secure-store",
+        {
+          "faceIDPermission": "Izinkan wondr memakai Face ID untuk login biometrik."
+        }
+      ],
       "expo-audio",
       "expo-sharing",
       [
@@ -37,7 +52,53 @@
             "photo"
           ]
         }
+      ],
+      [
+        "react-native-android-widget",
+        {
+          "widgets": [
+            {
+              "name": "NaraSmall",
+              "label": "wondr NARA Kecil",
+              "description": "Tanya NARA, Transfer, dan QRIS",
+              "minWidth": "110dp",
+              "minHeight": "110dp",
+              "targetCellWidth": 2,
+              "targetCellHeight": 2,
+              "previewImage": "./assets/widget/nara-hello.png",
+              "updatePeriodMillis": 0,
+              "resizeMode": "horizontal|vertical"
+            },
+            {
+              "name": "NaraMedium",
+              "label": "wondr NARA",
+              "description": "Tanya NARA, Transfer, dan QRIS",
+              "minWidth": "250dp",
+              "minHeight": "110dp",
+              "targetCellWidth": 4,
+              "targetCellHeight": 2,
+              "previewImage": "./assets/widget/nara-hello.png",
+              "updatePeriodMillis": 0,
+              "resizeMode": "horizontal|vertical"
+            },
+            {
+              "name": "NaraLarge",
+              "label": "wondr NARA Besar",
+              "description": "Saldo tersamar, perintah NARA, Transfer, dan QRIS",
+              "minWidth": "250dp",
+              "minHeight": "250dp",
+              "targetCellWidth": 4,
+              "targetCellHeight": 4,
+              "previewImage": "./assets/widget/nara-hello.png",
+              "updatePeriodMillis": 0,
+              "resizeMode": "horizontal|vertical"
+            }
+          ]
+        }
       ]
-    ]
+    ],
+    "experiments": {
+      "reactCompiler": true
+    }
   }
 }

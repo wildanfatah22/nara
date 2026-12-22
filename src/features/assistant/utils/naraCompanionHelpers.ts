@@ -1,5 +1,10 @@
 import type { NaraMood, NaraPose, NaraProp } from '@/components';
-import type { AssistantIntentType, RewardsWalletData } from '@/services/api/types';
+import type {
+  AssistantIntentType,
+  AssistantPayload,
+  RewardsWalletData,
+} from '@/services/api/types';
+import { MENU_SHORTCUT_REPLY_LIMIT } from './menuShortcuts';
 import type { AssistantSuggestions } from './quickPrompts';
 
 const WIB_OFFSET_MS = 7 * 60 * 60 * 1000;
@@ -52,7 +57,7 @@ export function resolveRpgPropByLevel(level?: number): NaraProp {
 }
 
 /**
- * Resolves the proactive speech bubble above the floating NARA dock.
+ * Speech bubble above the floating NARA dock.
  * Priority: ready-to-claim quests -> new offered quests -> active quest reminder -> WIB voice tip.
  */
 export function resolveDashboardNudge(params: {
@@ -65,7 +70,7 @@ export function resolveDashboardNudge(params: {
   const completedQuests = quests.filter((q) => q.status === 'COMPLETED');
   if (completedQuests.length > 0) {
     return {
-      text: `🎉 ${completedQuests.length} Misi siap diklaim (+150 XP)!`,
+      text: `${completedQuests.length} quest siap diklaim. Ambil hadiahnya!`,
       action: 'REWARDS',
       hasAttentionDot: true,
     };
@@ -97,9 +102,7 @@ export function resolveDashboardNudge(params: {
   };
 }
 
-/**
- * Resolves the Home Companion Card summary on the Transaksi tab deterministically.
- */
+/** Deterministic Home Companion Card summary for the Transaksi tab. */
 export function resolveCompanionSummary(params: {
   wallet?: RewardsWalletData;
   displayName?: string;
@@ -151,12 +154,42 @@ export function resolveCompanionSummary(params: {
   };
 }
 
+/** Typing this (or tapping the chip) shows every menu NARA can open; see `isMenuListRequest`. */
+export const MENU_LIST_PROMPT = 'Menu';
+
+const MENU_CHIP: NaraFollowUpChip = {
+  id: 'fu_menu',
+  label: 'Lihat semua menu',
+  prompt: MENU_LIST_PROMPT,
+};
+
+const QUEST_CHIP: NaraFollowUpChip = {
+  id: 'fu_quest',
+  label: 'Cek progres quest',
+  prompt: 'Cek progres quest aku',
+};
+
+/** The user's own recipient / e-wallet; a chip is skipped when they have none. */
+function actionChips(suggestions?: AssistantSuggestions): NaraFollowUpChip[] {
+  const chips: NaraFollowUpChip[] = [];
+  const transferPrompt = suggestions?.transferPrompts[0];
+  if (transferPrompt) {
+    chips.push({ id: 'fu_trf', label: transferPrompt, prompt: transferPrompt });
+  }
+  if (suggestions?.topupPrompt) {
+    chips.push({ id: 'fu_topup', label: suggestions.topupPrompt, prompt: suggestions.topupPrompt });
+  }
+  return chips;
+}
+
 /**
- * Contextual follow-up chips shown beneath the latest assistant reply to keep conversation flowing.
+ * Follow-up chips under the latest assistant reply, picked from its context. Every reply except
+ * a pending recipient choice offers "Lihat semua menu", so the user always has a next step.
  */
 export function getFollowUpChipsForIntent(
   intentType?: AssistantIntentType,
-  suggestions?: AssistantSuggestions
+  suggestions?: AssistantSuggestions,
+  payload?: AssistantPayload | null
 ): readonly NaraFollowUpChip[] {
   switch (intentType) {
     case 'MUTATION_QUERY':
@@ -171,6 +204,7 @@ export function getFollowUpChipsForIntent(
           label: 'Buka wondr Wrapped',
           target: 'WRAPPED',
         },
+        MENU_CHIP,
       ];
 
     case 'SPENDING_ANOMALY':
@@ -185,6 +219,7 @@ export function getFollowUpChipsForIntent(
           label: 'Total jajan makan bulan ini',
           prompt: 'Bulan ini habis berapa buat makan?',
         },
+        MENU_CHIP,
       ];
 
     case 'QUEST_PROGRESS':
@@ -199,35 +234,32 @@ export function getFollowUpChipsForIntent(
           label: 'Cek pengeluaran bengkak',
           prompt: 'Kenapa pengeluaran bulan ini bengkak?',
         },
+        MENU_CHIP,
       ];
 
     case 'OUT_OF_SCOPE':
     case 'GENERAL_HELP':
-    case 'CLARIFICATION': {
-      // Name the user's own recipient / e-wallet; skip the chip when they have none.
-      const chips: NaraFollowUpChip[] = [];
-      const transferPrompt = suggestions?.transferPrompts[0];
-      if (transferPrompt) {
-        chips.push({ id: 'fu_trf', label: transferPrompt, prompt: transferPrompt });
-      }
-      if (suggestions?.topupPrompt) {
-        chips.push({ id: 'fu_topup', label: suggestions.topupPrompt, prompt: suggestions.topupPrompt });
-      }
-      chips.push({ id: 'fu_quest', label: 'Cek progres quest', prompt: 'Cek progres quest aku' });
-      return chips;
+    case 'CLARIFICATION':
+      return [...actionChips(suggestions), QUEST_CHIP, MENU_CHIP];
+
+    case 'NAVIGATION': {
+      // Under the full menu list the menu chip would point at itself.
+      const isFullList =
+        payload?.kind === 'NAVIGATION' && payload.shortcuts.length > MENU_SHORTCUT_REPLY_LIMIT;
+      return isFullList
+        ? [...actionChips(suggestions), QUEST_CHIP]
+        : [...actionChips(suggestions), MENU_CHIP];
     }
 
     case 'TRANSFER_INTENT':
     case 'TOPUP_BILL_INTENT':
-      return [
-        {
-          id: 'fu_quest_after',
-          label: 'Cek progres quest',
-          prompt: 'Cek progres quest aku',
-        },
-      ];
+      return [{ ...QUEST_CHIP, id: 'fu_quest_after' }, MENU_CHIP];
+
+    // The user still has to pick a recipient on the card.
+    case 'DISAMBIGUATION':
+      return [];
 
     default:
-      return [];
+      return [MENU_CHIP];
   }
 }

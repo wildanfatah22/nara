@@ -12,7 +12,7 @@ describe('tier0PreClassifier', () => {
     assert.equal(res.intentHint?.source, 'QUICK_PROMPT');
     assert.equal(res.optimisticReaction.mood, 'confident');
     assert.ok(res.optimisticReaction.captionHint.includes('Siti'));
-    // Guardrail: never fabricates authoritative banking tokens client-side
+    // The client must never mint banking tokens (inquiryToken comes from the backend).
     assert.equal('inquiryToken' in (res.intentHint ?? {}), false);
   });
 

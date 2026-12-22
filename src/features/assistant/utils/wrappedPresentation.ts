@@ -19,7 +19,7 @@ export function getBeatForElapsed(elapsedMs: number): StoryBeat {
   return 0;
 }
 
-/** Fixed copy tiers for the activity slide (purely cosmetic reaction word). */
+/** Fixed copy tiers for the activity slide (cosmetic reaction word only). */
 export function getActivityReaction(transactionCount: number): string {
   if (transactionCount >= 60) return 'Luar biasa!';
   if (transactionCount >= 30) return 'Mantap!';
@@ -68,7 +68,7 @@ export function buildWrappedShareLines(
 ): string[] {
   if (hideSensitive) {
     return [
-      `Kilas Finansial wondr Wrapped — ${data.periodLabel}`,
+      `Kilas finansial wondr Wrapped ${data.periodLabel}`,
       `Class RPG: ${data.rpgSummary.financialClassTitle} (Lv.${data.rpgSummary.level})`,
       `Aktivitas: ${data.totalTransactionsCount} transaksi di ${data.activeDaysCount} hari aktif`,
       `Fokus Kategori #1: ${data.topCategory.name} (${formatPercentage(data.topCategory.sharePct)})`,
@@ -79,7 +79,7 @@ export function buildWrappedShareLines(
   }
 
   return [
-    `Kilas Finansial wondr Wrapped — ${data.periodLabel}`,
+    `Kilas finansial wondr Wrapped ${data.periodLabel}`,
     `Class RPG: ${data.rpgSummary.financialClassTitle} (Lv.${data.rpgSummary.level})`,
     `Kategori #1: ${data.topCategory.name} (${formatIDR(data.topCategory.totalAmount)})`,
     `Merchant Andalan: ${data.topMerchant.name} (${data.topMerchant.visitCount}x)`,

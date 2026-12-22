@@ -50,6 +50,7 @@ import {
   type WondrApiService,
   type WondrWrappedData,
 } from '@/services/api/types';
+import { FEATURES } from '@/config/features';
 import { formatWIBTimestamp, getInitials, maskAccountNumber } from '@/utils/formatters';
 import {
   MAX_RECIPIENT_ALIAS_LENGTH,
@@ -425,7 +426,7 @@ export class MockApiService implements WondrApiService {
       filter.methods.length > 0 ||
       filter.statuses.length > 0;
 
-    // Reference "today" for mock preset filtering matching mock dataset
+    // Fixed "today" so date presets line up with the mock dataset.
     const refNow = new Date('2026-11-27T23:59:59+07:00').getTime();
 
     const filtered = this.db.transactions
@@ -758,7 +759,7 @@ export class MockApiService implements WondrApiService {
 
     const nowIso = new Date().toISOString();
 
-    // Record transaction in Insight & History ledger
+    // Shows up in both Insight and History.
     this.db.transactions.unshift({
       id: `tx_${Date.now()}`,
       accountId: source.id,
@@ -1150,7 +1151,8 @@ export class MockApiService implements WondrApiService {
     await this.ensureHydrated();
     await delay(260);
 
-    if (!this.db.privacySettings.allowWrappedAnalytics) {
+    // Consent only applies while the Privacy Vault is shown in the app (see FEATURES).
+    if (FEATURES.privacyVault && !this.db.privacySettings.allowWrappedAnalytics) {
       throw new ApiClientError(
         'Akses wondr Wrapped dinonaktifkan di AI Privacy Vault.',
         403,

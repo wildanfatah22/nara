@@ -8,7 +8,15 @@ import {
 } from 'lucide-react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { RootStackParamList } from '@/app/navigation/types';
-import { BottomSheetModal, NaraMascot, PrimaryButton, SkeletonShimmer, ScreenHeader, SettingToggleRow } from '@/components';
+import {
+  BottomSheetModal,
+  NaraMascot,
+  PrimaryButton,
+  ScreenHeader,
+  SettingToggleRow,
+  SheetHandle,
+  SkeletonShimmer,
+} from '@/components';
 import { colors, radius, spacing, typography } from '@/theme';
 import { usePrivacyVault } from '../hooks/usePrivacyVault';
 import { getNaraReactionForScreen } from '../utils/naraStateMapper';
@@ -41,7 +49,6 @@ export function PrivacyVaultScreen({ navigation }: Props) {
             variant="full"
             mood={privacyReaction.mood}
             pose={privacyReaction.pose}
-            prop={privacyReaction.prop}
             size={96}
             backdrop="ivory"
           />
@@ -136,7 +143,7 @@ export function PrivacyVaultScreen({ navigation }: Props) {
         onClose={() => setConfirmClearVisible(false)}
         sheetStyle={styles.confirmSheet}
       >
-        <View style={styles.handle} />
+        <SheetHandle />
         <Text style={styles.confirmTitle}>Bersihkan Memori AI?</Text>
         <Text style={styles.confirmDesc}>
           Seluruh konteks percakapan aktif dan feedback highlight akan direset. Saldo rekening & riwayat transaksi bank tidak berubah.
@@ -253,13 +260,6 @@ const styles = StyleSheet.create({
   },
   confirmSheet: {
     gap: spacing.md,
-  },
-  handle: {
-    alignSelf: 'center',
-    width: 40,
-    height: 4,
-    borderRadius: 2,
-    backgroundColor: colors.borderLight,
   },
   confirmTitle: {
     ...typography.h3,

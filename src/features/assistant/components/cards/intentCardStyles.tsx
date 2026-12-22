@@ -19,7 +19,6 @@ export function IntentNaraBanner({
         variant={fullBody ? 'full' : 'head'}
         mood={reaction.mood}
         pose={reaction.pose}
-        prop={reaction.prop}
         size={fullBody ? 76 : 42}
         backdrop="ivory"
       />

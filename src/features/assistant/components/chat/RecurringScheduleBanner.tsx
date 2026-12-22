@@ -30,7 +30,7 @@ export function RecurringScheduleBanner({
           <View key={schedule.id} style={styles.chip}>
             <View style={styles.info}>
               <Text style={styles.chipTitle} numberOfLines={1}>
-                {schedule.title} · {formatIDR(schedule.amount)}
+                {schedule.title}: {formatIDR(schedule.amount)}
               </Text>
               <Text style={styles.chipSub} numberOfLines={1}>
                 {schedule.recipientName} ({schedule.scheduleLabel})

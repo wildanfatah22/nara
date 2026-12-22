@@ -45,6 +45,18 @@ function fakeApi() {
 const flush = () => new Promise((resolve) => setImmediate(resolve));
 
 describe('assistant chat store', () => {
+  it('answers "menu" on the device with every menu, without calling the backend', () => {
+    const { api, calls } = fakeApi();
+    const store = createAssistantChatStore(api);
+    assert.equal(store.getState().sendMessage('menu'), true);
+
+    assert.equal(calls.length, 0);
+    assert.equal(store.getState().isThinking, false);
+    const answer = store.getState().messages.at(-1);
+    assert.equal(answer.response.intentType, 'NAVIGATION');
+    assert.ok(answer.response.payload.shortcuts.length > 3);
+  });
+
   it("sends the message and shows NARA's reply", async () => {
     const { api, calls } = fakeApi();
     const store = createAssistantChatStore(api);
@@ -206,5 +218,39 @@ describe('chat message helpers', () => {
     const failed = applyVoiceFailure([placeholder], placeholder.id, feedback);
     assert.equal(failed[0].text, 'Koneksi terputus');
     assert.equal(failed[1].text, 'Coba lagi ya.');
+  });
+  it('answers a Wrapped request on the device with a chip that opens Wrapped', () => {
+    const { api, calls } = fakeApi();
+    const store = createAssistantChatStore(api);
+
+    assert.equal(store.getState().sendMessage('lihat wrapped aku dong'), true);
+    assert.equal(calls.length, 0);
+    assert.equal(store.getState().isThinking, false);
+
+    const [user, nara] = store.getState().messages;
+    assert.equal(user.text, 'lihat wrapped aku dong');
+    assert.equal(nara.sender, 'ASSISTANT');
+    assert.deepEqual(nara.followUps.map((chip) => chip.target), ['WRAPPED']);
+  });
+
+  it('opens Wrapped from a voice transcript without asking the assistant', async () => {
+    const { api, calls } = fakeApi();
+    const store = createAssistantChatStore(api);
+
+    store.getState().sendVoiceMessage({ audioUri: 'file://a.m4a', durationSec: 2 });
+    calls[0].resolve({ transcript: 'Buka kilas balik bulan ini' });
+    await flush();
+
+    assert.equal(calls.length, 1);
+    assert.equal(store.getState().isThinking, false);
+    assert.equal(store.getState().messages.at(-1).followUps[0].target, 'WRAPPED');
+  });
+
+  it('still sends "rekap bulan ini" to the backend', () => {
+    const { api, calls } = fakeApi();
+    const store = createAssistantChatStore(api);
+
+    store.getState().sendMessage('rekap bulan ini');
+    assert.equal(calls.length, 1);
   });
 });

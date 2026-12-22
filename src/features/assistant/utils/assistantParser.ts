@@ -1,6 +1,6 @@
 /**
- * Pure deterministic parser for informal Indonesian financial commands (Sahabat Wondr MVP).
- * Shared by Tier-0 client pre-classifier and mock engine to keep behavior 100% consistent.
+ * Pure, deterministic parser for informal Indonesian financial commands. Shared by the Tier-0
+ * pre-classifier and the mock engine so both read a command the same way.
  */
 
 import { ENV } from '../../../config/env';
@@ -53,8 +53,8 @@ const SPOKEN_AMOUNT_PHRASE_REGEX =
   /\b(?:setengah\s+juta|sejuta|seratus\s+ribu|(?:dua|tiga|empat|lima|enam|tujuh|delapan|sembilan)\s+(?:ratus\s+ribu|puluh\s+ribu|juta))\b/gi;
 
 /**
- * Extracts IDR nominal from informal Indonesian phrases:
- * e.g. "500rb", "500k", "500 ribu", "dua ratus ribu", "1,5 juta", "setengah juta", "Rp 250.000".
+ * IDR amount from informal phrases, e.g. "500rb", "500k", "500 ribu", "dua ratus ribu",
+ * "1,5 juta", "setengah juta", "Rp 250.000".
  */
 export function parseIndonesianAmount(text: string): number | null {
   const normalized = text.toLowerCase().trim();
@@ -82,16 +82,28 @@ export function parseIndonesianAmount(text: string): number | null {
     }
   }
 
-  // Match number + unit: 500rb, 500k, 500 ribu, 1,5 juta, 2.5 jt
+  // "1jt 500rb" / "1 juta 500 ribu" is one amount (1.500.000), not two.
+  const compoundMatch = normalized.match(
+    /(\d+(?:[.,]\d+)?)\s*(?:jt|juta|jeti)\s+(\d{1,3})\s*(?:rb|rbu|ribu|rebu|k)\b/
+  );
+  if (compoundMatch) {
+    const millions = Number(compoundMatch[1].replace(',', '.'));
+    const thousands = Number(compoundMatch[2]);
+    if (Number.isFinite(millions) && millions > 0) {
+      return Math.round(millions * 1_000_000) + thousands * 1_000;
+    }
+  }
+
+  // Match number + unit: 500rb, 500k, 500 ribu, 200rebu, 1,5 juta, 2.5 jt, 2 jeti
   const unitMatch = normalized.match(
-    /(?:rp\s*)?(\d+(?:[.,]\d+)?)\s*(rb|ribu|k|jt|juta)\b/
+    /(?:rp\s*)?(\d+(?:[.,]\d+)?)\s*(rb|rbu|ribu|rebu|k|jt|jeti|juta)\b/
   );
   if (unitMatch) {
     const rawNum = unitMatch[1].replace(',', '.');
     const base = Number(rawNum);
     if (!Number.isFinite(base) || base <= 0) return null;
     const unit = unitMatch[2];
-    if (unit === 'jt' || unit === 'juta') {
+    if (unit === 'jt' || unit === 'juta' || unit === 'jeti') {
       return Math.round(base * 1_000_000);
     }
     return Math.round(base * 1_000);
@@ -151,31 +163,42 @@ export function detectHighLevelIntent(message: string): ParsedHighLevelIntent {
     /\b(habis berapa|berapa|pengeluaran|pemasukan|mutasi|transaksi|jajan|riwayat|cek)\b/.test(
       lower
     ) &&
-    !/\b(transfer|kirim|tf|isi|topup|top-up|bayar)\b/.test(lower)
+    !new RegExp(`\\b(${TRANSFER_VERBS}|isi|topup|top-up|bayar)\\b`).test(lower)
   ) {
     return 'MUTATION_QUERY';
   }
 
   if (
     /\b(isi|topup|top-up|top up|bayar)\b/.test(lower) ||
-    /\b(gopay|ovo|linkaja|listrik|pln|pdam|air)\b/.test(lower)
+    /\b(go\s?pay|ovo|link\s?aja|listrik|pln|pdam|air)\b/.test(lower)
   ) {
     return 'TOPUP_BILL';
   }
 
-  if (/\b(transfer|kirim|tf)\b/.test(lower)) {
+  if (new RegExp(`\\b(${TRANSFER_VERBS})\\b`).test(lower)) {
     return 'TRANSFER';
   }
 
   return 'UNKNOWN';
 }
 
-/**
- * Extracts recipient alias name from transfer commands like "transfer ke Andi 500rb".
- */
+/** Same transfer verbs as Tier0IndonesianParser on nara-services. */
+const TRANSFER_VERBS =
+  'transfer(?:in|kan)?|kirim(?:in|kan)?|ngirim(?:in)?|tf(?:in|kan)?|trf(?:in)?' +
+  '|pindah(?:in|kan)\\s+(?:duit|uang|dana|saldo)';
+
+const RECIPIENT_AFTER_VERB_REGEX =
+  /\b(?:transfer(?:in|kan)?|kirim(?:in|kan)?|ngirim(?:in)?|tf(?:in|kan)?|trf(?:in)?)\s+(?:(?:duit|uang|dana)\s+)?([a-zA-Z][a-zA-Z\s]{1,29})/i;
+
+/** Words that follow a transfer verb without being a recipient: "kirim duit", "transfer lagi". */
+const NOT_A_NAME_AFTER_VERB = new Set([
+  'duit', 'uang', 'dana', 'saldo', 'lagi', 'pakai', 'pake', 'via', 'lewat', 'dari', 'sama', 'juga', 'dong',
+]);
+
+/** Recipient alias from a transfer command, e.g. "transfer ke Andi 500rb" -> "Andi". */
 export function extractRecipientQuery(message: string): string | null {
   const cleaned = message
-    .replace(/(?:rp\s*)?\d+(?:[.,]\d+)?\s*(?:rb|ribu|k|jt|juta)\b/gi, '')
+    .replace(/(?:rp\s*)?\d+(?:[.,]\d+)?\s*(?:rb|rbu|ribu|rebu|k|jt|jeti|juta)\b/gi, '')
     .replace(SPOKEN_AMOUNT_PHRASE_REGEX, '')
     .replace(/(?:rp\s*)?(?:\d{1,3}(?:\.\d{3})+|\d{4,11})\b/gi, '')
     .replace(/\b(mau|tolong|coba|dong|ya|sebesar|senilai|nominal|rupiah)\b/gi, ' ')
@@ -185,6 +208,14 @@ export function extractRecipientQuery(message: string): string | null {
   if (keMatch?.[1]) {
     const candidate = keMatch[1].trim().replace(/\s+/g, ' ');
     return candidate.length >= 2 ? candidate : null;
+  }
+
+  // "tf moci 200rb", "kirimin uang moci 50rb": the name right after the verb.
+  const verbMatch = cleaned.match(RECIPIENT_AFTER_VERB_REGEX);
+  if (verbMatch?.[1]) {
+    const candidate = verbMatch[1].trim().replace(/\s+/g, ' ');
+    const firstWord = candidate.split(' ')[0].toLowerCase();
+    return candidate.length >= 2 && !NOT_A_NAME_AFTER_VERB.has(firstWord) ? candidate : null;
   }
 
   return null;

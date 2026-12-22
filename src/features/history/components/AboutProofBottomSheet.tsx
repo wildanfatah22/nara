@@ -9,9 +9,7 @@ interface AboutProofBottomSheetProps {
   onClose: () => void;
 }
 
-/**
- * Info sheet "Tentang bukti transaksi" matching riwayattransaksi.mp4 (00:39 - 00:40).
- */
+/** Info sheet "Tentang bukti transaksi" (ref: riwayattransaksi.mp4, 00:39-00:40). */
 export function AboutProofBottomSheet({ visible, onClose }: AboutProofBottomSheetProps) {
   return (
     <BottomSheetModal

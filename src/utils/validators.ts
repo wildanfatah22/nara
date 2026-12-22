@@ -7,9 +7,7 @@ export interface AmountValidationResult {
   errorMessage: string | null;
 }
 
-/**
- * Validates transfer nominal against positive integer & available balance minus admin fee.
- */
+/** Whole rupiah, at least Rp10.000, and amount + admin fee must fit the effective balance. */
 export function validateTransferAmount(
   amount: number,
   effectiveBalance: number,
@@ -30,9 +28,7 @@ export function validateTransferAmount(
   return { valid: true, errorMessage: null };
 }
 
-/**
- * Validates saved recipient alias name (1..25 chars).
- */
+/** Saved recipient alias: 1..25 chars after trimming. */
 export function validateRecipientAlias(alias: string): string | null {
   const trimmed = alias.trim();
   if (!trimmed) return 'Nama penerima tidak boleh kosong.';
@@ -42,9 +38,7 @@ export function validateRecipientAlias(alias: string): string | null {
   return null;
 }
 
-/**
- * Validates destination account number (numeric, 6..20 digits).
- */
+/** Destination account number: 6..20 digits, spaces ignored. */
 export function validateAccountNumber(accountNumber: string): string | null {
   const digits = accountNumber.replace(/\s+/g, '');
   if (!/^\d{6,20}$/.test(digits)) {
@@ -53,9 +47,6 @@ export function validateAccountNumber(accountNumber: string): string | null {
   return null;
 }
 
-/**
- * Validates 6-digit numeric PIN.
- */
 export function validatePin(pin: string): boolean {
   return /^\d{6}$/.test(pin);
 }

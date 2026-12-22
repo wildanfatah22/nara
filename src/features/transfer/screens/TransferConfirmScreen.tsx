@@ -4,10 +4,12 @@ import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 import { AlertTriangle, ChevronDown, ChevronUp } from 'lucide-react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { RootStackParamList } from '@/app/navigation/types';
-import { PrimaryButton, ScreenHeader } from '@/components';
+import { ScreenHeader, SlideToConfirm } from '@/components';
 import { useAuthStore } from '@/store/authStore';
 import { colors, radius, spacing, typography } from '@/theme';
 import { formatIDR } from '@/utils/formatters';
+import { DraftExpiredSheet } from '../components/DraftExpiredSheet';
+import { isDraftExpired } from '../utils/draftExpiry';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'TransferConfirm'>;
 
@@ -20,8 +22,9 @@ export function TransferConfirmScreen({ navigation, route }: Props) {
   const insets = useSafeAreaInsets();
   const user = useAuthStore((s) => s.user);
   const [showDetails, setShowDetails] = useState(false);
+  const [isExpired, setIsExpired] = useState(false);
 
-  // Unique per confirmation session to prevent double transfer on retries/double-tap
+  // Idempotency key, one per confirmation session: a retry or double tap cannot debit twice.
   const idempotencyKey = useMemo(() => createIdempotencyKey(), []);
   const qrisDiscount = draft.assistantContext?.qrisPayload?.discountAmount ?? 0;
   const totalAmount = Math.max(0, draft.amount + draft.adminFee - qrisDiscount);
@@ -80,7 +83,6 @@ export function TransferConfirmScreen({ navigation, route }: Props) {
           </View>
         </View>
 
-        {/* Detail Transfer flat white layout with horizontal divider matching screenshot */}
         <View style={styles.detailBlock}>
           <Text style={styles.detailHeading}>
             {isQris ? 'Detail pembayaran' : 'Detail transfer'}
@@ -143,7 +145,6 @@ export function TransferConfirmScreen({ navigation, route }: Props) {
         </View>
       </ScrollView>
 
-      {/* Sticky Footer */}
       <View
         style={[
           styles.footer,
@@ -155,13 +156,19 @@ export function TransferConfirmScreen({ navigation, route }: Props) {
           <Text style={styles.totalValue}>{formatIDR(totalAmount)}</Text>
         </View>
 
-        <PrimaryButton
-          label={isBillOrTopup ? 'Bayar Sekarang' : 'Transfer Sekarang'}
-          onPress={() =>
-            navigation.navigate('PinVerification', { draft, idempotencyKey })
-          }
+        <SlideToConfirm
+          label={isBillOrTopup ? 'Geser untuk bayar' : 'Geser untuk transfer'}
+          onConfirm={() => {
+            if (isDraftExpired(draft)) {
+              setIsExpired(true);
+              return;
+            }
+            navigation.navigate('PinVerification', { draft, idempotencyKey });
+          }}
         />
       </View>
+
+      <DraftExpiredSheet visible={isExpired} onDismiss={() => setIsExpired(false)} />
     </SafeAreaView>
   );
 }

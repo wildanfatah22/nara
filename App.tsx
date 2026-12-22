@@ -1,19 +1,39 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useRef } from 'react';
 import { AppState, StyleSheet, type AppStateStatus } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
-import { QueryClientProvider } from '@tanstack/react-query';
+import NetInfo from '@react-native-community/netinfo';
+import { focusManager, onlineManager, QueryClientProvider } from '@tanstack/react-query';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { RootNavigator } from '@/app/navigation/RootNavigator';
-import { AppErrorBoundary, ComingSoonModal, PrivacyOverlay, TopToast } from '@/components';
+import {
+  AppErrorBoundary,
+  ComingSoonModal,
+  OfflineBanner,
+  PrivacyOverlay,
+  TopToast,
+} from '@/components';
 import { ENV } from '@/config/env';
 import { useAuthStore } from '@/store/authStore';
 import { useUiStore } from '@/store/uiStore';
 import { queryClient } from '@/utils/queryClient';
+import { shouldLogoutOnResume } from '@/utils/sessionIdle';
+
+// React Native has no browser online events: without this, queries never pause while offline
+// and never refetch when the signal comes back (refetchOnReconnect).
+onlineManager.setEventListener((setOnline) =>
+  NetInfo.addEventListener((state) => setOnline(state.isConnected !== false))
+);
+
+/** Own component so the app-switch flag re-renders only the cover, not the whole navigator. */
+function AppPrivacyCover() {
+  const isAppBackgrounded = useUiStore((s) => s.isAppBackgrounded);
+  return <PrivacyOverlay visible={isAppBackgrounded} />;
+}
 
 export default function App() {
   const setIsAppBackgrounded = useUiStore((s) => s.setIsAppBackgrounded);
-  const isAppBackgrounded = useUiStore((s) => s.isAppBackgrounded);
+  const backgroundedAtRef = useRef<number | null>(null);
 
   useEffect(() => {
     const subscription = AppState.addEventListener('change', (nextState: AppStateStatus) => {
@@ -27,11 +47,26 @@ export default function App() {
 
       const isInactiveOrBg = nextState === 'background' || nextState === 'inactive';
       setIsAppBackgrounded(isInactiveOrBg);
+      // Refetch stale queries (balances, history) when the user comes back.
+      focusManager.setFocused(nextState === 'active');
+
+      if (isInactiveOrBg) {
+        // iOS goes inactive → background; keep the first timestamp.
+        backgroundedAtRef.current ??= Date.now();
+        // Persisted, so a cold boot after the app is swiped away knows how long it was closed.
+        useAuthStore.getState().setLeftAppAt(backgroundedAtRef.current);
+        return;
+      }
 
       if (nextState === 'active') {
-        const { isAuthenticated, lastActivityAt, logout, touchActivity } =
-          useAuthStore.getState();
-        if (isAuthenticated && Date.now() - lastActivityAt > ENV.SESSION_IDLE_TIMEOUT_MS) {
+        const backgroundedAt = backgroundedAtRef.current;
+        backgroundedAtRef.current = null;
+        useAuthStore.getState().setLeftAppAt(null);
+        const { isAuthenticated, logout, touchActivity } = useAuthStore.getState();
+        if (
+          isAuthenticated &&
+          shouldLogoutOnResume(backgroundedAt, Date.now(), ENV.SESSION_IDLE_TIMEOUT_MS)
+        ) {
           void logout();
         } else {
           touchActivity();
@@ -51,8 +86,9 @@ export default function App() {
             <RootNavigator />
           </AppErrorBoundary>
           <ComingSoonModal />
+          <OfflineBanner />
           <TopToast />
-          <PrivacyOverlay visible={isAppBackgrounded} />
+          <AppPrivacyCover />
         </QueryClientProvider>
       </SafeAreaProvider>
     </GestureHandlerRootView>

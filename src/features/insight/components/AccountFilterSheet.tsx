@@ -13,9 +13,7 @@ interface AccountFilterSheetProps {
   onApply: (selectedIds: string[]) => void;
 }
 
-/**
- * Multi-select "Pilih rekening" bottom sheet matching insightrekap.mp4 (00:05 - 00:08).
- */
+/** Multi-select "Pilih rekening" bottom sheet (ref: insightrekap.mp4, 00:05-00:08). */
 export function AccountFilterSheet({
   visible,
   accounts,

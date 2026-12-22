@@ -13,6 +13,7 @@ import { useRecurringActions } from './useRecurringSchedules';
 import { useRewardsActions } from './useRewards';
 import { useCreateSplitBill } from './useSplitBill';
 import type { NaraFollowUpChip } from '../utils/naraCompanionHelpers';
+import { resolveShortcutTarget } from '../utils/menuShortcuts';
 
 type Navigation = NativeStackNavigationProp<RootStackParamList>;
 
@@ -105,6 +106,15 @@ export function useAssistantCardActions({
       onAcceptQuest: acceptQuest,
       onClaimQuest: claimQuestReward,
       onOpenRewardsWallet: () => navigation.navigate('RewardsWallet'),
+      onOpenShortcut: (shortcutId) => {
+        const target = resolveShortcutTarget(shortcutId);
+        if (!target) return;
+        if (target.route === 'AllAccounts') {
+          navigation.navigate('AllAccounts', target.params);
+        } else {
+          navigation.navigate(target.route);
+        }
+      },
     }),
     [acceptQuest, claimQuestReward, createRecurring, createSplitBill, navigation, sendMessage]
   );

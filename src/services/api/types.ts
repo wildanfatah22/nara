@@ -296,6 +296,7 @@ export type AssistantIntentType =
   | 'RECURRING_INTENT'
   | 'SPENDING_ANOMALY'
   | 'QUEST_PROGRESS'
+  | 'NAVIGATION'
   | 'CLARIFICATION'
   | 'GENERAL_HELP'
   | 'OUT_OF_SCOPE';
@@ -604,6 +605,17 @@ export interface AssistantQuestProgressPayload {
   availableVoucherCount: number;
 }
 
+export interface AssistantNavigationShortcut {
+  id: string;
+  label: string;
+}
+
+/** Buttons that open an existing app screen ("kartu kreditku di mana?"). */
+export interface AssistantNavigationPayload {
+  kind: 'NAVIGATION';
+  shortcuts: AssistantNavigationShortcut[];
+}
+
 export type AssistantPayload =
   | AssistantTransferPayload
   | AssistantDisambiguationPayload
@@ -616,6 +628,7 @@ export type AssistantPayload =
   | AssistantRecurringPayload
   | AssistantSpendingAnomalyPayload
   | AssistantQuestProgressPayload
+  | AssistantNavigationPayload
   | null;
 
 export interface SplitBillCreateRequest {
@@ -670,7 +683,7 @@ export interface AssistantChatRequest {
   message: string;
   preferredSourceAccountId?: string;
   selectedOptionId?: string;
-  /** Non-authoritative Tier-0 hint for Layer 2 Gateway fast-path routing */
+  /** Tier-0 hint for Layer 2 Gateway fast-path routing. Advisory only; the backend decides. */
   intentHint?: AssistantClientIntentHint;
 }
 
@@ -865,9 +878,7 @@ export interface QrisPaymentExecuteRequest {
   pin: string;
 }
 
-/**
- * Shared contract implemented by both real HTTP client and stateful mock adapter.
- */
+/** Implemented by both the HTTP client and the stateful mock adapter. */
 export interface WondrApiService {
   login(payload: LoginRequest): Promise<AuthSessionData>;
   biometricLogin(payload: BiometricLoginRequest): Promise<AuthSessionData>;

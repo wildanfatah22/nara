@@ -6,6 +6,9 @@ const MAX_TRANSFER_PROMPTS = 2;
 const TRANSFER_EXAMPLE_AMOUNTS = ['200rb', '500rb'] as const;
 const TOPUP_EXAMPLE_AMOUNT = '100rb';
 
+/** Shows that NARA can also point to a menu the user cannot find. */
+const MENU_FINDER_PROMPT = 'Kartu kreditku di mana?';
+
 const INSIGHT_PROMPTS = [
   'Kenapa pengeluaran bulan ini bengkak?',
   'Bulan ini habis berapa buat makan?',
@@ -24,8 +27,8 @@ function firstName(alias: string): string {
 
 /**
  * Picks up to two distinct recipients (recent transfers first, then saved ones) and the
- * first linked e-wallet. Returns no transfer/top-up prompts when the user has none, rather
- * than inventing names the backend would not find.
+ * first linked e-wallet. No contacts/e-wallets means no transfer/top-up prompts: made-up names
+ * would not resolve on the backend.
  */
 export function buildAssistantSuggestions(
   recentRecipients: readonly RecipientItem[],
@@ -65,6 +68,6 @@ export function buildQuickPrompts(
   if (capabilities.recurringSchedules) {
     prompts.push('Jadwalin transfer uang kos 1,5jt ke Dewi tiap tanggal 1');
   }
-  prompts.push(...INSIGHT_PROMPTS);
+  prompts.push(...INSIGHT_PROMPTS, MENU_FINDER_PROMPT);
   return prompts;
 }

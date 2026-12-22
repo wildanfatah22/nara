@@ -6,8 +6,8 @@ export interface VoiceErrorFeedback {
 }
 
 /**
- * Removes explicit Content-Type when sending FormData so React Native XMLHttpRequest
- * auto-generates the exact multipart/form-data boundary header.
+ * Drops the explicit Content-Type for FormData so React Native's XMLHttpRequest sets the
+ * multipart/form-data header with the right boundary.
  */
 export function stripContentTypeForFormData(
   data: unknown,
@@ -28,15 +28,22 @@ export function stripContentTypeForFormData(
   }
 }
 
-/**
- * Maps backend/network STT failures into clear user & assistant messages instead of a generic error.
- */
+/** Specific user and assistant messages for each backend/network STT failure. */
 export function formatVoiceErrorFeedback(
   err: unknown,
   simulatedTranscript?: string
 ): VoiceErrorFeedback {
   const sim = simulatedTranscript?.trim();
   if (err instanceof ApiClientError) {
+    // Voice endpoints missing on the server (STT switched off): the server text is a generic
+    // English "not found", so answer in our own words.
+    if (err.status === 404 || err.status === 501) {
+      return {
+        userBubbleText: sim || 'Fitur suara sedang dinonaktifkan',
+        assistantReplyText:
+          'Fitur perintah suara sedang dinonaktifkan sementara. Ketik perintahmu langsung di chat, ya.',
+      };
+    }
     switch (err.code) {
       case 'FEATURE_MAINTENANCE':
         return {

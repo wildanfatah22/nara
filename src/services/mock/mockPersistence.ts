@@ -71,7 +71,7 @@ export async function savePersistedMockDb(db: MockDbState): Promise<void> {
     };
     await storage.setItem(MOCK_DB_STORAGE_KEY, JSON.stringify(slice));
   } catch {
-    // Abaikan error penyimpanan agar mock runtime tetap lancar
+    // A failed save must not break the mock runtime.
   }
 }
 
@@ -81,6 +81,6 @@ export async function clearPersistedMockDb(): Promise<void> {
   try {
     await storage.removeItem(MOCK_DB_STORAGE_KEY);
   } catch {
-    // Abaikan error penghapusan
+    // Ignore delete failures.
   }
 }

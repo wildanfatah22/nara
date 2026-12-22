@@ -4,7 +4,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { QrCode, Send } from 'lucide-react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { RootStackParamList } from '@/app/navigation/types';
-import { SkeletonShimmer, ScreenHeader } from '@/components';
+import { QueryErrorState, SkeletonShimmer, ScreenHeader } from '@/components';
 import type { CategoryTransactionItem } from '@/services/api/types';
 import { useUiStore } from '@/store/uiStore';
 import { colors, radius, spacing, typography } from '@/theme';
@@ -43,7 +43,14 @@ export function CategoryTransactionsScreen({ navigation, route }: Props) {
     <SafeAreaView style={styles.safeArea}>
       <ScreenHeader title={data?.categoryName ?? categoryName} />
 
-      {query.isLoading || !data ? (
+      {query.isError && !data ? (
+        <QueryErrorState
+          subject="transaksi kategori ini"
+          onRetry={() => void query.refetch()}
+          isRetrying={query.isFetching}
+          style={styles.skeletonWrap}
+        />
+      ) : query.isLoading || !data ? (
         <View style={styles.skeletonWrap}>
           <SkeletonShimmer height={96} borderRadius={radius.lg} />
           <SkeletonShimmer height={64} borderRadius={radius.md} />

@@ -1,29 +1,21 @@
 import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import { NaraMascot } from '@/components';
 import { colors, spacing, typography } from '@/theme';
 import type { OptimisticNaraThinking } from '../../utils/tier0PreClassifier';
 
-/** List footer while NARA is working on a reply. */
+/** List footer while NARA is working on a reply; her thinking pose shows in the header. */
 export function ChatThinkingRow({ reaction }: { reaction: OptimisticNaraThinking }) {
   return (
-    <View style={styles.row} accessibilityLiveRegion="polite">
-      <NaraMascot variant="head" mood={reaction.mood} size={28} backdrop="ivory" animated />
-      <View style={styles.bubble}>
-        <Text style={styles.text}>{reaction.captionHint}</Text>
-      </View>
+    <View style={styles.bubble} accessibilityLiveRegion="polite">
+      <Text style={styles.text}>{reaction.captionHint}</Text>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  row: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    gap: spacing.sm,
-    marginTop: spacing.md,
-  },
   bubble: {
+    alignSelf: 'flex-start',
+    marginTop: spacing.md,
     backgroundColor: colors.tileGray,
     borderRadius: 18,
     borderTopLeftRadius: 6,

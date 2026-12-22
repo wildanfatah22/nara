@@ -1,8 +1,8 @@
 import React, { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { ChevronRight } from 'lucide-react-native';
-import { NaraMascot, SkeletonShimmer } from '@/components';
-import { useTransaksiData } from '@/features/transaksi/hooks/useTransaksiData';
+import { NaraMascot, QueryErrorState, SkeletonShimmer } from '@/components';
+import { useAccounts } from '@/features/transaksi/hooks/useTransaksiData';
 import type { FinancialRecapCategory, RecapType } from '@/services/api/types';
 import { useUiStore } from '@/store/uiStore';
 import { colors, radius, spacing, typography } from '@/theme';
@@ -35,7 +35,7 @@ export function InsightTabView({
   const setSelectedAccountIds = useUiStore((s) => s.setSelectedInsightAccountIds);
   const selectedPeriod = useUiStore((s) => s.selectedInsightPeriod);
 
-  const { accounts } = useTransaksiData();
+  const { accounts } = useAccounts();
   const highlightQuery = useInsightHighlight();
   const recapQuery = useFinancialRecap(selectedPeriod, selectedAccountIds, recapType);
 
@@ -69,6 +69,12 @@ export function InsightTabView({
             highlight={highlightQuery.data}
             onPressDetail={() => onOpenHighlightDetail(highlightQuery.data.id)}
           />
+        ) : highlightQuery.isError ? (
+          <QueryErrorState
+            subject="highlight"
+            onRetry={() => void highlightQuery.refetch()}
+            isRetrying={highlightQuery.isFetching}
+          />
         ) : (
           <SkeletonShimmer height={124} borderRadius={radius.lg} />
         )}
@@ -83,6 +89,12 @@ export function InsightTabView({
           onOpenAccountFilter={() => setFilterVisible(true)}
           onPressMore={onOpenRekapDetail}
           onPressCategory={(cat) => onOpenCategoryTransactions(cat, recapType)}
+        />
+      ) : recapQuery.isError ? (
+        <QueryErrorState
+          subject="rekap keuangan"
+          onRetry={() => void recapQuery.refetch()}
+          isRetrying={recapQuery.isFetching}
         />
       ) : (
         <SkeletonShimmer height={280} borderRadius={radius.lg} />

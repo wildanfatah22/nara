@@ -45,6 +45,13 @@ const DIMENSIONS = {
   lg: { box: 54, iconSize: 24, borderWidth: 2 },
 } as const;
 
+/** Badge tier in Indonesian, for labels next to a badge. */
+export const BADGE_TIER_LABEL: Record<BadgeTier, string> = {
+  BRONZE: 'Perunggu',
+  SILVER: 'Perak',
+  GOLD: 'Emas',
+};
+
 export function BadgeIcon({ iconKey, tier, unlocked, size = 'md' }: BadgeIconProps) {
   const dim = DIMENSIONS[size] ?? DIMENSIONS.md;
   const tierPalette = TIER_VISUAL[tier] ?? TIER_VISUAL.BRONZE;

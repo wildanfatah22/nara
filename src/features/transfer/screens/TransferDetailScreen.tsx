@@ -7,7 +7,6 @@ import {
   ScrollView,
   StyleSheet,
   Text,
-  TextInput,
   View,
 } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -22,8 +21,16 @@ import {
 } from 'lucide-react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { RootStackParamList } from '@/app/navigation/types';
-import { BottomSheetModal, CustomNumpad, PrimaryButton, SourceAccountPickerModal, ScreenHeader } from '@/components';
-import { useTransaksiData } from '@/features/transaksi/hooks/useTransaksiData';
+import {
+  BottomSheetModal,
+  CustomNumpad,
+  PrimaryButton,
+  ScreenHeader,
+  SheetHandle,
+  SourceAccountPickerModal,
+  TextField,
+} from '@/components';
+import { useAccounts } from '@/features/transaksi/hooks/useTransaksiData';
 import type { TransferMethodOption, TransferPurposeOption } from '@/services/api/types';
 import { useUiStore } from '@/store/uiStore';
 import { colors, radius, spacing, typography } from '@/theme';
@@ -45,7 +52,7 @@ export function TransferDetailScreen({ navigation, route }: Props) {
   const insets = useSafeAreaInsets();
   const openComingSoon = useUiStore((s) => s.openComingSoon);
 
-  const { accounts } = useTransaksiData();
+  const { accounts } = useAccounts();
   const [selectedSourceId, setSelectedSourceId] = useState<string | null>(null);
   const [sourcePickerVisible, setSourcePickerVisible] = useState(false);
   const sourceAccount =
@@ -104,7 +111,6 @@ export function TransferDetailScreen({ navigation, route }: Props) {
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
         >
-          {/* Recipient Header */}
           <View style={styles.recipientRow}>
             <View style={styles.avatar}>
               <Text style={styles.avatarText}>{inquiry.recipient.initials}</Text>
@@ -119,7 +125,7 @@ export function TransferDetailScreen({ navigation, route }: Props) {
             </View>
           </View>
 
-          {/* Nominal Input Display (Triggers in-app CustomNumpad, NEVER OS keyboard) */}
+          {/* Opens the in-app CustomNumpad, never the OS keyboard. */}
           <View style={styles.nominalBlock}>
             <Text style={styles.fieldCaption}>Nominal</Text>
             <Pressable
@@ -145,7 +151,6 @@ export function TransferDetailScreen({ navigation, route }: Props) {
             ) : null}
           </View>
 
-          {/* Sumber Dana */}
           <View style={styles.fieldGroup}>
             <View style={styles.sumberHeader}>
               <Text style={styles.fieldCaption}>Sumber dana</Text>
@@ -180,7 +185,6 @@ export function TransferDetailScreen({ navigation, route }: Props) {
             </Pressable>
           </View>
 
-          {/* Metode Transfer */}
           <View style={styles.fieldGroup}>
             <Text style={styles.fieldCaption}>Metode transfer</Text>
             <Pressable
@@ -201,7 +205,6 @@ export function TransferDetailScreen({ navigation, route }: Props) {
             ) : null}
           </View>
 
-          {/* Tujuan Transaksi */}
           <View style={styles.fieldGroup}>
             <Text style={styles.fieldCaption}>Tujuan transaksi</Text>
             <Pressable
@@ -217,16 +220,14 @@ export function TransferDetailScreen({ navigation, route }: Props) {
             </Pressable>
           </View>
 
-          {/* Catatan */}
           <View style={styles.fieldGroup}>
-            <TextInput
+            <TextField
               value={note}
               onFocus={() => setIsNumpadVisible(false)}
               onChangeText={(txt) => setNote(txt.slice(0, MAX_TRANSFER_NOTE_LENGTH))}
               maxLength={MAX_TRANSFER_NOTE_LENGTH}
               placeholder="Catatan (opsional)"
-              placeholderTextColor={colors.textMuted}
-              style={styles.noteInput}
+              accessibilityLabel="Catatan"
             />
             <Text style={styles.noteCounter}>
               {note.length}/{MAX_TRANSFER_NOTE_LENGTH}
@@ -265,14 +266,14 @@ export function TransferDetailScreen({ navigation, route }: Props) {
         )}
       </KeyboardAvoidingView>
 
-      {/* Picker Modal for Transfer Method / Purpose */}
+      {/* One picker modal for both transfer method and purpose. */}
       <BottomSheetModal
         visible={activePicker !== null}
         onClose={() => setActivePicker(null)}
         sheetStyle={styles.sheet}
         extraBottomPadding={0}
       >
-        <View style={styles.handle} />
+        <SheetHandle style={styles.handle} />
         <Text style={styles.sheetTitle}>
           {activePicker === 'METHOD'
             ? 'Pilih Metode Transfer'
@@ -429,15 +430,6 @@ const styles = StyleSheet.create({
     ...typography.bodyBold,
     color: colors.textPrimary,
   },
-  noteInput: {
-    borderWidth: 1,
-    borderColor: colors.borderLight,
-    borderRadius: radius.md,
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.md,
-    ...typography.body,
-    color: colors.textPrimary,
-  },
   noteCounter: {
     ...typography.caption,
     color: colors.textMuted,
@@ -469,11 +461,6 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
   },
   handle: {
-    width: 40,
-    height: 4,
-    borderRadius: 2,
-    backgroundColor: colors.borderLight,
-    alignSelf: 'center',
     marginBottom: spacing.sm,
   },
   sheetTitle: {

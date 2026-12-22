@@ -10,7 +10,7 @@ import {
 } from 'lucide-react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { RootStackParamList } from '@/app/navigation/types';
-import { SkeletonShimmer, ScreenHeader } from '@/components';
+import { QueryErrorState, SkeletonShimmer, ScreenHeader } from '@/components';
 import { useGrowthOverview } from '@/features/growth/hooks/useGrowthData';
 import { useUiStore } from '@/store/uiStore';
 import { colors, radius, spacing, typography } from '@/theme';
@@ -20,7 +20,7 @@ type Props = NativeStackScreenProps<RootStackParamList, 'PensionDetail'>;
 
 export function PensionDetailScreen({ navigation }: Props) {
   const openComingSoon = useUiStore((s) => s.openComingSoon);
-  const { data, isLoading } = useGrowthOverview();
+  const { data, isPending, isError, isFetching, refetch } = useGrowthOverview();
 
   const portfolio = data?.portfolio ?? {
     categoryName: 'Dana Pensiun',
@@ -50,7 +50,13 @@ export function PensionDetailScreen({ navigation }: Props) {
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
       >
-        {isLoading ? (
+        {isError && !data ? (
+          <QueryErrorState
+            subject="data Dana Pensiun"
+            onRetry={() => void refetch()}
+            isRetrying={isFetching}
+          />
+        ) : isPending ? (
           <SkeletonShimmer height={140} borderRadius={radius.lg} />
         ) : (
           <View style={styles.summaryCard}>
@@ -106,35 +112,37 @@ export function PensionDetailScreen({ navigation }: Props) {
           </Pressable>
         </View>
 
-        <Pressable
-          onPress={() => openComingSoon('Detail Simponi Moderat')}
-          style={({ pressed }) => [styles.dplkAccountCard, pressed && styles.pressed]}
-        >
-          <View style={styles.dplkTop}>
-            <View style={styles.dplkBadge}>
-              <Text style={styles.dplkBadgeText}>SM</Text>
+        {data ? (
+          <Pressable
+            onPress={() => openComingSoon('Detail Simponi Moderat')}
+            style={({ pressed }) => [styles.dplkAccountCard, pressed && styles.pressed]}
+          >
+            <View style={styles.dplkTop}>
+              <View style={styles.dplkBadge}>
+                <Text style={styles.dplkBadgeText}>SM</Text>
+              </View>
+              <View style={styles.dplkInfo}>
+                <Text style={styles.dplkName}>Simponi Moderat</Text>
+                <Text style={styles.dplkNumber}>810000000001 · IDR</Text>
+              </View>
+              <ChevronRight size={18} color={colors.textSecondary} />
             </View>
-            <View style={styles.dplkInfo}>
-              <Text style={styles.dplkName}>Simponi Moderat</Text>
-              <Text style={styles.dplkNumber}>810000000001 · IDR</Text>
+
+            <View style={styles.dplkDivider} />
+
+            <View style={styles.dplkKv}>
+              <Text style={styles.dplkKey}>Saldo terkumpul</Text>
+              <Text style={styles.dplkValBold}>{formatIDR(portfolio.totalValue)}</Text>
             </View>
-            <ChevronRight size={18} color={colors.textSecondary} />
-          </View>
-
-          <View style={styles.dplkDivider} />
-
-          <View style={styles.dplkKv}>
-            <Text style={styles.dplkKey}>Saldo terkumpul</Text>
-            <Text style={styles.dplkValBold}>{formatIDR(portfolio.totalValue)}</Text>
-          </View>
-          <View style={styles.dplkKv}>
-            <Text style={styles.dplkKey}>Pengembangan</Text>
-            <Text style={styles.growthValue}>
-              {formatSignedIDR(portfolio.growthAmount)} (
-              {formatPercentage(portfolio.growthPercentage, 2)})
-            </Text>
-          </View>
-        </Pressable>
+            <View style={styles.dplkKv}>
+              <Text style={styles.dplkKey}>Pengembangan</Text>
+              <Text style={styles.growthValue}>
+                {formatSignedIDR(portfolio.growthAmount)} (
+                {formatPercentage(portfolio.growthPercentage, 2)})
+              </Text>
+            </View>
+          </Pressable>
+        ) : null}
 
         <View style={styles.bottomSponsorPill}>
           <Text style={styles.metaText}>

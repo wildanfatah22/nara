@@ -16,6 +16,7 @@ import {
   parseRecurringCommand,
   parseSplitBillCommand,
 } from './assistantParser';
+import { matchMenuShortcutReply } from '@/features/assistant/utils/menuShortcuts';
 import { EXPENSE_CATEGORY_META, type MockDbState } from './mockDb';
 
 const BI_FAST_FEE = 2500;
@@ -152,7 +153,7 @@ export function processAssistantChat(
     };
   }
 
-  // Direct disambiguation or multi-option selection if selectedOptionId provided
+  // selectedOptionId: the user already picked an option, skip intent detection.
   if (request.selectedOptionId) {
     const selectedBill = db.topupBillOptions.find((o) => o.id === request.selectedOptionId);
     if (selectedBill) {
@@ -443,7 +444,7 @@ export function processAssistantChat(
     };
   }
 
-  // --- F-2.1: Conversational Mutation Query (100% Deterministic) ---
+  // --- F-2.1: Conversational Mutation Query (deterministic, no AI math) ---
   if (highLevel === 'MUTATION_QUERY') {
     const criteria = parseMutationCriteria(message);
     const targetType = criteria.isIncomeQuery ? 'INCOME' : 'EXPENSE';
@@ -585,7 +586,7 @@ export function processAssistantChat(
         r.accountHolderName.toLowerCase().includes(qLower)
     );
 
-    // Edge Case 2: Recipient not found
+    // Edge case 2: recipient not found.
     if (matchedRecipients.length === 0) {
       return {
         intentId,
@@ -598,7 +599,7 @@ export function processAssistantChat(
       };
     }
 
-    // Edge Case 1: Ambiguity (multiple recipients match) -> never guess!
+    // Edge case 1: several recipients match. Ask, never guess.
     if (matchedRecipients.length > 1) {
       const candidates: AssistantRecipientCandidate[] = matchedRecipients.map((r) => ({
         id: r.id,
@@ -626,7 +627,7 @@ export function processAssistantChat(
 
     const target = matchedRecipients[0];
 
-    // Edge Case 4a: Missing nominal
+    // Edge case 4a: no amount given.
     if (!amount || amount <= 0) {
       return {
         intentId,
@@ -636,7 +637,7 @@ export function processAssistantChat(
       };
     }
 
-    // Edge Case 3: Insufficient balance check BEFORE PIN screen
+    // Edge case 3: insufficient balance, caught before the PIN screen.
     const sourceAccount =
       db.accounts.find((a) => a.id === request.preferredSourceAccountId) ?? db.accounts[0];
     const totalNeeded = amount + BI_FAST_FEE;
@@ -669,7 +670,7 @@ export function processAssistantChat(
       };
     }
 
-    // Edge Case 4b: Extreme amount (> 5x average transfer)
+    // Edge case 4b: amount above 5x the average transfer.
     const avgTransfer = getAverageOutgoingTransfer(db);
     const isExtremeAmount = amount > avgTransfer * EXTREME_TRANSFER_MULTIPLIER;
     const extremeWarningText = isExtremeAmount
@@ -699,6 +700,19 @@ export function processAssistantChat(
         isExtremeAmount,
         extremeWarningText,
       },
+    };
+  }
+
+  const menuReply = matchMenuShortcutReply(message);
+  if (menuReply) {
+    return {
+      intentId,
+      intentType: 'NAVIGATION',
+      replyText: menuReply.replyText,
+      payload:
+        menuReply.shortcuts.length > 0
+          ? { kind: 'NAVIGATION', shortcuts: menuReply.shortcuts }
+          : null,
     };
   }
 

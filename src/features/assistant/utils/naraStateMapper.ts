@@ -1,5 +1,6 @@
 import type { NaraMood, NaraPose, NaraProp } from '@/components';
 import type { AssistantIntentType, AssistantPayload } from '@/services/api/types';
+import { MENU_SHORTCUT_REPLY_LIMIT } from './menuShortcuts';
 
 export interface NaraReaction {
   mood: NaraMood;
@@ -19,9 +20,8 @@ export type NaraScreenContext =
   | 'profile_rpg';
 
 /**
- * Deterministic mapping from AssistantPayload & live UI flags to NARA mood/pose/prop.
- * Follows Character Style Guide Page 6 & Page 8 (financial/security flows use happy, calm, or confident;
- * warnings/errors use gentle concerned).
+ * Deterministic AssistantPayload + UI flags -> NARA mood/pose/prop. Per Character Style Guide
+ * pages 6 and 8: financial/security flows use happy, calm or confident; warnings/errors use gentle concerned.
  */
 export function mapAssistantPayloadToNara(
   payload: AssistantPayload | null | undefined,
@@ -157,6 +157,17 @@ export function mapAssistantPayloadToNara(
         pose: 'walking',
         prop: 'none',
         captionHint: 'Sedikit lagi targetmu tercapai!',
+      };
+
+    case 'NAVIGATION':
+      return {
+        mood: 'happy',
+        pose: 'pointing',
+        prop: 'none',
+        captionHint:
+          payload.shortcuts.length > MENU_SHORTCUT_REPLY_LIMIT
+            ? 'Mau buka menu yang mana?'
+            : 'Ini menu yang kamu cari',
       };
   }
 }

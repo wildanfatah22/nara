@@ -16,9 +16,16 @@ import {
 } from 'lucide-react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { RootStackParamList } from '@/app/navigation/types';
-import { BottomSheetModal, CustomNumpad, SourceAccountPickerModal, ScreenHeader } from '@/components';
+import {
+  BottomSheetModal,
+  CustomNumpad,
+  ScreenHeader,
+  SheetHandle,
+  SourceAccountPickerModal,
+} from '@/components';
 import { useRewardsWallet } from '@/features/assistant/hooks/useRewards';
-import { useTransaksiData } from '@/features/transaksi/hooks/useTransaksiData';
+import { useAccounts } from '@/features/transaksi/hooks/useTransaksiData';
+import { VoucherTicket } from '@/features/assistant/components/VoucherTicket';
 import { useNumpadAmount } from '@/features/transfer/hooks/useNumpadAmount';
 import { draftFromQris } from '@/features/transfer/utils/transferDraftBuilders';
 import { useUiStore } from '@/store/uiStore';
@@ -34,7 +41,7 @@ const QRIS_MIN_AMOUNT = 1000;
 
 export function QrisPaymentScreen({ navigation, route }: Props) {
   const insets = useSafeAreaInsets();
-  const { accounts } = useTransaksiData();
+  const { accounts } = useAccounts();
   const { data: rewardsWallet } = useRewardsWallet();
   const selectedVoucherId = useUiStore((s) => s.selectedVoucherId);
   const setSelectedVoucherId = useUiStore((s) => s.setSelectedVoucherId);
@@ -113,7 +120,6 @@ export function QrisPaymentScreen({ navigation, route }: Props) {
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
       >
-        {/* Merchant Identity Row */}
         <View style={styles.merchantRow}>
           <View style={styles.merchantAvatar}>
             <Text style={styles.merchantInitials}>
@@ -127,7 +133,6 @@ export function QrisPaymentScreen({ navigation, route }: Props) {
           </View>
         </View>
 
-        {/* Nominal Input with Teal Underline */}
         <View style={styles.nominalSection}>
           <Text style={styles.fieldLabel}>Nominal</Text>
           <View style={styles.nominalLineWrap}>
@@ -160,7 +165,6 @@ export function QrisPaymentScreen({ navigation, route }: Props) {
           ) : null}
         </View>
 
-        {/* Sumber Dana Section with Eye Toggle */}
         <View style={styles.sourceSection}>
           <View style={styles.sourceHeaderRow}>
             <Text style={styles.fieldLabel}>Sumber dana</Text>
@@ -201,7 +205,6 @@ export function QrisPaymentScreen({ navigation, route }: Props) {
         </View>
       </ScrollView>
 
-      {/* Bottom Numpad + Selesai CTA matching screenshot */}
       <View
         style={[
           styles.numpadDock,
@@ -234,7 +237,7 @@ export function QrisPaymentScreen({ navigation, route }: Props) {
         sheetStyle={styles.sheet}
         extraBottomPadding={0}
       >
-        <View style={styles.handle} />
+        <SheetHandle style={styles.handle} />
         <Text style={styles.sheetTitle}>Pilih Voucher QRIS</Text>
 
         <Pressable
@@ -259,17 +262,11 @@ export function QrisPaymentScreen({ navigation, route }: Props) {
                 setSelectedVoucherId(v.id);
                 setVoucherPickerVisible(false);
               }}
-              style={styles.optionRow}
+              style={({ pressed }) => [styles.ticketOption, pressed && styles.ticketPressed]}
+              accessibilityRole="button"
+              accessibilityState={{ selected }}
             >
-              <View>
-                <Text style={styles.optionTitle}>{v.title}</Text>
-                <Text style={styles.optionSub}>
-                  Potongan {formatIDR(v.discountAmount)} · {v.expiryLabel}
-                </Text>
-              </View>
-              {selected ? (
-                <Check size={18} color={colors.brandTealPressed} />
-              ) : null}
+              <VoucherTicket voucher={v} isSelected={selected} />
             </Pressable>
           );
         })}
@@ -415,11 +412,6 @@ const styles = StyleSheet.create({
     gap: spacing.md,
   },
   handle: {
-    alignSelf: 'center',
-    width: 40,
-    height: 4,
-    borderRadius: 2,
-    backgroundColor: colors.borderLight,
     marginBottom: spacing.xs,
   },
   sheetTitle: {
@@ -438,9 +430,11 @@ const styles = StyleSheet.create({
     ...typography.bodyMedium,
     color: colors.textPrimary,
   },
-  optionSub: {
-    ...typography.caption,
-    color: colors.textSecondary,
+  ticketOption: {
+    marginTop: spacing.sm,
+  },
+  ticketPressed: {
+    opacity: 0.8,
   },
   pressed: {
     opacity: 0.78,

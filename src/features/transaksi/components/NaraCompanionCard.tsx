@@ -21,14 +21,14 @@ const CARD_POKE_LINES = [
 ] as const;
 
 const CARD_RADIUS = 28;
-const NARA_SIZE = 120;
-/** How far NARA's head pokes above the card's top edge. */
-const NARA_OVERFLOW = 44;
+const NARA_SIZE = 140;
+/** Room kept free on the right of the text for NARA (its render is narrower than its box). */
+const TEXT_CLEARANCE = 112;
 const INK = colors.surfaceDark;
 
 /**
- * Home companion card: a flat wondr-teal block with NARA bursting out of the top edge,
- * one line in NARA's own voice, a streak sticker and three actions.
+ * Home companion card: a flat wondr-teal block with NARA standing on a lime blob in the
+ * top-right corner, one line in NARA's own voice, a streak sticker and three actions.
  */
 export function NaraCompanionCard({
   onPressAskChat,
@@ -113,13 +113,12 @@ export function NaraCompanionCard({
         </View>
       </View>
 
-      {/* Outside the clip so NARA can pop above the card. */}
+      {/* Above the action row, on the lime blob. */}
       <View style={styles.naraSlot} pointerEvents="box-none">
         <NaraMascot
           variant="full"
           mood={summary.mood}
           pose={summary.pose}
-          prop={summary.prop}
           size={NARA_SIZE}
           backdrop="none"
           animated
@@ -134,7 +133,7 @@ export function NaraCompanionCard({
 
 const styles = StyleSheet.create({
   wrapper: {
-    marginTop: NARA_OVERFLOW,
+    position: 'relative',
   },
   card: {
     backgroundColor: colors.brandTeal,
@@ -155,7 +154,9 @@ const styles = StyleSheet.create({
     alignItems: 'flex-end',
   },
   textCol: {
-    paddingRight: NARA_SIZE - spacing.sm,
+    paddingRight: TEXT_CLEARANCE,
+    // Keeps the action row below NARA's feet even when there is no streak sticker.
+    minHeight: NARA_SIZE - spacing.lg * 2,
     alignItems: 'flex-start',
     gap: spacing.sm,
   },
@@ -229,8 +230,8 @@ const styles = StyleSheet.create({
   },
   naraSlot: {
     position: 'absolute',
-    top: -NARA_OVERFLOW,
-    right: spacing.xs,
+    top: spacing.xs,
+    right: -spacing.sm,
   },
   pressed: {
     opacity: 0.8,

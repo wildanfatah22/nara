@@ -18,7 +18,7 @@ import {
 } from 'lucide-react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { RootStackParamList } from '@/app/navigation/types';
-import { BottomSheetModal } from '@/components';
+import { BottomSheetModal, SheetHandle } from '@/components';
 import { useUiStore } from '@/store/uiStore';
 import { colors, radius, spacing, typography } from '@/theme';
 
@@ -179,7 +179,7 @@ export function QrisScannerScreen({ navigation }: Props) {
         <View style={styles.bannerLeft}>
           <Globe size={18} color="#0D7D72" />
           <Text style={styles.bannerText} numberOfLines={1}>
-            <Text style={styles.bannerBold}>BARU</Text> — Scan QR juga bisa di
+            <Text style={styles.bannerBold}>Baru:</Text> scan QR juga bisa di
             negara-negara ini.
           </Text>
         </View>
@@ -226,7 +226,7 @@ export function QrisScannerScreen({ navigation }: Props) {
         sheetStyle={styles.modalSheet}
         extraBottomPadding={0}
       >
-        <View style={styles.modalHandle} />
+        <SheetHandle />
         <Text style={styles.modalTitle}>Pilih QR Merchant Simulasi</Text>
 
         {SYNTHETIC_QRIS_MERCHANTS.map((m) => (
@@ -427,13 +427,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.lg,
     paddingTop: spacing.sm,
     gap: spacing.md,
-  },
-  modalHandle: {
-    alignSelf: 'center',
-    width: 40,
-    height: 4,
-    borderRadius: 2,
-    backgroundColor: colors.borderLight,
   },
   modalTitle: {
     ...typography.h3,

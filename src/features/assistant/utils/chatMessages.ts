@@ -1,4 +1,6 @@
 import type { AssistantChatRequest, AssistantChatResponse } from '@/services/api/types';
+import { allMenuShortcuts } from './menuShortcuts';
+import type { NaraFollowUpChip } from './naraCompanionHelpers';
 import type { OptimisticNaraThinking } from './tier0PreClassifier';
 
 /** Same limit as the backend's `AssistantChatRequest.message` (@Size max 500). */
@@ -22,6 +24,8 @@ export interface ChatMessageItem {
   response?: AssistantChatResponse;
   /** Set on a failed-request notice when resending the same message could succeed. */
   retry?: PendingChatRequest;
+  /** Chips for a reply made on the device (no backend intent to derive them from). */
+  followUps?: readonly NaraFollowUpChip[];
 }
 
 let messageCounter = 0;
@@ -58,12 +62,21 @@ export function assistantNotice(text: string, retry?: PendingChatRequest): ChatM
   return { id: nextMessageId('err'), sender: 'ASSISTANT', text, retry };
 }
 
-export function replaceMessageText(
-  messages: readonly ChatMessageItem[],
-  id: string,
-  text: string
-): ChatMessageItem[] {
-  return messages.map((msg) => (msg.id === id ? { ...msg, text } : msg));
+/** "wrapped" / "kilas balik"; not "rekap", which is a mutation query for the backend. */
+const WRAPPED_REQUEST = /\bwrapp?ed\b|kilas balik/i;
+
+/** Wrapped has no backend chat intent, so NARA answers it on the device. */
+export function isWrappedRequest(text: string): boolean {
+  return WRAPPED_REQUEST.test(text);
+}
+
+export function wrappedShortcutReply(): ChatMessageItem {
+  return {
+    id: nextMessageId('wrapped'),
+    sender: 'ASSISTANT',
+    text: 'wondr Wrapped kamu sudah siap. Ketuk tombol di bawah untuk membukanya.',
+    followUps: [{ id: 'fu_wrapped', label: 'Buka wondr Wrapped', target: 'WRAPPED' }],
+  };
 }
 
 /**
@@ -85,6 +98,48 @@ export function applyVoiceFailure(
   ];
 }
 
-export function removeMessage(messages: readonly ChatMessageItem[], id: string): ChatMessageItem[] {
-  return messages.filter((msg) => msg.id !== id);
+/** One chat list row: the message plus the layout flags its bubble needs. */
+export interface ChatRow {
+  item: ChatMessageItem;
+  /** First of a run from the same sender (shows NARA's avatar / group spacing). */
+  isFirstInGroup: boolean;
+  /** Follow-up chips only under the latest message, and not while NARA is replying. */
+  showFollowUps: boolean;
+}
+
+/**
+ * Precomputes per-row flags so the list's `renderItem` doesn't need the whole message array
+ * (which would give it a new identity, and re-render every bubble, on each message).
+ */
+export function buildChatRows(
+  messages: readonly ChatMessageItem[],
+  isThinking: boolean
+): ChatRow[] {
+  const lastIndex = messages.length - 1;
+  return messages.map((item, index) => ({
+    item,
+    isFirstInGroup: index === 0 || messages[index - 1]?.sender !== item.sender,
+    showFollowUps: index === lastIndex && !isThinking,
+  }));
+}
+
+/**
+ * "menu": the full list of screens NARA can open, answered on the device (no backend intent for
+ * it). Shaped like a NAVIGATION reply so the same card and chips render it.
+ */
+export function menuListReply(): ChatMessageItem {
+  const intentId = nextMessageId('menu');
+  const replyText =
+    'Ini semua menu yang bisa aku bukakan. Pilih salah satu, atau ketik saja yang kamu cari.';
+  return {
+    id: intentId,
+    sender: 'ASSISTANT',
+    text: replyText,
+    response: {
+      intentId,
+      intentType: 'NAVIGATION',
+      replyText,
+      payload: { kind: 'NAVIGATION', shortcuts: allMenuShortcuts() },
+    },
+  };
 }

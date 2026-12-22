@@ -6,14 +6,21 @@ import {
   ScrollView,
   StyleSheet,
   Text,
-  TextInput,
   View,
 } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Check, ChevronDown, Contact, Info } from 'lucide-react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { RootStackParamList } from '@/app/navigation/types';
-import { BottomSheetModal, BrandedLoader, PrimaryButton, SegmentedPillTabs, ScreenHeader } from '@/components';
+import {
+  BottomSheetModal,
+  BrandedLoader,
+  PrimaryButton,
+  ScreenHeader,
+  SegmentedPillTabs,
+  SheetHandle,
+  TextField,
+} from '@/components';
 import { ApiClientError, type BankItem } from '@/services/api/types';
 import { useUiStore } from '@/store/uiStore';
 import { colors, radius, spacing, typography } from '@/theme';
@@ -134,20 +141,17 @@ export function NewRecipientScreen({ navigation }: Props) {
                 <ChevronDown size={20} color={colors.textSecondary} />
               </Pressable>
 
-              <View style={styles.inputBox}>
-                <Text style={styles.fieldLabel}>Nomor rekening</Text>
-                <TextInput
-                  value={accountNumber}
-                  onChangeText={(t) => {
-                    setErrorMsg(null);
-                    setAccountNumber(t.replace(/[^\d]/g, ''));
-                  }}
-                  keyboardType="number-pad"
-                  placeholder="Masukkan nomor rekening"
-                  placeholderTextColor={colors.textMuted}
-                  style={styles.textInput}
-                />
-              </View>
+              <TextField
+                label="Nomor rekening"
+                value={accountNumber}
+                onChangeText={(t) => {
+                  setErrorMsg(null);
+                  setAccountNumber(t.replace(/[^\d]/g, ''));
+                }}
+                keyboardType="number-pad"
+                placeholder="Masukkan nomor rekening"
+                style={styles.boldInput}
+              />
 
               <View style={styles.infoBanner}>
                 <Info size={18} color={colors.textPrimary} />
@@ -158,27 +162,27 @@ export function NewRecipientScreen({ navigation }: Props) {
             </View>
           ) : (
             <View style={styles.form}>
-              <View style={styles.proxyInputWrap}>
-                <TextInput
-                  value={proxyValue}
-                  onChangeText={(t) => {
-                    setErrorMsg(null);
-                    setProxyValue(t);
-                  }}
-                  placeholder="Nomor HP/email"
-                  placeholderTextColor={colors.textMuted}
-                  keyboardType="email-address"
-                  autoCapitalize="none"
-                  style={styles.proxyInput}
-                />
-                <Pressable
-                  onPress={() => openComingSoon('Pilih dari Kontak')}
-                  hitSlop={8}
-                  style={({ pressed }) => [pressed && styles.pressed]}
-                >
-                  <Contact size={20} color={colors.textPrimary} />
-                </Pressable>
-              </View>
+              <TextField
+                value={proxyValue}
+                onChangeText={(t) => {
+                  setErrorMsg(null);
+                  setProxyValue(t);
+                }}
+                placeholder="Nomor HP/email"
+                keyboardType="email-address"
+                autoCapitalize="none"
+                right={
+                  <Pressable
+                    onPress={() => openComingSoon('Pilih dari Kontak')}
+                    hitSlop={8}
+                    accessibilityRole="button"
+                    accessibilityLabel="Pilih dari kontak"
+                    style={({ pressed }) => [pressed && styles.pressed]}
+                  >
+                    <Contact size={20} color={colors.textPrimary} />
+                  </Pressable>
+                }
+              />
             </View>
           )}
 
@@ -199,14 +203,13 @@ export function NewRecipientScreen({ navigation }: Props) {
         </View>
       </KeyboardAvoidingView>
 
-      {/* Bank Picker Sheet */}
       <BottomSheetModal
         visible={showBankPicker}
         onClose={() => setShowBankPicker(false)}
         sheetStyle={styles.sheet}
         extraBottomPadding={0}
       >
-        <View style={styles.handle} />
+        <SheetHandle style={styles.handle} />
         <Text style={styles.sheetTitle}>Pilih Nama Bank</Text>
         {banks.map((bank) => {
           const selected = selectedBank?.bankCode === bank.bankCode;
@@ -268,18 +271,8 @@ const styles = StyleSheet.create({
     ...typography.bodyBold,
     color: colors.textPrimary,
   },
-  inputBox: {
-    borderWidth: 1,
-    borderColor: colors.borderLight,
-    borderRadius: radius.md,
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.sm + 2,
-    gap: 2,
-  },
-  textInput: {
+  boldInput: {
     ...typography.bodyBold,
-    color: colors.textPrimary,
-    paddingVertical: 4,
   },
   infoBanner: {
     flexDirection: 'row',
@@ -294,21 +287,6 @@ const styles = StyleSheet.create({
     color: colors.textPrimary,
     flex: 1,
     lineHeight: 18,
-  },
-  proxyInputWrap: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    borderWidth: 1,
-    borderColor: colors.borderLight,
-    borderRadius: radius.md,
-    paddingHorizontal: spacing.md,
-    height: 52,
-    gap: spacing.sm,
-  },
-  proxyInput: {
-    flex: 1,
-    ...typography.body,
-    color: colors.textPrimary,
   },
   errorText: {
     ...typography.captionMedium,
@@ -325,11 +303,6 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
   },
   handle: {
-    width: 40,
-    height: 4,
-    borderRadius: 2,
-    backgroundColor: colors.borderLight,
-    alignSelf: 'center',
     marginBottom: spacing.sm,
   },
   sheetTitle: {

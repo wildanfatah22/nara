@@ -228,6 +228,18 @@ describe('MockApiService & assistantEngine integration', () => {
     assert.ok(anomaly.payload.suggestedQuests.length > 0);
   });
 
+  it('points to an existing menu when the user asks where something is', async () => {
+    const menu = await service.sendAssistantMessage({
+      sessionId: 'ses_menu',
+      message: 'kartu kreditku di mana?',
+    });
+    assert.equal(menu.intentType, 'NAVIGATION');
+    assert.deepEqual(menu.payload, {
+      kind: 'NAVIGATION',
+      shortcuts: [{ id: 'CREDIT_CARD', label: 'Kartu Kredit' }],
+    });
+  });
+
   it('manages RPG profile XP, badge unlocks, and 3-slot pinned badge showcase', async () => {
     const initialWallet = await service.getRewardsWallet();
     assert.equal(initialWallet.profile.pinnedBadgeIds.length, 3);
@@ -346,10 +358,9 @@ describe('MockApiService & assistantEngine integration', () => {
     });
     assert.equal(blockedAnomaly.intentType, 'GENERAL_HELP');
 
-    await assert.rejects(
-      () => service.getWondrWrapped('2026-11'),
-      (err) => err instanceof ApiClientError && err.status === 403 && err.code === 'FORBIDDEN'
-    );
+    // The Wrapped consent only applies while the Privacy Vault is shown (FEATURES.privacyVault).
+    const wrappedDespiteConsentOff = await service.getWondrWrapped('2026-11');
+    assert.equal(wrappedDespiteConsentOff.period, '2026-11');
 
     const cleared = await service.clearAssistantMemory();
     assert.ok(

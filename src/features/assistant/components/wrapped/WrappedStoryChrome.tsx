@@ -1,5 +1,6 @@
 import React from 'react';
-import { Animated, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+import Animated, { useAnimatedStyle, type SharedValue } from 'react-native-reanimated';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ChevronRight, Pause, Play, Share2, X } from 'lucide-react-native';
 import { WondrLogo } from '@/components';
@@ -14,7 +15,8 @@ import {
 interface WrappedStoryChromeProps {
   slideIdx: number;
   accent: string;
-  progressAnim: Animated.Value;
+  /** 0 → 1 progress of the active slide, animated on the UI thread. */
+  progress: SharedValue<number>;
   isManualPaused: boolean;
   isPaused: boolean;
   onSelectSlide: (index: number) => void;
@@ -28,7 +30,7 @@ interface WrappedStoryChromeProps {
 export function WrappedStoryChrome({
   slideIdx,
   accent,
-  progressAnim,
+  progress,
   isManualPaused,
   isPaused,
   onSelectSlide,
@@ -39,10 +41,9 @@ export function WrappedStoryChrome({
 }: WrappedStoryChromeProps) {
   const insets = useSafeAreaInsets();
   const isLast = slideIdx === WRAPPED_TOTAL_SLIDES - 1;
-  const animatedWidth = progressAnim.interpolate({
-    inputRange: [0, 1],
-    outputRange: ['0%', '100%'],
-  });
+  const activeFillStyle = useAnimatedStyle(() => ({
+    width: isLast ? '100%' : `${progress.get() * 100}%`,
+  }));
 
   return (
     <>
@@ -60,10 +61,7 @@ export function WrappedStoryChrome({
                   <View style={[styles.progressFill, { backgroundColor: accent }]} />
                 ) : idx === slideIdx ? (
                   <Animated.View
-                    style={[
-                      styles.progressFill,
-                      { backgroundColor: accent, width: isLast ? '100%' : animatedWidth },
-                    ]}
+                    style={[styles.progressFill, { backgroundColor: accent }, activeFillStyle]}
                   />
                 ) : null}
               </View>

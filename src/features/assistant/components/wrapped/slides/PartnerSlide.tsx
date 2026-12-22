@@ -28,7 +28,7 @@ export function PartnerSlide({
         />
         <Text style={wrappedText.label}>transfer</Text>
         <Text style={wrappedText.body}>
-          {data.topPartner.bankName} · total {formatIDR(data.topPartner.totalAmount)}
+          {data.topPartner.bankName}, total {formatIDR(data.topPartner.totalAmount)}
         </Text>
       </RevealBlock>
       <RevealBlock show={beat >= 2} style={wrappedLayout.answerBlock}>

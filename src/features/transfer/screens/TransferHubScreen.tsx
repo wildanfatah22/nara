@@ -21,7 +21,8 @@ import {
 } from 'lucide-react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { RootStackParamList } from '@/app/navigation/types';
-import { BrandedLoader, SegmentedPillTabs, ScreenHeader } from '@/components';
+import { useDebouncedValue } from '@/hooks/useDebouncedValue';
+import { BrandedLoader, QueryErrorState, SegmentedPillTabs, ScreenHeader } from '@/components';
 import { ApiClientError, type RecipientItem, type RecipientTab } from '@/services/api/types';
 import { useUiStore } from '@/store/uiStore';
 import { colors, radius, spacing, typography } from '@/theme';
@@ -42,6 +43,8 @@ type ListRow =
   | { kind: 'header'; key: string; letter: string }
   | { kind: 'item'; key: string; item: RecipientItem };
 
+const SEARCH_DEBOUNCE_MS = 300;
+
 export function TransferHubScreen({ navigation }: Props) {
   const openComingSoon = useUiStore((s) => s.openComingSoon);
   const showToast = useUiStore((s) => s.showToast);
@@ -50,7 +53,9 @@ export function TransferHubScreen({ navigation }: Props) {
   const [searchQuery, setSearchQuery] = useState('');
   const [saveTarget, setSaveTarget] = useState<SaveRecipientTarget | null>(null);
 
-  const recipientsQuery = useRecipients(activeTab, searchQuery);
+  // One request after typing pauses, not one per keystroke.
+  const debouncedQuery = useDebouncedValue(searchQuery.trim(), SEARCH_DEBOUNCE_MS);
+  const recipientsQuery = useRecipients(activeTab, debouncedQuery);
   const inquiryMutation = useInquiryMutation();
 
   const data = recipientsQuery.data;
@@ -111,7 +116,6 @@ export function TransferHubScreen({ navigation }: Props) {
         contentContainerStyle={styles.listContent}
         ListHeaderComponent={
           <View style={styles.topSection}>
-            {/* Horizontal Shortcut Cards */}
             <ScrollView
               horizontal
               showsHorizontalScrollIndicator={false}
@@ -158,7 +162,7 @@ export function TransferHubScreen({ navigation }: Props) {
               </Pressable>
             </ScrollView>
 
-            {/* Favorit & Search when saved recipients exist */}
+            {/* Favorit and search only show once there are saved recipients. */}
             {savedCount > 0 ? (
               <View style={styles.savedExtras}>
                 <Text style={styles.favTitle}>Favorit kamu</Text>
@@ -190,7 +194,6 @@ export function TransferHubScreen({ navigation }: Props) {
               </View>
             ) : null}
 
-            {/* Segmented Tab */}
             <SegmentedPillTabs<RecipientTab>
               options={TAB_OPTIONS}
               value={activeTab}
@@ -198,7 +201,6 @@ export function TransferHubScreen({ navigation }: Props) {
               activeVariant="lime"
             />
 
-            {/* Saved counter header */}
             {activeTab === 'saved' && savedCount > 0 ? (
               <View style={styles.counterRow}>
                 <Text style={styles.counterText}>
@@ -212,21 +214,29 @@ export function TransferHubScreen({ navigation }: Props) {
           </View>
         }
         ListEmptyComponent={
-          <View style={styles.emptyBox}>
-            <View style={styles.emptyArt}>
-              <UserPlus size={28} color={colors.brandOrangeDark} />
+          recipientsQuery.isError ? (
+            <QueryErrorState
+              subject="daftar penerima"
+              onRetry={() => void recipientsQuery.refetch()}
+              isRetrying={recipientsQuery.isFetching}
+            />
+          ) : (
+            <View style={styles.emptyBox}>
+              <View style={styles.emptyArt}>
+                <UserPlus size={28} color={colors.brandOrangeDark} />
+              </View>
+              <Text style={styles.emptyTitle}>
+                {activeTab === 'saved'
+                  ? 'Kamu belum pernah simpan penerima'
+                  : 'Belum ada transaksi terakhir'}
+              </Text>
+              <Text style={styles.emptyDesc}>
+                {activeTab === 'saved'
+                  ? 'Yuk, transfer sekarang dan simpan penerimanya. Nanti kalau mau transfer, bisa langsung pilih dari daftar ini.'
+                  : 'Riwayat transfer terakhirmu akan tampil di sini.'}
+              </Text>
             </View>
-            <Text style={styles.emptyTitle}>
-              {activeTab === 'saved'
-                ? 'Kamu belum pernah simpan penerima'
-                : 'Belum ada transaksi terakhir'}
-            </Text>
-            <Text style={styles.emptyDesc}>
-              {activeTab === 'saved'
-                ? 'Yuk, transfer sekarang dan simpan penerimanya. Nanti kalau mau transfer, bisa langsung pilih dari daftar ini.'
-                : 'Riwayat transfer terakhirmu akan tampil di sini.'}
-            </Text>
-          </View>
+          )
         }
         renderItem={({ item: row }) => {
           if (row.kind === 'header') {

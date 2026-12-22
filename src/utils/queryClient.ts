@@ -1,4 +1,4 @@
-import { MutationCache, QueryClient } from '@tanstack/react-query';
+import { MutationCache, onlineManager, QueryCache, QueryClient } from '@tanstack/react-query';
 import { ApiClientError } from '@/services/api/types';
 import { useUiStore } from '@/store/uiStore';
 import { shouldRetryQuery } from './queryRetry';
@@ -23,12 +23,32 @@ const mutationCache = new MutationCache({
   },
 });
 
+/**
+ * A refetch that fails while old data is still on screen would otherwise go unnoticed. First
+ * loads are left to each screen's error state; offline is covered by OfflineBanner.
+ */
+const queryCache = new QueryCache({
+  onError: (error, query) => {
+    if (query.state.data === undefined || !onlineManager.isOnline()) return;
+    // Logout cleared the cache mid-request; authStore already told the user the session ended.
+    if (queryCache.get(query.queryHash) !== query) return;
+    const reason = error instanceof ApiClientError ? ` ${error.message}` : '';
+    useUiStore.getState().showToast(`Data belum bisa diperbarui.${reason}`, 'error');
+  },
+});
+
 export const queryClient = new QueryClient({
+  queryCache,
   mutationCache,
   defaultOptions: {
     queries: {
       staleTime: 30 * 1000,
       retry: shouldRetryQuery,
+    },
+    mutations: {
+      // Offline, a mutation would otherwise be paused and sent once the signal returns:
+      // a transfer must fail now (the user sees the error), never debit minutes later.
+      networkMode: 'always',
     },
   },
 });

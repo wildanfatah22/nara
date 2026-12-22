@@ -1,5 +1,5 @@
 export const colors = {
-  // Brand & Primary Accents
+  // Brand
   brandOrange: '#FF6B18',
   brandOrangeDark: '#E85A0C',
   brandTeal: '#3CDDD5',
@@ -27,7 +27,7 @@ export const colors = {
   headerGray: '#F7F7F7',
   dotInactive: '#C6C6C6',
 
-  // Semantic & Feedback
+  // Semantic / feedback
   incomeGreen: '#22B573',
   expenseCoral: '#EE5A52',
   warningAmber: '#F5B731',
@@ -38,7 +38,7 @@ export const colors = {
   /** Soft red surface behind warnings and destructive notes. */
   dangerSurface: '#FFF1F0',
 
-  // Neutrals & Surfaces
+  // Neutrals and surfaces
   bgPrimary: '#FFFFFF',
   bgSecondary: '#F7F8FA',
   surfaceMuted: '#EFEFF1',
@@ -49,8 +49,10 @@ export const colors = {
   borderLight: '#E6E8EC',
   overlayBackdrop: 'rgba(0, 0, 0, 0.55)',
 
-  // Feature Tile Pastels (4x2 Quick Grid)
+  // Quick-feature grid tile pastels (4x2)
   tileBlue: '#CFE8FF',
+  /** NARA tile and mic on the home-screen widget. */
+  naraTileTeal: '#71D4C5',
   tileOrange: '#FFE1C6',
   tilePink: '#FFD9DF',
   tileMint: '#C9F2E8',
@@ -59,9 +61,7 @@ export const colors = {
   tileGray: '#F1F2F4',
 } as const;
 
-/**
- * Dedicated palette from NARA Mascot Character Sheet (never recolor NARA to app tokens).
- */
+/** NARA's own palette from the mascot character sheet. Never recolor NARA with app tokens. */
 export const naraColors = {
   turquoise: '#1FB5AD',
   turquoiseDeep: '#157B76',

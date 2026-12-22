@@ -72,9 +72,7 @@ export function getCurrentWibPeriodYm(now: Date = new Date()): string {
   return `${year}-${String(monthIndex + 1).padStart(2, '0')}`;
 }
 
-/**
- * Returns the active default period: real WIB month in Live mode, or '2026-11' for deterministic Mock fixture mode.
- */
+/** Current WIB month against the live API; '2026-11' in mock mode so it matches the fixtures. */
 export function getDefaultActivePeriod(useMockApi: boolean, now: Date = new Date()): string {
   return useMockApi ? '2026-11' : getCurrentWibPeriodYm(now);
 }

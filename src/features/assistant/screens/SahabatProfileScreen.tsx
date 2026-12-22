@@ -16,15 +16,23 @@ import {
 } from 'lucide-react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { RootStackParamList } from '@/app/navigation/types';
-import { BottomSheetModal, NaraMascot, PrimaryButton, SkeletonShimmer, ScreenHeader } from '@/components';
-import type { BadgeCategory, BadgeItem, BadgeTier } from '@/services/api/types';
+import {
+  BottomSheetModal,
+  NaraMascot,
+  PrimaryButton,
+  QueryErrorState,
+  ScreenHeader,
+  SheetHandle,
+  SkeletonShimmer,
+} from '@/components';
+import type { BadgeCategory, BadgeItem } from '@/services/api/types';
 import { useAuthStore } from '@/store/authStore';
 import { useUiStore } from '@/store/uiStore';
 import { colors, naraColors, radius, spacing, typography } from '@/theme';
 import { formatPeriodMonthYear } from '@/utils/periodUtils';
-import { BadgeIcon } from '../components/BadgeIcon';
+import { FEATURES } from '@/config/features';
+import { BADGE_TIER_LABEL, BadgeIcon } from '../components/BadgeIcon';
 import { useRewardsActions, useRewardsWallet } from '../hooks/useRewards';
-import { resolveRpgPropByLevel } from '../utils/naraCompanionHelpers';
 import { getNaraReactionForScreen } from '../utils/naraStateMapper';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'SahabatProfile'>;
@@ -38,16 +46,17 @@ const CATEGORY_FILTERS: { key: CategoryFilter; label: string }[] = [
   { key: 'SOSIAL', label: 'Sosial' },
 ];
 
-const TIER_LABEL: Record<BadgeTier, string> = {
-  BRONZE: 'Perunggu',
-  SILVER: 'Perak',
-  GOLD: 'Emas',
-};
 
 export function SahabatProfileScreen({ navigation }: Props) {
   const user = useAuthStore((s) => s.user);
   const selectedPeriod = useUiStore((s) => s.selectedInsightPeriod);
-  const { data: rewardsWallet, isLoading: isRewardsLoading } = useRewardsWallet();
+  const {
+    data: rewardsWallet,
+    isLoading: isRewardsLoading,
+    isError: isRewardsError,
+    isFetching: isRewardsFetching,
+    refetch: refetchRewards,
+  } = useRewardsWallet();
   const { updatePinnedBadges, isBadgeUpdatePending } = useRewardsActions();
 
   const [activeSlotIdx, setActiveSlotIdx] = useState<number | null>(null);
@@ -124,7 +133,13 @@ export function SahabatProfileScreen({ navigation }: Props) {
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
       >
-        {isRewardsLoading || !profile ? (
+        {isRewardsError && !rewardsWallet ? (
+          <QueryErrorState
+            subject="profil Sahabat"
+            onRetry={() => void refetchRewards()}
+            isRetrying={isRewardsFetching}
+          />
+        ) : isRewardsLoading || !profile ? (
           <View style={styles.skeletonWrap}>
             <SkeletonShimmer height={175} borderRadius={radius.lg} />
             <SkeletonShimmer height={125} borderRadius={radius.lg} />
@@ -188,7 +203,6 @@ export function SahabatProfileScreen({ navigation }: Props) {
                     variant="full"
                     mood={getNaraReactionForScreen('profile_rpg').mood}
                     pose={getNaraReactionForScreen('profile_rpg').pose}
-                    prop={resolveRpgPropByLevel(profile.level)}
                     size={96}
                     backdrop="ivory"
                     animated
@@ -235,7 +249,7 @@ export function SahabatProfileScreen({ navigation }: Props) {
                         <Text style={styles.slotBadgeTitle} numberOfLines={2}>
                           {badge.title}
                         </Text>
-                        <Text style={styles.slotTier}>{TIER_LABEL[badge.tier]}</Text>
+                        <Text style={styles.slotTier}>{BADGE_TIER_LABEL[badge.tier]}</Text>
                       </>
                     ) : (
                       <>
@@ -311,7 +325,7 @@ export function SahabatProfileScreen({ navigation }: Props) {
                           <Text style={styles.badgeTitle}>{bdg.title}</Text>
                           <View style={styles.tierPill}>
                             <Text style={styles.tierPillText}>
-                              {TIER_LABEL[bdg.tier]}
+                              {BADGE_TIER_LABEL[bdg.tier]}
                             </Text>
                           </View>
                           {isPinned ? (
@@ -325,7 +339,7 @@ export function SahabatProfileScreen({ navigation }: Props) {
 
                         {bdg.unlocked ? (
                           <Text style={styles.unlockedMeta}>
-                            Terbuka · {bdg.unlockedAtLabel}
+                            Didapat {bdg.unlockedAtLabel}
                           </Text>
                         ) : (
                           <View style={styles.progressWrap}>
@@ -350,15 +364,17 @@ export function SahabatProfileScreen({ navigation }: Props) {
             </View>
 
             <PrimaryButton
-              label={`Buka wondr Wrapped · ${formatPeriodMonthYear(selectedPeriod)}`}
+              label={`Buka wondr Wrapped ${formatPeriodMonthYear(selectedPeriod)}`}
               onPress={() => navigation.navigate('WondrWrapped')}
             />
 
-            <PrimaryButton
-              label="AI Privacy Vault (Kontrol UU PDP)"
-              variant="secondary"
-              onPress={() => navigation.navigate('PrivacyVault')}
-            />
+            {FEATURES.privacyVault ? (
+              <PrimaryButton
+                label="AI Privacy Vault (Kontrol UU PDP)"
+                variant="secondary"
+                onPress={() => navigation.navigate('PrivacyVault')}
+              />
+            ) : null}
 
             <PrimaryButton
               label="Cari Quest Baru di Sahabat Wondr"
@@ -380,7 +396,7 @@ export function SahabatProfileScreen({ navigation }: Props) {
         sheetStyle={styles.modalSheet}
         extraBottomPadding={0}
       >
-        <View style={styles.modalHandle} />
+        <SheetHandle />
         <Text style={styles.modalTitle}>
           Pilih Badge untuk Slot {(activeSlotIdx ?? 0) + 1}
         </Text>
@@ -415,7 +431,7 @@ export function SahabatProfileScreen({ navigation }: Props) {
                 <View style={styles.pickerInfo}>
                   <Text style={styles.badgeTitle}>{bdg.title}</Text>
                   <Text style={styles.badgeDesc} numberOfLines={1}>
-                    {TIER_LABEL[bdg.tier]} · {bdg.description}
+                    {BADGE_TIER_LABEL[bdg.tier]}: {bdg.description}
                   </Text>
                 </View>
                 {isSelectedInSlot ? (
@@ -775,13 +791,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.lg,
     paddingTop: spacing.sm,
     gap: spacing.md,
-  },
-  modalHandle: {
-    alignSelf: 'center',
-    width: 40,
-    height: 4,
-    borderRadius: 2,
-    backgroundColor: colors.borderLight,
   },
   modalTitle: {
     ...typography.h3,

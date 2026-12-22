@@ -18,7 +18,7 @@ export function TopListSlide({ data, beat, theme }: WrappedSlideProps) {
             <View style={[styles.row, { borderTopColor: theme.accent }]}>
               <Text style={[styles.rank, { color: theme.accent }]}>{item.rank}</Text>
               <View style={styles.rowText}>
-                <Text style={styles.type}>{item.typeLabel.toUpperCase()}</Text>
+                <Text style={styles.type}>{item.typeLabel}</Text>
                 <Text style={styles.label} numberOfLines={1}>
                   {item.label}
                 </Text>
@@ -59,7 +59,6 @@ const styles = StyleSheet.create({
   type: {
     fontSize: 10,
     fontWeight: '800',
-    letterSpacing: 0.8,
     color: WRAPPED_TEXT_SUB,
   },
   label: {

@@ -21,6 +21,7 @@ export const BACKEND_ERROR_CODE_MAP: Readonly<Record<string, ApiErrorCode>> = {
   'NARA-4016': 'INVALID_REFRESH_TOKEN',
   'NARA-4017': 'SESSION_INVALID',
   'NARA-4018': 'REFRESH_TOKEN_EXPIRED',
+  'NARA-4019': 'NOT_FOUND',
   'NARA-5000': 'UNKNOWN_ERROR',
   'NARA-5001': 'FEATURE_MAINTENANCE',
 };
@@ -75,12 +76,45 @@ export const REFRESHABLE_CODES: ReadonlySet<ApiErrorCode> = new Set<ApiErrorCode
 
 const GENERIC_ERROR_MESSAGE = 'Terjadi kesalahan pada sistem. Coba lagi nanti.';
 
-/** Friendly fallbacks for codes whose backend message might be missing. */
-const FALLBACK_MESSAGES: Partial<Record<ApiErrorCode, string>> = {
-  FEATURE_MAINTENANCE: 'Fitur ini sedang disiapkan. Coba lagi nanti, ya.',
+/** Indonesian copy per code. nara-services' default messages are English. */
+const FRIENDLY_MESSAGES: Partial<Record<ApiErrorCode, string>> = {
+  VALIDATION_ERROR: 'Data yang dikirim belum sesuai. Periksa lagi, ya.',
+  UNAUTHORIZED: 'Sesi kamu berakhir. Silakan masuk lagi.',
+  TOKEN_EXPIRED: 'Sesi kamu berakhir. Silakan masuk lagi.',
+  INVALID_PIN: 'PIN yang kamu masukkan salah.',
+  FORBIDDEN: 'Kamu tidak punya akses untuk data ini.',
+  NOT_FOUND: 'Data yang kamu cari tidak ditemukan.',
+  DUPLICATE_TRANSACTION: 'Transaksi ini sudah diproses sebelumnya. Cek riwayat transaksi kamu.',
+  INSUFFICIENT_BALANCE: 'Saldo kamu tidak cukup untuk transaksi ini.',
+  PIN_LOCKED: 'PIN kamu terkunci sementara. Coba lagi dalam 15 menit.',
   RATE_LIMITED: 'Terlalu banyak percobaan. Tunggu sebentar lalu coba lagi.',
+  INVALID_CREDENTIALS: 'Email atau PIN salah.',
+  ACCOUNT_INACTIVE: 'Rekening tidak aktif atau diblokir. Hubungi BNI Call 1500046.',
+  INVALID_BIOMETRIC_TOKEN: 'Login biometrik tidak dikenali. Silakan masuk dengan PIN.',
+  BIOMETRIC_DEVICE_NOT_ENROLLED:
+    'Perangkat ini belum terdaftar untuk biometrik. Masuk dengan PIN dulu.',
+  INVALID_REFRESH_TOKEN: 'Sesi kamu berakhir. Silakan masuk lagi.',
   SESSION_INVALID: 'Sesi kamu berakhir. Silakan masuk lagi.',
+  REFRESH_TOKEN_EXPIRED: 'Sesi kamu berakhir. Silakan masuk lagi.',
+  FEATURE_MAINTENANCE: 'Fitur ini sedang disiapkan. Coba lagi nanti, ya.',
+  UNKNOWN_ERROR: GENERIC_ERROR_MESSAGE,
 };
+
+// shortcut: word-list language check, upgrade when nara-services returns localized messages.
+const INDONESIAN_MARKERS =
+  /\b(yang|tidak|belum|sudah|pernah|kamu|anda|silakan|coba|ini|itu|dan|atau|untuk|dengan|saldo|sedang|lagi|salah|gagal|berhasil|rekening|nominal|sesi|masuk|ditemukan|diblokir|terkunci)\b/i;
+
+/** Backend messages written in Indonesian are specific (e.g. "Voucher ini sudah pernah digunakan."). */
+function isIndonesian(message: string): boolean {
+  return INDONESIAN_MARKERS.test(message);
+}
+
+/** Message shown to the user: the backend's own if Indonesian, else our copy for the code. */
+export function userFacingMessage(code: ApiErrorCode, backendMessage?: string | null): string {
+  const message = backendMessage?.trim();
+  if (message && isIndonesian(message)) return message;
+  return FRIENDLY_MESSAGES[code] ?? message ?? GENERIC_ERROR_MESSAGE;
+}
 
 export interface ParsedApiError {
   code: ApiErrorCode;
@@ -92,7 +126,7 @@ export interface ParsedApiError {
 export function parseApiErrorBody(body: ApiResponse<unknown> | undefined | null): ParsedApiError {
   const error = body?.error;
   const code = toApiErrorCode(error?.errorCode);
-  const message = error?.message?.trim() || FALLBACK_MESSAGES[code] || GENERIC_ERROR_MESSAGE;
+  const message = userFacingMessage(code, error?.message);
 
   const details: Record<string, unknown> | undefined =
     error?.validationErrors && error.validationErrors.length > 0

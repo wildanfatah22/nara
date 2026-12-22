@@ -10,11 +10,12 @@ import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { RootStackParamList } from '@/app/navigation/types';
 import { BrandedLoader } from '@/components';
+import { FEATURES } from '@/config/features';
 import { colors, spacing } from '@/theme';
 import { ChatBubble } from '../components/chat/ChatBubble';
 import { ChatHeader } from '../components/chat/ChatHeader';
 import { ChatThinkingRow } from '../components/chat/ChatThinkingRow';
-import { ChatWelcomeHero } from '../components/chat/ChatWelcomeHero';
+import { ChatStarters } from '../components/chat/ChatStarters';
 import { RecurringScheduleBanner } from '../components/chat/RecurringScheduleBanner';
 import { ChatComposer } from '../components/ChatComposer';
 import { ReceiptSplitModal } from '../components/ReceiptSplitModal';
@@ -25,13 +26,13 @@ import { useAssistantSuggestions } from '../hooks/useAssistantSuggestions';
 import { useRecurringSchedules } from '../hooks/useRecurringSchedules';
 import { useRewardsWallet } from '../hooks/useRewards';
 import { buildWelcomeText } from '../utils/assistantCapabilities';
+import { buildChatRows, type ChatRow } from '../utils/chatMessages';
 import { describeAssistantCard, describeChatMessage } from '../utils/chatAccessibility';
 import { mapAssistantPayloadToNara } from '../utils/naraStateMapper';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'SahabatWondr'>;
 
 const IDLE_STATUS_TEXT = 'Siap bantu transaksimu';
-const NO_STARTERS: readonly string[] = [];
 
 function findLast(
   messages: ChatMessageItem[],
@@ -43,9 +44,13 @@ function findLast(
   return undefined;
 }
 
+/** How long after a message / thinking change the list keeps following new content (cards mount late). */
+const FOLLOW_WINDOW_MS = 800;
+const rowKey = (row: ChatRow) => row.item.id;
+
 export function SahabatWondrScreen({ navigation, route }: Props) {
   const insets = useSafeAreaInsets();
-  const listRef = useRef<FlatList<ChatMessageItem>>(null);
+  const listRef = useRef<FlatList<ChatRow>>(null);
 
   const { capabilities, suggestions, quickPrompts } = useAssistantSuggestions();
   const {
@@ -86,6 +91,16 @@ export function SahabatWondrScreen({ navigation, route }: Props) {
     intentType: lastAssistantMessage?.response?.intentType,
   });
   const headerMood = isThinking ? thinkingReaction.mood : latestReaction.mood;
+  // Before any reply NARA waves hello; after that the pose follows the latest reply.
+  const headerPose = isThinking
+    ? 'standing'
+    : lastAssistantMessage?.response
+      ? latestReaction.pose
+      : 'waving';
+  const openQuestCount = useMemo(
+    () => (rewardsWallet?.quests ?? []).filter((quest) => quest.status !== 'CLAIMED').length,
+    [rewardsWallet?.quests]
+  );
   const headerStatusText = isThinking
     ? thinkingReaction.captionHint
     : lastAssistantMessage?.response
@@ -102,15 +117,27 @@ export function SahabatWondrScreen({ navigation, route }: Props) {
   );
   const handleOpenVoice = useCallback(() => setVoiceModalVisible(true), []);
   const handleOpenReceipt = useCallback(() => setReceiptModalVisible(true), []);
-  const scrollToEnd = useCallback(() => listRef.current?.scrollToEnd({ animated: true }), []);
 
-  const lastMessageId = messages[messages.length - 1]?.id;
+  // Follow the conversation only right after it changes (new message, NARA starts/stops
+  // thinking), so late layout changes don't yank the list while the user scrolls back.
+  const followUntilRef = useRef(0);
+  const messageCount = messages.length;
+  useEffect(() => {
+    followUntilRef.current = Date.now() + FOLLOW_WINDOW_MS;
+  }, [messageCount, isThinking]);
+  const handleContentSizeChange = useCallback(() => {
+    if (Date.now() <= followUntilRef.current) {
+      listRef.current?.scrollToEnd({ animated: true });
+    }
+  }, []);
+
+  const rows = useMemo(() => buildChatRows(messages, isThinking), [messages, isThinking]);
   const renderBubble = useCallback(
-    ({ item, index }: { item: ChatMessageItem; index: number }) => (
+    ({ item: row }: { item: ChatRow }) => (
       <ChatBubble
-        item={item}
-        isFirstInGroup={index === 0 || messages[index - 1]?.sender !== item.sender}
-        showFollowUps={item.id === lastMessageId && !isThinking}
+        item={row.item}
+        isFirstInGroup={row.isFirstInGroup}
+        showFollowUps={row.showFollowUps}
         suggestions={suggestions}
         cardActions={cardActions}
         liveQuests={rewardsWallet?.quests}
@@ -123,23 +150,35 @@ export function SahabatWondrScreen({ navigation, route }: Props) {
       cardActions,
       handleFollowUpChip,
       isActionBusy,
-      isThinking,
-      lastMessageId,
-      messages,
       retryMessage,
       rewardsWallet?.quests,
       suggestions,
     ]
   );
 
+  const showStarters = !lastUserMessage && !isThinking;
+  const listFooter = useMemo(
+    () =>
+      isThinking ? (
+        <ChatThinkingRow reaction={thinkingReaction} />
+      ) : showStarters ? (
+        <ChatStarters starters={quickPrompts} onSelectStarter={handleQuickPrompt} />
+      ) : undefined,
+    [handleQuickPrompt, isThinking, quickPrompts, showStarters, thinkingReaction]
+  );
+
   return (
     <SafeAreaView style={styles.safeArea} edges={['top']}>
       <ChatHeader
         mood={headerMood}
+        pose={headerPose}
         statusText={headerStatusText}
         isThinking={isThinking}
+        openQuestCount={openQuestCount}
         onBack={() => navigation.goBack()}
-        onOpenPrivacy={() => navigation.navigate('PrivacyVault')}
+        onOpenPrivacy={
+          FEATURES.privacyVault ? () => navigation.navigate('PrivacyVault') : undefined
+        }
         onOpenProfile={() => navigation.navigate('SahabatProfile')}
         onOpenRewards={() => navigation.navigate('RewardsWallet')}
         onReset={resetChat}
@@ -159,21 +198,16 @@ export function SahabatWondrScreen({ navigation, route }: Props) {
 
         <FlatList
           ref={listRef}
-          data={messages}
-          keyExtractor={(item) => item.id}
+          data={rows}
+          keyExtractor={rowKey}
           renderItem={renderBubble}
           contentContainerStyle={styles.chatContent}
-          onContentSizeChange={scrollToEnd}
-          ListHeaderComponent={
-            <ChatWelcomeHero
-              starters={lastUserMessage ? NO_STARTERS : quickPrompts}
-              onSelectStarter={handleQuickPrompt}
-              disabled={isThinking}
-            />
-          }
-          ListFooterComponent={
-            isThinking ? <ChatThinkingRow reaction={thinkingReaction} /> : undefined
-          }
+          onContentSizeChange={handleContentSizeChange}
+          keyboardShouldPersistTaps="handled"
+          initialNumToRender={12}
+          windowSize={7}
+          removeClippedSubviews={Platform.OS === 'android'}
+          ListFooterComponent={listFooter}
         />
 
         <ChatComposer

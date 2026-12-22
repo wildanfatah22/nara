@@ -45,7 +45,7 @@ export function ReceiptSplitModal({
 }: ReceiptSplitModalProps) {
   const scanMutation = useScanReceiptMutation();
   const [receipt, setReceipt] = useState<ReceiptScanResponse | null>(null);
-  // Map: itemId -> Set of participant ids assigned to that item
+  // itemId -> ids of the participants sharing that item
   const [itemAssignees, setItemAssignees] = useState<Record<string, string[]>>({});
 
   const handleScanSample = (sampleId: string) => {
@@ -69,7 +69,7 @@ export function ReceiptSplitModal({
       const next = exists
         ? current.filter((id) => id !== participantId)
         : [...current, participantId];
-      // Prevent leaving an item unassigned
+      // Every item keeps at least one payer.
       if (next.length === 0) return prev;
       return { ...prev, [itemId]: next };
     });
@@ -100,7 +100,7 @@ export function ReceiptSplitModal({
       0
     );
 
-    // Distribute tax/service fee proportionally so sum matches grandTotal
+    // Tax/service fee split pro rata; the last participant takes the rounding remainder so the sum equals grandTotal.
     let allocatedFee = 0;
     return activeParticipants.map((p, idx) => {
       const sub = subtotalByUser.get(p.id) ?? 0;

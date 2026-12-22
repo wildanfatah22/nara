@@ -1,8 +1,6 @@
 import { ApiClientError } from '@/services/api/types';
 
-/**
- * Only retries transient network failures or 5xx server errors; avoids wasting calls on 4xx client/business errors.
- */
+/** One retry, only for network failures and 5xx. A 4xx (client/business error) won't change on retry. */
 export function shouldRetryQuery(failureCount: number, error: unknown): boolean {
   if (failureCount >= 1) {
     return false;

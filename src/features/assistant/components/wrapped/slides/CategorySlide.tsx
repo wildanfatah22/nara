@@ -28,20 +28,20 @@ export function CategorySlide({
           size="big"
         />
         <Text style={wrappedText.body}>
-          dari pengeluaranmu · {data.topCategory.transactionCount} transaksi ·{' '}
+          dari pengeluaranmu, {data.topCategory.transactionCount} transaksi senilai{' '}
           {formatIDR(data.topCategory.totalAmount)}
         </Text>
       </RevealBlock>
       <RevealBlock show={beat >= 2} style={wrappedLayout.answerBlock}>
         <GlassCard>
-          <Text style={{ fontSize: 10, fontWeight: '800', letterSpacing: 0.8, color: theme.accent }}>
-            MERCHANT FAVORIT
+          <Text style={{ fontSize: 12, fontWeight: '700', color: theme.accent }}>
+            Merchant favorit
           </Text>
           <Text style={{ fontSize: 16, fontWeight: '800', color: colors.bgPrimary }}>
             {data.topMerchant.name}
           </Text>
           <Text style={{ fontSize: 12, color: WRAPPED_TEXT_SUB }}>
-            {data.topMerchant.visitCount}× transaksi · {formatIDR(data.topMerchant.totalAmount)}
+            {data.topMerchant.visitCount} transaksi, total {formatIDR(data.topMerchant.totalAmount)}
           </Text>
         </GlassCard>
         <WrappedCtaButton

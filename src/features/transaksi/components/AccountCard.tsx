@@ -20,8 +20,12 @@ export function AccountCard({ account, width = 276 }: AccountCardProps) {
   const showToast = useUiStore((s) => s.showToast);
 
   const handleCopy = async () => {
-    await Clipboard.setStringAsync(account.accountNumber);
-    showToast('Nomor rekening berhasil disalin');
+    try {
+      await Clipboard.setStringAsync(account.accountNumber);
+      showToast('Nomor rekening berhasil disalin');
+    } catch {
+      showToast('Nomor rekening belum bisa disalin.', 'error');
+    }
   };
 
   return (

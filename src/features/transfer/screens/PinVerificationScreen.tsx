@@ -1,7 +1,6 @@
 import React, { useCallback, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { usePreventScreenCapture } from 'expo-screen-capture';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { RootStackParamList } from '@/app/navigation/types';
 import { BrandedLoader, CustomNumpad, MaintenanceBottomSheet, ScreenHeader } from '@/components';
@@ -11,18 +10,21 @@ import { useAuthStore } from '@/store/authStore';
 import { useUiStore } from '@/store/uiStore';
 import { colors, radius, spacing, typography } from '@/theme';
 import { PIN_LENGTH, validatePin } from '@/utils/validators';
+import { useScreenCaptureGuard } from '@/hooks/useScreenCaptureGuard';
 import {
   useExecuteAssistantTopupBillMutation,
   useExecuteQrisMutation,
   useExecuteTransferMutation,
 } from '../hooks/useTransferData';
+import { DraftExpiredSheet } from '../components/DraftExpiredSheet';
+import { isDraftExpired } from '../utils/draftExpiry';
 import { describePinError } from '../utils/pinErrorMessages';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'PinVerification'>;
 
 export function PinVerificationScreen({ navigation, route }: Props) {
-  // Enforce Android FLAG_SECURE & iOS capture guard matching wondr.mp4 blacked-out PIN screen
-  usePreventScreenCapture();
+  // FLAG_SECURE / iOS capture guard, gated by FEATURES.screenCaptureGuard.
+  useScreenCaptureGuard();
 
   const { draft, idempotencyKey } = route.params;
   const setSelectedVoucherId = useUiStore((s) => s.setSelectedVoucherId);
@@ -37,12 +39,18 @@ export function PinVerificationScreen({ navigation, route }: Props) {
   const [pin, setPin] = useState('');
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [lockedMessage, setLockedMessage] = useState<string | null>(null);
+  const [isExpired, setIsExpired] = useState(false);
 
   const submitPin = useCallback(
     (enteredPin: string) => {
       if (!validatePin(enteredPin) || isSubmitting) return;
       setErrorMsg(null);
       setPin('');
+      // The server would reject it anyway; say so before the PIN leaves the device.
+      if (isDraftExpired(draft)) {
+        setIsExpired(true);
+        return;
+      }
 
       const onSuccess = (receipt: TransferReceiptData) => {
         navigation.replace('TransferSuccess', {
@@ -154,7 +162,7 @@ export function PinVerificationScreen({ navigation, route }: Props) {
   }, [clearLocalSession, navigation]);
 
   const handleDigit = (digit: string) => {
-    if (isSubmitting || lockedMessage) return;
+    if (isSubmitting || lockedMessage || isExpired) return;
     setErrorMsg(null);
     setPin((prev) => {
       if (prev.length >= PIN_LENGTH) return prev;
@@ -219,6 +227,8 @@ export function PinVerificationScreen({ navigation, route }: Props) {
         message={lockedMessage ?? ''}
         onClose={handleCloseLockedSheet}
       />
+
+      <DraftExpiredSheet visible={isExpired} onDismiss={() => setIsExpired(false)} />
 
       <BrandedLoader visible={isSubmitting} variant="overlay" />
     </SafeAreaView>

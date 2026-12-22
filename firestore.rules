@@ -1,0 +1,149 @@
+rules_version = '2';
+
+// ===============================================================
+// Assumed Data Model
+// ===============================================================
+//
+// Firestore holds remote marketing content for the NARA mobile app only. Balances,
+// transactions and customer data stay in the core banking backend (Oracle) and are
+// never written here.
+//
+// Collection: app_banners
+// Document ID: auto id
+// Fields:
+//   - placement: string (required, 'prelogin' | 'dashboard')
+//   - title: string (required, 1..60)
+//   - subtitle: string (required, 0..80)
+//   - tag: string (required, 0..24)
+//   - periodLabel: string (required, 0..24)
+//   - bgColor: string (required, hex #RRGGBB)
+//   - imageUrl: string | null (required, https:// and <= 500 chars when a string)
+//   - order: int (required, 0..999)
+//   - active: bool (required)
+//   - createdAt: timestamp (required, server time on create, immutable)
+//   - updatedAt: timestamp (required, server time on every write)
+//
+// Collection: app_menu_icons
+// Document ID: a feature key the app knows (e.g. 'Transfer', 'E-Wallet')
+// Fields:
+//   - label: string (required, 1..24)
+//   - iconUrl: string | null (required, https:// and <= 500 chars when a string)
+//   - tileColor: string | null (required, hex #RRGGBB when a string)
+//   - order: int (required, 0..99)
+//   - visible: bool (required)
+//
+// Collection: content_admins
+// Document ID: Firebase Auth uid of a content admin
+// Fields: free-form; the document's existence is what grants admin rights.
+// Created by hand in the Firebase Console only (Console writes bypass these rules).
+//
+// Public read on app_banners and app_menu_icons is intentional: the pre-login screen
+// shows banners before anyone signs in, and the content is non-sensitive marketing copy.
+//
+// ===============================================================
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    // Admin rights come only from a document an existing project owner created in the
+    // Console; no client can create or change content_admins.
+    function isContentAdmin() {
+      return isAuthenticated() &&
+        exists(/databases/$(database)/documents/content_admins/$(request.auth.uid));
+    }
+
+    function hasExactly(data, fields) {
+      return data.keys().hasAll(fields) && data.keys().hasOnly(fields);
+    }
+
+    function isText(value, minLen, maxLen) {
+      return value is string && value.size() >= minLen && value.size() <= maxLen;
+    }
+
+    function isHexColor(value) {
+      return value is string && value.matches('^#[0-9A-Fa-f]{6}$');
+    }
+
+    function isOptionalHttpsUrl(value) {
+      return value == null ||
+        (value is string && value.size() <= 500 && value.matches('^https://.+'));
+    }
+
+    function isIntInRange(value, minVal, maxVal) {
+      return value is int && value >= minVal && value <= maxVal;
+    }
+
+    // ===============================================================
+    // Domain Validators (used in both create and update)
+    // ===============================================================
+
+    function isValidBanner(data) {
+      return hasExactly(data, ['placement', 'title', 'subtitle', 'tag', 'periodLabel',
+                               'bgColor', 'imageUrl', 'order', 'active',
+                               'createdAt', 'updatedAt']) &&
+        data.placement in ['prelogin', 'dashboard'] &&
+        isText(data.title, 1, 60) &&
+        isText(data.subtitle, 0, 80) &&
+        isText(data.tag, 0, 24) &&
+        isText(data.periodLabel, 0, 24) &&
+        isHexColor(data.bgColor) &&
+        isOptionalHttpsUrl(data.imageUrl) &&
+        isIntInRange(data.order, 0, 999) &&
+        data.active is bool &&
+        data.createdAt is timestamp &&
+        data.updatedAt == request.time;
+    }
+
+    function isValidMenuIcon(data) {
+      return hasExactly(data, ['label', 'iconUrl', 'tileColor', 'order', 'visible']) &&
+        isText(data.label, 1, 24) &&
+        isOptionalHttpsUrl(data.iconUrl) &&
+        (data.tileColor == null || isHexColor(data.tileColor)) &&
+        isIntInRange(data.order, 0, 99) &&
+        data.visible is bool;
+    }
+
+    // ===============================================================
+    // Collections
+    // ===============================================================
+
+    match /app_banners/{bannerId} {
+      allow read: if true;
+      allow create: if isContentAdmin() &&
+        isValidBanner(request.resource.data) &&
+        request.resource.data.createdAt == request.time;
+      allow update: if isContentAdmin() &&
+        isValidBanner(request.resource.data) &&
+        request.resource.data.createdAt == resource.data.createdAt;
+      allow delete: if isContentAdmin();
+    }
+
+    match /app_menu_icons/{featureKey} {
+      allow read: if true;
+      allow create, update: if isContentAdmin() &&
+        featureKey.size() <= 40 &&
+        isValidMenuIcon(request.resource.data);
+      allow delete: if isContentAdmin();
+    }
+
+    match /content_admins/{uid} {
+      // The app only checks whether the signed-in account is an admin.
+      allow read: if isOwner(uid);
+      allow write: if false;
+    }
+
+    // Everything else is denied by default.
+  }
+}

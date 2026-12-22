@@ -1,5 +1,5 @@
 import React, { memo, useEffect, useId } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet, View, useWindowDimensions } from 'react-native';
 import Animated, {
   Easing,
   cancelAnimation,
@@ -9,13 +9,8 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated';
 import Svg, { Circle, Defs, Ellipse, LinearGradient, RadialGradient, Stop } from 'react-native-svg';
-import {
-  WRAPPED_SCREEN_WIDTH,
-  type AuraPlacement,
-  type AuraVariant,
-} from './wrappedTheme';
+import { type AuraPlacement, type AuraVariant } from './wrappedTheme';
 
-const W = WRAPPED_SCREEN_WIDTH;
 const ZONE_HEIGHT = 300;
 
 interface AuraZoneProps {
@@ -33,6 +28,7 @@ const AuraZone = memo(function AuraZone({ zone, colorA, colorB, variant, isActiv
   const gradA = `radA${rawId}`;
   const gradB = `radB${rawId}`;
   const isTop = zone === 'top';
+  const { width: W } = useWindowDimensions();
   const drift = useSharedValue(0);
 
   useEffect(() => {

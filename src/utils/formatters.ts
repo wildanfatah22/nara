@@ -1,6 +1,4 @@
-/**
- * Formatting helpers aligned with Indonesian Rupiah & wondr by BNI copywriting.
- */
+/** Rupiah, date and name formatters following wondr by BNI copywriting. */
 
 const MONTHS_ID = [
   'Jan',
@@ -53,9 +51,7 @@ export function formatSignedIDR(amount: number): string {
   return 'Rp0';
 }
 
-/**
- * Returns masked balance string matching wondr UI.
- */
+/** Hidden-balance placeholder, as in the wondr UI. */
 export function formatIDRMasked(): string {
   return 'Rp********';
 }
@@ -84,7 +80,7 @@ export function formatWIBTimestamp(input: Date | string): string {
   const date = typeof input === 'string' ? new Date(input) : input;
   if (Number.isNaN(date.getTime())) return '';
 
-  // Convert to UTC+7 (WIB) deterministically regardless of device timezone
+  // Shift to UTC+7 (WIB) by hand so the device time zone never changes the output.
   const wibMs = date.getTime() + 7 * 60 * 60 * 1000;
   const wib = new Date(wibMs);
 
@@ -110,9 +106,7 @@ export function formatWIBClock(input: Date | string): string {
   return `${hh}.${mm} WIB`;
 }
 
-/**
- * Extracts up to 2 uppercase initials from a full name.
- */
+/** Up to 2 uppercase initials, e.g. "Siti Aminah" -> "SA", "Budi" -> "BU", "" -> "?". */
 export function getInitials(fullName: string): string {
   const parts = fullName.trim().split(/\s+/).filter(Boolean);
   if (parts.length === 0) return '?';

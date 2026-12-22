@@ -1,11 +1,11 @@
-import React, { useCallback, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
-  Dimensions,
   FlatList,
   Pressable,
   StyleSheet,
   Text,
   View,
+  useWindowDimensions,
   type NativeScrollEvent,
   type NativeSyntheticEvent,
 } from 'react-native';
@@ -20,21 +20,22 @@ import {
   WalletMinimal,
 } from 'lucide-react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
+import { hasPendingDeepLink, onPendingDeepLink } from '@/app/navigation/linking';
 import type { RootStackParamList } from '@/app/navigation/types';
-import { NaraMascot, PrimaryButton, WondrLogo } from '@/components';
+import { BrandedLoader, NaraMascot, PrimaryButton, WondrLogo } from '@/components';
 import { ENV } from '@/config/env';
 import type { PromoItem } from '@/services/api/types';
 import { resetMockDemoData } from '@/services';
+import { RemoteImage } from '@/features/content/components/RemoteImage';
+import { isFirebaseConfigured } from '@/services/firebase/firebaseApp';
 import { usePromos } from '@/features/transaksi/hooks/useTransaksiData';
 import { useUiStore } from '@/store/uiStore';
+import { useBiometricLogin } from '../hooks/useBiometricLogin';
 import { colors, radius, spacing, typography } from '@/theme';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'PreLogin'>;
 
-const { width: SCREEN_WIDTH } = Dimensions.get('window');
 const BANNER_HEIGHT = 232;
-// Oversized circle whose bottom arc gives the banner its shallow curved edge.
-const BANNER_ARC_SIZE = SCREEN_WIDTH * 4.5;
 const ICON_COLOR = colors.textPrimary;
 
 const tapCashTextStyle = {
@@ -87,6 +88,27 @@ export function PreLoginScreen({ navigation }: Props) {
   const [isResettingDemo, setIsResettingDemo] = useState(false);
   const [activeSlide, setActiveSlide] = useState(0);
   const listRef = useRef<FlatList<PromoItem>>(null);
+  const biometric = useBiometricLogin();
+  const { width: screenWidth } = useWindowDimensions();
+  // Oversized circle whose bottom arc gives the banner its shallow curved edge.
+  const arcSize = screenWidth * 4.5;
+
+  // wondr flow: the fingerprint dialog opens over this screen. The password screen opens only
+  // when the user picks "Gunakan Password" or biometric login is not set up on this device.
+  const handleLogin = async () => {
+    const outcome = await biometric.loginWithBiometric();
+    if (outcome === 'use_password' || outcome === 'not_enrolled' || outcome === 'revoked') {
+      navigation.navigate('AuthLogin');
+    }
+  };
+
+  // Widget tap while logged out: ask for the fingerprint (or open the password screen) at once.
+  // RootNavigator opens the tapped screen after login, so NARA is one scan away.
+  useEffect(() => {
+    if (hasPendingDeepLink()) void handleLogin();
+    return onPendingDeepLink(() => void handleLogin());
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once; later links arrive via the listener
+  }, []);
 
   const handleResetDemo = async () => {
     if (!ENV.USE_MOCK_API || isResettingDemo) return;
@@ -96,6 +118,8 @@ export function PreLoginScreen({ navigation }: Props) {
       setSelectedVoucherId(null);
       await queryClient.resetQueries();
       showToast('Data demo berhasil direset ke kondisi awal.', 'success');
+    } catch {
+      showToast('Data demo gagal direset. Coba lagi, ya.', 'error');
     } finally {
       setIsResettingDemo(false);
     }
@@ -105,21 +129,37 @@ export function PreLoginScreen({ navigation }: Props) {
 
   const handleMomentumScrollEnd = useCallback(
     (event: NativeSyntheticEvent<NativeScrollEvent>) => {
-      const idx = Math.round(event.nativeEvent.contentOffset.x / SCREEN_WIDTH);
+      const idx = Math.round(event.nativeEvent.contentOffset.x / screenWidth);
       setActiveSlide(idx);
     },
-    []
+    [screenWidth]
   );
 
   const renderPromoSlide = ({ item }: { item: PromoItem }) => (
-    <View style={styles.promoSlide}>
+    <View style={[styles.promoSlide, { width: screenWidth }]}>
       <View
-        style={[styles.promoArc, { backgroundColor: item.bgColor || colors.brandPeach }]}
+        style={[
+          styles.promoArc,
+          {
+            left: (screenWidth - arcSize) / 2,
+            width: arcSize,
+            height: arcSize,
+            borderRadius: arcSize / 2,
+            backgroundColor: item.bgColor || colors.brandPeach,
+          },
+        ]}
       />
       <View style={styles.promoVisualCircle}>
-        <NaraMascot variant="full" mood="happy" pose="waving" size={132} backdrop="ivory" />
+        <RemoteImage
+          uri={item.imageUrl}
+          style={styles.promoImage}
+          accessibilityLabel={item.title}
+          fallback={
+            <NaraMascot variant="full" mood="happy" pose="waving" size={132} backdrop="ivory" />
+          }
+        />
       </View>
-      <View style={styles.promoLeft}>
+      <View style={[styles.promoLeft, { width: screenWidth * 0.5 }]}>
         <View style={styles.periodPill}>
           <Text style={styles.periodText}>{item.periodLabel}</Text>
         </View>
@@ -133,12 +173,11 @@ export function PreLoginScreen({ navigation }: Props) {
 
   return (
     <View style={styles.root}>
-      {/* Bottom decorative corner shapes (lime bottom-left, pink bottom-right) */}
+      {/* Corner shapes: lime bottom-left, pink bottom-right */}
       <View style={styles.bottomCornerLime} />
       <View style={styles.bottomCornerPink} />
 
       <SafeAreaView style={styles.safeArea} edges={['bottom']}>
-        {/* Top Promo Carousel */}
         <View style={styles.carouselSection}>
           <FlatList
             ref={listRef}
@@ -169,12 +208,10 @@ export function PreLoginScreen({ navigation }: Props) {
           </Pressable>
         </View>
 
-        {/* Center Brand Logo */}
         <View style={styles.centerLogoWrap}>
           <WondrLogo variant="dark" size="lg" />
         </View>
 
-        {/* Bottom Quick Actions & Login CTA */}
         <View style={styles.bottomSection}>
           <View style={styles.quickRow}>
             {QUICK_ACTIONS.map((action) => (
@@ -195,13 +232,28 @@ export function PreLoginScreen({ navigation }: Props) {
 
           <PrimaryButton
             label="Login"
-            onPress={() => navigation.navigate('AuthLogin')}
-            leftIcon={<Fingerprint size={22} color={colors.textPrimary} />}
+            onPress={() => void handleLogin()}
+            disabled={biometric.isBusy}
+            leftIcon={
+              biometric.isAvailable ? (
+                <Fingerprint size={22} color={colors.textPrimary} />
+              ) : undefined
+            }
             style={styles.loginBtn}
           />
 
           <View style={styles.footerMetaRow}>
-            <Text style={styles.versionText}>{ENV.APP_VERSION}</Text>
+            {/* Hidden door for content admins; does nothing visible to customers. */}
+            <Pressable
+              onLongPress={() =>
+                isFirebaseConfigured
+                  ? navigation.navigate('ContentAdmin')
+                  : showToast('Konten remote belum diaktifkan.', 'error')
+              }
+              delayLongPress={800}
+            >
+              <Text style={styles.versionText}>{ENV.APP_VERSION}</Text>
+            </Pressable>
             {ENV.USE_MOCK_API ? (
               <Pressable
                 onPress={handleResetDemo}
@@ -217,6 +269,8 @@ export function PreLoginScreen({ navigation }: Props) {
           </View>
         </View>
       </SafeAreaView>
+
+      <BrandedLoader visible={biometric.isBusy} variant="overlay" />
     </View>
   );
 }
@@ -235,7 +289,6 @@ const styles = StyleSheet.create({
     position: 'relative',
   },
   promoSlide: {
-    width: SCREEN_WIDTH,
     height: BANNER_HEIGHT,
     overflow: 'hidden',
     paddingTop: 72,
@@ -244,10 +297,6 @@ const styles = StyleSheet.create({
   promoArc: {
     position: 'absolute',
     bottom: 0,
-    left: (SCREEN_WIDTH - BANNER_ARC_SIZE) / 2,
-    width: BANNER_ARC_SIZE,
-    height: BANNER_ARC_SIZE,
-    borderRadius: BANNER_ARC_SIZE / 2,
   },
   promoVisualCircle: {
     position: 'absolute',
@@ -261,8 +310,11 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     overflow: 'hidden',
   },
+  promoImage: {
+    width: 150,
+    height: 150,
+  },
   promoLeft: {
-    width: SCREEN_WIDTH * 0.5,
     gap: spacing.sm,
   },
   periodPill: {

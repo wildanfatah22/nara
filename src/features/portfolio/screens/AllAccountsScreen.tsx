@@ -4,8 +4,8 @@ import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 import { ChevronDown, ChevronRight, ChevronUp } from 'lucide-react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { RootStackParamList } from '@/app/navigation/types';
-import { SegmentedPillTabs, SkeletonShimmer, ScreenHeader } from '@/components';
-import { useTransaksiData } from '@/features/transaksi/hooks/useTransaksiData';
+import { QueryErrorState, SegmentedPillTabs, SkeletonShimmer, ScreenHeader } from '@/components';
+import { useAccounts } from '@/features/transaksi/hooks/useTransaksiData';
 import { useUiStore } from '@/store/uiStore';
 import { colors, radius, spacing, typography } from '@/theme';
 import { formatIDR } from '@/utils/formatters';
@@ -21,7 +21,7 @@ const TABS = [
 export function AllAccountsScreen({ navigation, route }: Props) {
   const insets = useSafeAreaInsets();
   const openComingSoon = useUiStore((s) => s.openComingSoon);
-  const { accounts, isLoading } = useTransaksiData();
+  const { accounts, isPending, isError, isFetching, refetch } = useAccounts();
 
   const [activeTab, setActiveTab] = useState<AccountTab>(
     route.params?.initialTab ?? 'SAVINGS'
@@ -46,7 +46,13 @@ export function AllAccountsScreen({ navigation, route }: Props) {
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
       >
-        {isLoading ? (
+        {isError && accounts.length === 0 ? (
+          <QueryErrorState
+            subject="daftar rekening"
+            onRetry={() => void refetch()}
+            isRetrying={isFetching}
+          />
+        ) : isPending ? (
           <View style={styles.skeletonWrap}>
             <SkeletonShimmer height={88} borderRadius={radius.lg} />
             <SkeletonShimmer height={88} borderRadius={radius.lg} />
