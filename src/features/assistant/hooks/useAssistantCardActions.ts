@@ -57,11 +57,11 @@ export function useAssistantCardActions({
           draft: { ...draftFromAssistantTransfer(payload, { intentId }), fromChat: true },
         }),
       // E-wallet top-ups share the form's Konfirmasi top-up; bills keep the payment confirmation.
-      onConfirmTopupBill: (payload, intentId) =>
+      onConfirmTopupBill: (payload, intentId, issuedAt) =>
         navigation.navigate(
           payload.option.category === 'EWALLET' ? 'TopupConfirm' : 'TransferConfirm',
           {
-            draft: { ...draftFromTopupBill(payload, intentId), fromChat: true },
+            draft: { ...draftFromTopupBill(payload, intentId, issuedAt), fromChat: true },
           }
         ),
       onSelectCandidate: (candidate, amount) => {

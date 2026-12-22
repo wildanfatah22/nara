@@ -230,7 +230,10 @@ describe('chat message helpers', () => {
     const [user, nara] = store.getState().messages;
     assert.equal(user.text, 'lihat wrapped aku dong');
     assert.equal(nara.sender, 'ASSISTANT');
-    assert.deepEqual(nara.followUps.map((chip) => chip.target), ['WRAPPED']);
+    assert.deepEqual(
+      nara.followUps.map((chip) => chip.target),
+      ['WRAPPED']
+    );
   });
 
   it('opens Wrapped from a voice transcript without asking the assistant', async () => {
@@ -252,5 +255,32 @@ describe('chat message helpers', () => {
 
     store.getState().sendMessage('rekap bulan ini');
     assert.equal(calls.length, 1);
+  });
+});
+
+describe('appendSuccess', () => {
+  it('marks only the draft card of that intent as done and adds the success note', async () => {
+    const { api, calls } = fakeApi();
+    const store = createAssistantChatStore(api);
+    store.getState().sendMessage('transfer ke siti 200rb');
+    calls[0].resolve(reply('intent_a'));
+    await calls[0].promise;
+    await new Promise((r) => setImmediate(r));
+    store.getState().sendMessage('transfer ke andi 50rb');
+    calls[1].resolve(reply('intent_b'));
+    await calls[1].promise;
+    await new Promise((r) => setImmediate(r));
+
+    store.getState().appendSuccess('Transfer berhasil.', 'intent_a');
+    store.getState().appendSuccess('Top-up berhasil.');
+
+    const byIntent = (id) => store.getState().messages.find((m) => m.response?.intentId === id);
+    assert.equal(byIntent('intent_a').draftDone, true);
+    assert.equal(byIntent('intent_b').draftDone, undefined);
+    const notes = store.getState().messages.filter((m) => m.tone === 'success');
+    assert.deepEqual(
+      notes.map((m) => m.text),
+      ['Transfer berhasil.', 'Top-up berhasil.']
+    );
   });
 });

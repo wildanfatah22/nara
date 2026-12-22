@@ -36,6 +36,8 @@ export interface ChatMessageItem {
   createdAt?: number;
   /** `error`: a failed request; `success`: a transaction started from chat went through. */
   tone?: 'error' | 'success';
+  /** The draft card in this reply was executed: it shows as done, without its button. */
+  draftDone?: boolean;
 }
 
 let messageCounter = 0;

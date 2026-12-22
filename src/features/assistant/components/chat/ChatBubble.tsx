@@ -153,6 +153,8 @@ export const ChatBubble = memo(function ChatBubble({
           <AssistantIntentCards
             payload={payload}
             intentId={item.response.intentId}
+            issuedAt={item.createdAt}
+            isDraftDone={item.draftDone}
             liveQuests={liveQuests}
             isActionBusy={isActionBusy}
             {...cardActions}

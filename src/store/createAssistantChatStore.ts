@@ -71,8 +71,11 @@ export interface AssistantChatState {
   retryMessage: (noticeId: string) => void;
   /** Starts a new conversation ("Mulai ulang"). */
   resetChat: () => void;
-  /** NARA's note after a transaction started from the chat went through. */
-  appendSuccess: (text: string) => void;
+  /**
+   * NARA's note after a transaction started from the chat went through; `intentId` marks the
+   * draft card it came from as done.
+   */
+  appendSuccess: (text: string, intentId?: string) => void;
 }
 
 let sessionCounter = 0;
@@ -169,7 +172,15 @@ export function createAssistantChatStore(api: AssistantChatApi) {
           return true;
         },
 
-        appendSuccess: (text) => append(successNotice(text)),
+        appendSuccess: (text, intentId) => {
+          if (intentId) {
+            set((state) => {
+              const card = state.messages.find((msg) => msg.response?.intentId === intentId);
+              if (card) card.draftDone = true;
+            });
+          }
+          append(successNotice(text));
+        },
 
         retryMessage: (noticeId) => {
           const notice = get().messages.find((msg) => msg.id === noticeId);

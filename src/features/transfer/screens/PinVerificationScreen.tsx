@@ -56,7 +56,9 @@ export function PinVerificationScreen({ navigation, route }: Props) {
 
       const onSuccess = (receipt: TransferReceiptData) => {
         if (draft.fromChat) {
-          useAssistantChatStore.getState().appendSuccess(chatSuccessText(draft, receipt));
+          useAssistantChatStore
+            .getState()
+            .appendSuccess(chatSuccessText(draft, receipt), draft.assistantContext?.intentId);
         }
         navigation.replace('TransferSuccess', {
           receipt,

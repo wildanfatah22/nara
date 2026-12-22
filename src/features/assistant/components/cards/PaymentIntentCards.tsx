@@ -16,16 +16,19 @@ import {
   describeRecipientCandidate,
   describeTopupOption,
 } from '../../utils/chatAccessibility';
+import { INQUIRY_TTL_MS } from '@/features/transfer/utils/transferDraftBuilders';
 import { DraftSlip } from './DraftSlip';
 import { IntentNaraBanner, intentCardStyles as styles } from './intentCardStyles';
 
 export function TransferDraftCard({
   payload,
   intentId,
+  isDone,
   onConfirmTransfer,
 }: {
   payload: Extract<AssistantPayload, { kind: 'TRANSFER_INTENT' }>;
   intentId: string;
+  isDone?: boolean;
   onConfirmTransfer: (
     p: Extract<AssistantPayload, { kind: 'TRANSFER_INTENT' }>,
     intentId: string
@@ -37,6 +40,9 @@ export function TransferDraftCard({
     <DraftSlip
       heading="Draf transfer siap"
       headingNote="Cek dulu, transfer baru jalan setelah PIN."
+      doneHeading="Transfer selesai"
+      isDone={isDone}
+      expiresAt={Date.parse(payload.inquiry.expiresAt)}
       title={recipient.accountHolderName}
       subtitle={`${recipient.bankName} ${recipient.accountNumber}`}
       amount={formatIDR(payload.amount)}
@@ -190,13 +196,19 @@ export function InsufficientBalanceCard({
 export function TopupBillCard({
   payload,
   intentId,
+  issuedAt,
+  isDone,
   onConfirmTopupBill,
 }: {
   payload: Extract<AssistantPayload, { kind: 'TOPUP_BILL_INTENT' }>;
   intentId: string;
+  /** When NARA made the draft; its token dies INQUIRY_TTL_MS later. */
+  issuedAt?: number;
+  isDone?: boolean;
   onConfirmTopupBill: (
     billPayload: Extract<AssistantPayload, { kind: 'TOPUP_BILL_INTENT' }>,
-    intentId: string
+    intentId: string,
+    issuedAt?: number
   ) => void;
 }) {
   const { option } = payload;
@@ -209,6 +221,9 @@ export function TopupBillCard({
           ? 'Cek dulu, saldo baru terisi setelah PIN.'
           : 'Cek dulu, tagihan baru dibayar setelah PIN.'
       }
+      doneHeading={option.category === 'EWALLET' ? 'Top-up selesai' : 'Pembayaran selesai'}
+      isDone={isDone}
+      expiresAt={issuedAt === undefined ? undefined : issuedAt + INQUIRY_TTL_MS}
       title={option.customerLabel}
       subtitle={`${option.providerName}, ID ${option.customerId}`}
       amount={formatIDR(payload.amount)}
@@ -219,7 +234,7 @@ export function TopupBillCard({
       ]}
       accessibilityLabel={describeAssistantCard(payload) ?? undefined}
       ctaLabel="Lanjut ke Konfirmasi"
-      onPressCta={() => onConfirmTopupBill(payload, intentId)}
+      onPressCta={() => onConfirmTopupBill(payload, intentId, issuedAt)}
     />
   );
 }

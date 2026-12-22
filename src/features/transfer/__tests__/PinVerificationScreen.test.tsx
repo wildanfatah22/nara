@@ -100,16 +100,34 @@ describe('PinVerificationScreen', () => {
   });
 
   it('notes the success in the NARA chat only for drafts started there', async () => {
+    const card = {
+      id: 'msg_card',
+      sender: 'ASSISTANT' as const,
+      text: 'Draf siap',
+      response: {
+        intentId: 'intent_card',
+        intentType: 'TRANSFER_INTENT' as const,
+        replyText: 'Draf siap',
+        payload: null,
+      },
+    };
     useAssistantChatStore.getState().resetChat();
+    useAssistantChatStore.setState({ messages: [card] });
+
     for (const fromChat of [false, true]) {
-      const { props } = setup({ ...makeDraft(), fromChat });
+      const { props } = setup({
+        ...makeDraft(),
+        fromChat,
+        assistantContext: { intentId: 'intent_card', kind: 'TRANSFER' },
+      });
       await render(<PinVerificationScreen {...props} />);
       await typePin('123456');
       const { onSuccess } = mockTransfer.mutate.mock.calls.at(-1)![1];
       await act(async () => onSuccess(receipt));
     }
 
-    const notes = useAssistantChatStore.getState().messages;
+    const [draftCard, ...notes] = useAssistantChatStore.getState().messages;
+    expect(draftCard.draftDone).toBe(true);
     expect(notes).toHaveLength(1);
     expect(notes[0]).toMatchObject({ tone: 'success', sender: 'ASSISTANT' });
     expect(notes[0].text).toMatch(/^Transfer Rp.+ berhasil\. Bukti ada di riwayat\.$/);
