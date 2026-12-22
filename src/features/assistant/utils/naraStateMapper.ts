@@ -1,5 +1,6 @@
 import type { NaraMood, NaraPose, NaraProp } from '@/components';
 import type { AssistantIntentType, AssistantPayload } from '@/services/api/types';
+import { MENU_SHORTCUT_REPLY_LIMIT } from './menuShortcuts';
 
 export interface NaraReaction {
   mood: NaraMood;
@@ -163,7 +164,10 @@ export function mapAssistantPayloadToNara(
         mood: 'happy',
         pose: 'pointing',
         prop: 'none',
-        captionHint: 'Ini menu yang kamu cari',
+        captionHint:
+          payload.shortcuts.length > MENU_SHORTCUT_REPLY_LIMIT
+            ? 'Mau buka menu yang mana?'
+            : 'Ini menu yang kamu cari',
       };
   }
 }

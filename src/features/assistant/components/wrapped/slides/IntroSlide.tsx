@@ -28,7 +28,7 @@ export function IntroSlide({
       <QuestionText text={`Siap-siap, ${displayName}!`} beat={beat} color={theme.accent} />
       <RevealBlock show={beat >= 1} style={wrappedLayout.answerBlock}>
         <View style={[styles.pill, { backgroundColor: theme.accent }]}>
-          <Text style={styles.pillText}>WONDR WRAPPED · {data.periodLabel.toUpperCase()}</Text>
+          <Text style={styles.pillText}>wondr Wrapped {data.periodLabel}</Text>
         </View>
       </RevealBlock>
       <RevealBlock show={beat >= 2} style={wrappedLayout.answerBlock}>
@@ -50,7 +50,6 @@ const styles = StyleSheet.create({
   pillText: {
     fontSize: 11,
     fontWeight: '900',
-    letterSpacing: 0.6,
     color: colors.textPrimary,
   },
 });

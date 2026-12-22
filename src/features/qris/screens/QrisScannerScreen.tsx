@@ -179,7 +179,7 @@ export function QrisScannerScreen({ navigation }: Props) {
         <View style={styles.bannerLeft}>
           <Globe size={18} color="#0D7D72" />
           <Text style={styles.bannerText} numberOfLines={1}>
-            <Text style={styles.bannerBold}>BARU</Text> — Scan QR juga bisa di
+            <Text style={styles.bannerBold}>Baru:</Text> scan QR juga bisa di
             negara-negara ini.
           </Text>
         </View>

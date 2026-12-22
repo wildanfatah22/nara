@@ -32,7 +32,7 @@ export function buildWelcomeText(capabilities: AssistantCapabilities): string {
 
   const list = `${skills.slice(0, -1).join(', ')}, atau ${skills[skills.length - 1]}`;
   return (
-    `Aku bisa bantu ${list}. Bingung cari menu? Tanya aku saja, misalnya "kartu kreditku di mana?". ` +
+    `Halo, aku NARA. Aku bisa bantu ${list}. Bingung cari menu? Ketik "menu", atau tanya langsung, misalnya "kartu kreditku di mana?". ` +
     'Uang baru berpindah setelah kamu cek dan masukkan PIN.'
   );
 }

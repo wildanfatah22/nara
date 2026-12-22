@@ -2,6 +2,8 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import {
   MENU_SHORTCUT_TARGETS,
+  allMenuShortcuts,
+  isMenuListRequest,
   matchMenuShortcutReply,
   resolveShortcutTarget,
 } from '../../features/assistant/utils/menuShortcuts.ts';
@@ -42,5 +44,23 @@ describe('menu shortcuts', () => {
     assert.equal(matchMenuShortcutReply('java itu apa'), null);
     const many = matchMenuShortcutReply('kartu kredit, saldo saya, portofolio, pensiun');
     assert.equal(many.shortcuts.length, 3);
+  });
+});
+
+describe('menu list request', () => {
+  it('catches "menu" phrasings but leaves specific menu questions to the matcher', () => {
+    for (const text of ['menu', 'Menu', 'lihat menu', 'semua menu', 'ada menu apa aja?', 'menu dong']) {
+      assert.equal(isMenuListRequest(text), true, text);
+    }
+    for (const text of ['menu kartu kredit di mana', 'kartu kreditku di mana?', 'transfer ke menu 50rb']) {
+      assert.equal(isMenuListRequest(text), false, text);
+    }
+  });
+
+  it('lists only menus that open a real screen', () => {
+    const ids = allMenuShortcuts().map((item) => item.id);
+    assert.ok(ids.length > 3);
+    assert.ok(ids.every((id) => resolveShortcutTarget(id)));
+    assert.ok(!ids.includes('TAPCASH'));
   });
 });

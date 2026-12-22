@@ -1,4 +1,5 @@
 import type { AssistantChatRequest, AssistantChatResponse } from '@/services/api/types';
+import { allMenuShortcuts } from './menuShortcuts';
 import type { NaraFollowUpChip } from './naraCompanionHelpers';
 import type { OptimisticNaraThinking } from './tier0PreClassifier';
 
@@ -120,4 +121,25 @@ export function buildChatRows(
     isFirstInGroup: index === 0 || messages[index - 1]?.sender !== item.sender,
     showFollowUps: index === lastIndex && !isThinking,
   }));
+}
+
+/**
+ * "menu": the full list of screens NARA can open, answered on the device (no backend intent for
+ * it). Shaped like a NAVIGATION reply so the same card and chips render it.
+ */
+export function menuListReply(): ChatMessageItem {
+  const intentId = nextMessageId('menu');
+  const replyText =
+    'Ini semua menu yang bisa aku bukakan. Pilih salah satu, atau ketik saja yang kamu cari.';
+  return {
+    id: intentId,
+    sender: 'ASSISTANT',
+    text: replyText,
+    response: {
+      intentId,
+      intentType: 'NAVIGATION',
+      replyText,
+      payload: { kind: 'NAVIGATION', shortcuts: allMenuShortcuts() },
+    },
+  };
 }

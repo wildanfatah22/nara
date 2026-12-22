@@ -25,13 +25,13 @@ import {
   SheetHandle,
   SkeletonShimmer,
 } from '@/components';
-import type { BadgeCategory, BadgeItem, BadgeTier } from '@/services/api/types';
+import type { BadgeCategory, BadgeItem } from '@/services/api/types';
 import { useAuthStore } from '@/store/authStore';
 import { useUiStore } from '@/store/uiStore';
 import { colors, naraColors, radius, spacing, typography } from '@/theme';
 import { formatPeriodMonthYear } from '@/utils/periodUtils';
 import { FEATURES } from '@/config/features';
-import { BadgeIcon } from '../components/BadgeIcon';
+import { BADGE_TIER_LABEL, BadgeIcon } from '../components/BadgeIcon';
 import { useRewardsActions, useRewardsWallet } from '../hooks/useRewards';
 import { getNaraReactionForScreen } from '../utils/naraStateMapper';
 
@@ -46,11 +46,6 @@ const CATEGORY_FILTERS: { key: CategoryFilter; label: string }[] = [
   { key: 'SOSIAL', label: 'Sosial' },
 ];
 
-const TIER_LABEL: Record<BadgeTier, string> = {
-  BRONZE: 'Perunggu',
-  SILVER: 'Perak',
-  GOLD: 'Emas',
-};
 
 export function SahabatProfileScreen({ navigation }: Props) {
   const user = useAuthStore((s) => s.user);
@@ -254,7 +249,7 @@ export function SahabatProfileScreen({ navigation }: Props) {
                         <Text style={styles.slotBadgeTitle} numberOfLines={2}>
                           {badge.title}
                         </Text>
-                        <Text style={styles.slotTier}>{TIER_LABEL[badge.tier]}</Text>
+                        <Text style={styles.slotTier}>{BADGE_TIER_LABEL[badge.tier]}</Text>
                       </>
                     ) : (
                       <>
@@ -330,7 +325,7 @@ export function SahabatProfileScreen({ navigation }: Props) {
                           <Text style={styles.badgeTitle}>{bdg.title}</Text>
                           <View style={styles.tierPill}>
                             <Text style={styles.tierPillText}>
-                              {TIER_LABEL[bdg.tier]}
+                              {BADGE_TIER_LABEL[bdg.tier]}
                             </Text>
                           </View>
                           {isPinned ? (
@@ -344,7 +339,7 @@ export function SahabatProfileScreen({ navigation }: Props) {
 
                         {bdg.unlocked ? (
                           <Text style={styles.unlockedMeta}>
-                            Terbuka · {bdg.unlockedAtLabel}
+                            Didapat {bdg.unlockedAtLabel}
                           </Text>
                         ) : (
                           <View style={styles.progressWrap}>
@@ -369,7 +364,7 @@ export function SahabatProfileScreen({ navigation }: Props) {
             </View>
 
             <PrimaryButton
-              label={`Buka wondr Wrapped · ${formatPeriodMonthYear(selectedPeriod)}`}
+              label={`Buka wondr Wrapped ${formatPeriodMonthYear(selectedPeriod)}`}
               onPress={() => navigation.navigate('WondrWrapped')}
             />
 
@@ -436,7 +431,7 @@ export function SahabatProfileScreen({ navigation }: Props) {
                 <View style={styles.pickerInfo}>
                   <Text style={styles.badgeTitle}>{bdg.title}</Text>
                   <Text style={styles.badgeDesc} numberOfLines={1}>
-                    {TIER_LABEL[bdg.tier]} · {bdg.description}
+                    {BADGE_TIER_LABEL[bdg.tier]}: {bdg.description}
                   </Text>
                 </View>
                 {isSelectedInSlot ? (

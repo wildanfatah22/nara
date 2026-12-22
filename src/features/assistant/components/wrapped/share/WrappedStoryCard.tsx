@@ -41,14 +41,14 @@ export const WrappedStoryCard = forwardRef<StoryCardElement, WrappedStoryCardPro
         <WondrLogo variant="white" size="sm" />
         <View style={[styles.periodPill, { backgroundColor: theme.accent }]}>
           <Text style={styles.periodText} numberOfLines={1}>
-            WRAPPED · {periodLabel.toUpperCase()}
+            Wrapped {periodLabel}
           </Text>
         </View>
       </View>
 
       <View style={styles.body}>
         <Text style={[styles.kicker, { color: theme.accent }]} numberOfLines={1}>
-          {content.kicker.toUpperCase()}
+          {content.kicker}
         </Text>
         <Text style={styles.title} numberOfLines={2}>
           {content.title}
@@ -138,7 +138,6 @@ const styles = StyleSheet.create({
   periodText: {
     fontSize: 10,
     fontWeight: '800',
-    letterSpacing: 0.6,
     color: colors.textPrimary,
   },
   body: {
@@ -150,7 +149,6 @@ const styles = StyleSheet.create({
   kicker: {
     fontSize: 12,
     fontWeight: '900',
-    letterSpacing: 1.6,
   },
   title: {
     fontSize: 26,

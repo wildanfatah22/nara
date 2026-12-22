@@ -7,12 +7,14 @@ import {
   applyVoiceFailure,
   assistantNotice,
   isWrappedRequest,
+  menuListReply,
   toAssistantMessage,
   userMessage,
   wrappedShortcutReply,
   type ChatMessageItem,
   type PendingChatRequest,
 } from '@/features/assistant/utils/chatMessages';
+import { isMenuListRequest } from '@/features/assistant/utils/menuShortcuts';
 import {
   classifyTier0Command,
   type OptimisticNaraThinking,
@@ -143,6 +145,10 @@ export function createAssistantChatStore(api: AssistantChatApi) {
           append(userMessage(options?.displayUserText ?? trimmed));
           if (isWrappedRequest(trimmed)) {
             append(wrappedShortcutReply());
+            return true;
+          }
+          if (isMenuListRequest(trimmed)) {
+            append(menuListReply());
             return true;
           }
 

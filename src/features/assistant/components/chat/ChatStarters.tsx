@@ -1,126 +1,75 @@
 import React, { memo } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { CornerDownLeft } from 'lucide-react-native';
-import { NaraMascot } from '@/components';
 import { colors, spacing, typography } from '@/theme';
 
-interface ChatWelcomeHeroProps {
-  /** Ready-made first messages. Hidden once the user has sent something. */
+interface ChatStartersProps {
+  /** Ready-made first messages, shown under NARA's greeting until the user sends something. */
   starters: readonly string[];
   onSelectStarter: (prompt: string) => void;
   disabled?: boolean;
 }
 
-/** Top of the chat: NARA says hello and offers a few first messages to send. */
-export const ChatWelcomeHero = memo(function ChatWelcomeHero({
+/** First-message suggestions under the welcome bubble (NARA herself stands in the header). */
+export const ChatStarters = memo(function ChatStarters({
   starters,
   onSelectStarter,
   disabled = false,
-}: ChatWelcomeHeroProps) {
+}: ChatStartersProps) {
+  if (starters.length === 0) return null;
+
   return (
     <View style={styles.wrap}>
-      <View style={styles.intro}>
-        <NaraMascot
-          variant="full"
-          mood="happy"
-          pose="waving"
-          size={104}
-          backdrop="ivory"
-          animated
-          interactive
-          accessibilityLabel="Maskot NARA melambaikan tangan"
-        />
-        <View style={styles.introText}>
-          <Text style={styles.title} accessibilityRole="header">
-            Halo, aku NARA
-          </Text>
-          <Text style={styles.sub}>
-            Tulis seperti chat biasa, atau tekan mikrofon kalau mau bicara.
-          </Text>
-        </View>
-      </View>
-
-      {starters.length > 0 ? (
-        <View style={styles.starters}>
-          <Text style={styles.startersLabel}>Mulai dari salah satu ini</Text>
-          {starters.map((prompt, index) => (
-            <Pressable
-              key={prompt}
-              onPress={() => onSelectStarter(prompt)}
-              disabled={disabled}
-              style={({ pressed }) => [
-                styles.starter,
-                index > 0 && styles.starterDivider,
-                pressed && styles.starterPressed,
-                disabled && styles.starterDisabled,
-              ]}
-              accessibilityRole="button"
-              accessibilityLabel={`Kirim pesan: ${prompt}`}
-              accessibilityState={{ disabled }}
-            >
-              <Text style={styles.starterText}>{prompt}</Text>
-              <CornerDownLeft size={16} color={colors.textMuted} />
-            </Pressable>
-          ))}
-        </View>
-      ) : null}
+      <Text style={styles.label}>Mulai dari salah satu ini</Text>
+      {starters.map((prompt) => (
+        <Pressable
+          key={prompt}
+          onPress={() => onSelectStarter(prompt)}
+          disabled={disabled}
+          style={({ pressed }) => [
+            styles.starter,
+            pressed && styles.starterPressed,
+            disabled && styles.starterDisabled,
+          ]}
+          accessibilityRole="button"
+          accessibilityLabel={`Kirim pesan: ${prompt}`}
+          accessibilityState={{ disabled }}
+        >
+          <Text style={styles.starterText}>{prompt}</Text>
+          <CornerDownLeft size={16} color={colors.tealInk} />
+        </Pressable>
+      ))}
     </View>
   );
 });
 
 const styles = StyleSheet.create({
   wrap: {
-    paddingTop: spacing.md,
-    paddingBottom: spacing.sm,
-    gap: spacing.xl,
+    marginTop: spacing.lg,
+    gap: spacing.sm,
   },
-  intro: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.md,
-  },
-  introText: {
-    flex: 1,
-    gap: 4,
-  },
-  title: {
-    fontSize: 22,
-    lineHeight: 28,
-    fontWeight: '700',
-    letterSpacing: -0.3,
-    color: colors.textPrimary,
-  },
-  sub: {
-    ...typography.body,
-    color: colors.textSecondary,
-  },
-  starters: {
-    borderRadius: 14,
-    borderWidth: 1,
-    borderColor: colors.borderLight,
-    overflow: 'hidden',
-  },
-  startersLabel: {
+  label: {
     ...typography.caption,
     color: colors.textSecondary,
-    paddingHorizontal: spacing.lg,
-    paddingTop: spacing.md,
-    paddingBottom: spacing.xs,
+    marginBottom: 2,
   },
+  // A teal rule on the left marks these as things you can say, not things NARA said.
   starter: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     gap: spacing.md,
-    paddingHorizontal: spacing.lg,
-    paddingVertical: spacing.md,
-  },
-  starterDivider: {
-    borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: colors.borderLight,
+    paddingLeft: spacing.md,
+    paddingRight: spacing.sm,
+    paddingVertical: spacing.sm + 2,
+    borderLeftWidth: 3,
+    borderLeftColor: colors.naraTileTeal,
+    backgroundColor: colors.infoMint,
+    borderTopRightRadius: 12,
+    borderBottomRightRadius: 12,
   },
   starterPressed: {
-    backgroundColor: colors.tileGray,
+    backgroundColor: colors.tealMintLight,
   },
   starterDisabled: {
     opacity: 0.5,

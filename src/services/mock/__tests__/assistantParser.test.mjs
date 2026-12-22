@@ -75,3 +75,19 @@ describe('assistantParser', () => {
     assert.equal(rec.schedulePattern, 'MONTHLY_DAY_1');
   });
 });
+
+describe('everyday wording (kept in step with Tier0IndonesianParser)', () => {
+  it('reads slang units and compound amounts, but never guesses a bare number', () => {
+    assert.equal(parseIndonesianAmount('tf ke moci 200rebu'), 200_000);
+    assert.equal(parseIndonesianAmount('tf ke moci 2 jeti'), 2_000_000);
+    assert.equal(parseIndonesianAmount('tf ke moci 1jt 500rb'), 1_500_000);
+    assert.equal(parseIndonesianAmount('tf ke moci 200'), null);
+  });
+
+  it('knows more transfer verbs and a recipient without "ke"', () => {
+    assert.equal(detectHighLevelIntent('trf ke moci 200k'), 'TRANSFER');
+    assert.equal(detectHighLevelIntent('mau ngirim ke moci 200rb'), 'TRANSFER');
+    assert.equal(extractRecipientQuery('tf moci 200rb'), 'moci');
+    assert.equal(extractRecipientQuery('kirim duit 50rb'), null);
+  });
+});

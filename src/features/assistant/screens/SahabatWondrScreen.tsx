@@ -15,7 +15,7 @@ import { colors, spacing } from '@/theme';
 import { ChatBubble } from '../components/chat/ChatBubble';
 import { ChatHeader } from '../components/chat/ChatHeader';
 import { ChatThinkingRow } from '../components/chat/ChatThinkingRow';
-import { ChatWelcomeHero } from '../components/chat/ChatWelcomeHero';
+import { ChatStarters } from '../components/chat/ChatStarters';
 import { RecurringScheduleBanner } from '../components/chat/RecurringScheduleBanner';
 import { ChatComposer } from '../components/ChatComposer';
 import { ReceiptSplitModal } from '../components/ReceiptSplitModal';
@@ -33,7 +33,6 @@ import { mapAssistantPayloadToNara } from '../utils/naraStateMapper';
 type Props = NativeStackScreenProps<RootStackParamList, 'SahabatWondr'>;
 
 const IDLE_STATUS_TEXT = 'Siap bantu transaksimu';
-const NO_STARTERS: readonly string[] = [];
 
 function findLast(
   messages: ChatMessageItem[],
@@ -92,6 +91,16 @@ export function SahabatWondrScreen({ navigation, route }: Props) {
     intentType: lastAssistantMessage?.response?.intentType,
   });
   const headerMood = isThinking ? thinkingReaction.mood : latestReaction.mood;
+  // Before any reply NARA waves hello; after that the pose follows the latest reply.
+  const headerPose = isThinking
+    ? 'standing'
+    : lastAssistantMessage?.response
+      ? latestReaction.pose
+      : 'waving';
+  const openQuestCount = useMemo(
+    () => (rewardsWallet?.quests ?? []).filter((quest) => quest.status !== 'CLAIMED').length,
+    [rewardsWallet?.quests]
+  );
   const headerStatusText = isThinking
     ? thinkingReaction.captionHint
     : lastAssistantMessage?.response
@@ -147,23 +156,25 @@ export function SahabatWondrScreen({ navigation, route }: Props) {
     ]
   );
 
-  const listHeader = useMemo(
-    () => (
-      <ChatWelcomeHero
-        starters={lastUserMessage ? NO_STARTERS : quickPrompts}
-        onSelectStarter={handleQuickPrompt}
-        disabled={isThinking}
-      />
-    ),
-    [handleQuickPrompt, isThinking, lastUserMessage, quickPrompts]
+  const showStarters = !lastUserMessage && !isThinking;
+  const listFooter = useMemo(
+    () =>
+      isThinking ? (
+        <ChatThinkingRow reaction={thinkingReaction} />
+      ) : showStarters ? (
+        <ChatStarters starters={quickPrompts} onSelectStarter={handleQuickPrompt} />
+      ) : undefined,
+    [handleQuickPrompt, isThinking, quickPrompts, showStarters, thinkingReaction]
   );
 
   return (
     <SafeAreaView style={styles.safeArea} edges={['top']}>
       <ChatHeader
         mood={headerMood}
+        pose={headerPose}
         statusText={headerStatusText}
         isThinking={isThinking}
+        openQuestCount={openQuestCount}
         onBack={() => navigation.goBack()}
         onOpenPrivacy={
           FEATURES.privacyVault ? () => navigation.navigate('PrivacyVault') : undefined
@@ -196,10 +207,7 @@ export function SahabatWondrScreen({ navigation, route }: Props) {
           initialNumToRender={12}
           windowSize={7}
           removeClippedSubviews={Platform.OS === 'android'}
-          ListHeaderComponent={listHeader}
-          ListFooterComponent={
-            isThinking ? <ChatThinkingRow reaction={thinkingReaction} /> : undefined
-          }
+          ListFooterComponent={listFooter}
         />
 
         <ChatComposer

@@ -1,25 +1,16 @@
 import React, { useCallback, useState } from 'react';
 import { BackHandler, Pressable, ScrollView, Share, StyleSheet, Text, View } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
+import Svg, { Path } from 'react-native-svg';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
-import {
-  Bookmark,
-  Check,
-  ChevronRight,
-  Receipt,
-  Share2,
-  Trophy,
-} from 'lucide-react-native';
+import { Bookmark, Check, ChevronRight, Receipt, Share2, Trophy } from 'lucide-react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { RootStackParamList } from '@/app/navigation/types';
 import { NaraMascot, PrimaryButton } from '@/components';
 import { useUiStore } from '@/store/uiStore';
 import { colors, naraColors, radius, spacing, typography } from '@/theme';
 import { formatIDR } from '@/utils/formatters';
-import {
-  SaveRecipientSheet,
-  type SaveRecipientTarget,
-} from '../components/SaveRecipientSheet';
+import { SaveRecipientSheet, type SaveRecipientTarget } from '../components/SaveRecipientSheet';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'TransferSuccess'>;
 
@@ -28,9 +19,7 @@ export function TransferSuccessScreen({ navigation, route }: Props) {
   const insets = useSafeAreaInsets();
   const showToast = useUiStore((s) => s.showToast);
   const setActiveDashboardTab = useUiStore((s) => s.setActiveDashboardTab);
-  const setShouldShowDashboardSkeleton = useUiStore(
-    (s) => s.setShouldShowDashboardSkeleton
-  );
+  const setShouldShowDashboardSkeleton = useUiStore((s) => s.setShouldShowDashboardSkeleton);
 
   const [isSaved, setIsSaved] = useState(receipt.recipient.isSaved);
   const [saveTarget, setSaveTarget] = useState<SaveRecipientTarget | null>(null);
@@ -95,106 +84,81 @@ export function TransferSuccessScreen({ navigation, route }: Props) {
         ]}
         showsVerticalScrollIndicator={false}
       >
-        <View style={styles.hero}>
-          <View style={styles.illustrationWrap}>
-            <NaraMascot
-              variant="full"
-              mood="confident"
-              pose="celebrating"
-              size={88}
-              backdrop="ivory"
-              animated
-              accessibilityLabel="NARA merayakan transaksi berhasil"
-            />
-            <View style={styles.checkBadge}>
-              <Check size={16} color={colors.bgPrimary} strokeWidth={3} />
+        {/* NARA holds the receipt up from behind its top edge. */}
+        <View style={styles.naraHolder}>
+          <NaraMascot
+            variant="full"
+            mood="confident"
+            pose="celebrating"
+            size={84}
+            animated
+            accessibilityLabel="NARA merayakan transfer yang berhasil"
+          />
+        </View>
+
+        <View style={styles.receipt}>
+          <View style={styles.receiptHead}>
+            <View style={styles.statusRow}>
+              <View style={styles.checkDot}>
+                <Check size={12} color={colors.bgPrimary} strokeWidth={3} />
+              </View>
+              <Text style={styles.statusTitle}>Transfer berhasil</Text>
             </View>
+            <Text style={styles.amountText}>{formatIDR(receipt.amount)}</Text>
+            <Text style={styles.metaText}>{receipt.formattedTimestamp}</Text>
           </View>
 
-          <Text style={styles.statusTitle}>Transfer berhasil</Text>
-          <Text style={styles.amountText}>{formatIDR(receipt.amount)}</Text>
-          <Text style={styles.metaText}>{receipt.formattedTimestamp}</Text>
-          <Text style={styles.metaText}>Ref ID: {receipt.refId}</Text>
+          <View style={styles.perforation} />
+
+          <ReceiptLine label="Penerima" value={receipt.recipient.accountHolderName}>
+            {receipt.recipient.bankName} {receipt.recipient.accountNumber}
+          </ReceiptLine>
+          <ReceiptLine label="Sumber dana" value={receipt.sourceAccount.productName}>
+            {receipt.sourceAccount.maskedAccountNumber}
+          </ReceiptLine>
+          <ReceiptLine label="Nominal" value={formatIDR(receipt.amount)} />
+          <ReceiptLine label="Biaya admin" value={formatIDR(receipt.adminFee)} />
+          <ReceiptLine label="Total" value={formatIDR(receipt.totalAmount)} isTotal />
+
+          <View style={styles.perforation} />
+
+          <View style={styles.refRow}>
+            <Text style={styles.refLabel}>Ref ID</Text>
+            <Text style={styles.refValue} selectable>
+              {receipt.refId}
+            </Text>
+          </View>
         </View>
+        <TornEdge />
 
         <View style={styles.actionsRow}>
-          <Pressable
-            onPress={handleSaveRecipient}
-            style={({ pressed }) => [styles.actionItem, pressed && styles.pressed]}
-          >
-            <View style={styles.actionCircle}>
-              <Bookmark size={20} color={colors.textPrimary} />
-            </View>
-            <Text style={styles.actionLabel}>Simpan Penerima</Text>
-          </Pressable>
-
-          <Pressable
-            onPress={() => navigation.navigate('TransactionHistory')}
-            style={({ pressed }) => [styles.actionItem, pressed && styles.pressed]}
-          >
-            <View style={styles.actionCircle}>
-              <Receipt size={20} color={colors.textPrimary} />
-            </View>
-            <Text style={styles.actionLabel}>Bukti Transaksi</Text>
-          </Pressable>
-
-          <Pressable
-            onPress={() => void handleShare()}
-            style={({ pressed }) => [styles.actionItem, pressed && styles.pressed]}
-          >
-            <View style={styles.actionCircle}>
-              <Share2 size={20} color={colors.textPrimary} />
-            </View>
-            <Text style={styles.actionLabel}>Bagikan</Text>
-          </Pressable>
+          <ReceiptAction label="Simpan penerima" onPress={handleSaveRecipient}>
+            <Bookmark size={18} color={colors.textPrimary} />
+          </ReceiptAction>
+          <ReceiptAction label="Bagikan" onPress={() => void handleShare()}>
+            <Share2 size={18} color={colors.textPrimary} />
+          </ReceiptAction>
+          <ReceiptAction label="Riwayat" onPress={() => navigation.navigate('TransactionHistory')}>
+            <Receipt size={18} color={colors.textPrimary} />
+          </ReceiptAction>
         </View>
 
-        <View style={styles.summarySection}>
-          <View style={styles.card}>
-            <Text style={styles.cardLabel}>Penerima</Text>
-            <Text style={styles.cardTitle}>{receipt.recipient.accountHolderName}</Text>
-            <Text style={styles.cardSub}>
-              {receipt.recipient.bankName} · {receipt.recipient.accountNumber}
-            </Text>
+        <Pressable
+          onPress={() => navigation.navigate('RewardsWallet')}
+          style={({ pressed }) => [styles.questNudge, pressed && styles.pressed]}
+          accessibilityRole="button"
+          accessibilityLabel="Transfer ini dapat satu stempel quest. Buka quest dan reward"
+        >
+          <Trophy size={18} color={naraColors.orangeTextOnIvory} />
+          <View style={styles.questCopy}>
+            <Text style={styles.questTitle}>Transfer ini dapat satu stempel quest</Text>
+            <Text style={styles.questSub}>Lihat kartu stempelmu dan klaim hadiahnya</Text>
           </View>
-
-          <View style={styles.card}>
-            <Text style={styles.cardLabel}>Sumber dana</Text>
-            <Text style={styles.cardTitle}>{receipt.sourceAccount.productName}</Text>
-            <Text style={styles.cardSub}>
-              {receipt.sourceAccount.productName} ·{' '}
-              {receipt.sourceAccount.maskedAccountNumber}
-            </Text>
-          </View>
-
-          <Pressable
-            onPress={() => navigation.navigate('RewardsWallet')}
-            style={({ pressed }) => [styles.questProgressCard, pressed && styles.pressed]}
-            accessibilityRole="button"
-            accessibilityLabel="Cek progres Quest dan Reward"
-          >
-            <View style={styles.questBadgeIcon}>
-              <Trophy size={18} color={naraColors.orangeTextOnIvory} />
-            </View>
-            <View style={styles.questCardCopy}>
-              <Text style={styles.questCardTitle}>
-                Misi Hemat & Rekapmu otomatis terupdate
-              </Text>
-              <Text style={styles.questCardSub}>
-                Cek progres Quest & klaim Badge atau Voucher rewardmu
-              </Text>
-            </View>
-            <ChevronRight size={18} color={naraColors.navy} />
-          </Pressable>
-        </View>
+          <ChevronRight size={18} color={naraColors.navy} />
+        </Pressable>
       </ScrollView>
 
-      <View
-        style={[
-          styles.footer,
-          { paddingBottom: Math.max(insets.bottom, spacing.md) },
-        ]}
-      >
+      <View style={[styles.footer, { paddingBottom: Math.max(insets.bottom, spacing.md) }]}>
         <PrimaryButton label="Kembali ke Beranda" onPress={handleBackToHome} />
       </View>
 
@@ -207,131 +171,221 @@ export function TransferSuccessScreen({ navigation, route }: Props) {
   );
 }
 
+function ReceiptLine({
+  label,
+  value,
+  isTotal = false,
+  children,
+}: {
+  label: string;
+  value: string;
+  isTotal?: boolean;
+  /** Second line under the value, e.g. bank and account number. */
+  children?: React.ReactNode;
+}) {
+  return (
+    <View style={styles.line}>
+      <Text style={[styles.lineLabel, isTotal && styles.lineLabelTotal]}>{label}</Text>
+      <View style={styles.lineValueCol}>
+        <Text style={[styles.lineValue, isTotal && styles.lineValueTotal]}>{value}</Text>
+        {children ? <Text style={styles.lineSub}>{children}</Text> : null}
+      </View>
+    </View>
+  );
+}
+
+function ReceiptAction({
+  label,
+  onPress,
+  children,
+}: {
+  label: string;
+  onPress: () => void;
+  children: React.ReactNode;
+}) {
+  return (
+    <Pressable
+      onPress={onPress}
+      style={({ pressed }) => [styles.action, pressed && styles.pressed]}
+      accessibilityRole="button"
+    >
+      {children}
+      <Text style={styles.actionLabel}>{label}</Text>
+    </Pressable>
+  );
+}
+
+const TEETH = 22;
+// One zigzag path in a 0..TEETH*2 wide box, stretched to the receipt width.
+const TORN_EDGE_PATH = `M0 0 ${Array.from({ length: TEETH }, (_, i) => `L${i * 2 + 1} 6 L${i * 2 + 2} 0`).join(' ')} Z`;
+
+/** The receipt's torn bottom edge. */
+function TornEdge() {
+  return (
+    <Svg
+      width="100%"
+      height={8}
+      viewBox={`0 0 ${TEETH * 2} 6`}
+      preserveAspectRatio="none"
+      style={styles.tornEdge}
+    >
+      <Path d={TORN_EDGE_PATH} fill={colors.bgPrimary} />
+    </Svg>
+  );
+}
+
 const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
     backgroundColor: colors.bgSecondary,
   },
   scrollContent: {
-    paddingHorizontal: spacing.lg,
-    paddingTop: spacing.xxxl,
-    gap: spacing.xxl,
+    paddingHorizontal: spacing.xl,
+    paddingTop: spacing.xl,
   },
-  hero: {
+  naraHolder: {
     alignItems: 'center',
-    gap: spacing.xs + 2,
+    // NARA overlaps the receipt's top edge.
+    marginBottom: -22,
+    zIndex: 1,
   },
-  illustrationWrap: {
-    position: 'relative',
-    marginBottom: spacing.sm,
+  receipt: {
+    backgroundColor: colors.bgPrimary,
+    borderTopLeftRadius: radius.md,
+    borderTopRightRadius: radius.md,
+    paddingHorizontal: spacing.lg,
+    paddingTop: spacing.xxl,
+    paddingBottom: spacing.md,
   },
-  checkBadge: {
-    position: 'absolute',
-    right: -6,
-    bottom: -4,
-    width: 28,
-    height: 28,
-    borderRadius: 14,
+  receiptHead: {
+    alignItems: 'center',
+    gap: 4,
+  },
+  statusRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
+  checkDot: {
+    width: 18,
+    height: 18,
+    borderRadius: 9,
     backgroundColor: colors.incomeGreen,
     alignItems: 'center',
     justifyContent: 'center',
-    borderWidth: 2,
-    borderColor: colors.bgSecondary,
   },
   statusTitle: {
-    ...typography.h3,
-    color: colors.textPrimary,
+    ...typography.bodyBold,
+    color: colors.incomeGreen,
   },
   amountText: {
     ...typography.displayAmount,
     color: colors.textPrimary,
+    marginTop: spacing.xs,
   },
   metaText: {
     ...typography.caption,
     color: colors.textSecondary,
   },
+  perforation: {
+    borderTopWidth: 1.5,
+    borderStyle: 'dashed',
+    borderColor: colors.dotInactive,
+    marginVertical: spacing.lg,
+  },
+  line: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    gap: spacing.lg,
+    paddingVertical: 6,
+  },
+  lineLabel: {
+    ...typography.body,
+    color: colors.textSecondary,
+  },
+  lineLabelTotal: {
+    ...typography.bodyBold,
+    color: colors.textPrimary,
+  },
+  lineValueCol: {
+    flexShrink: 1,
+    alignItems: 'flex-end',
+  },
+  lineValue: {
+    ...typography.bodyMedium,
+    color: colors.textPrimary,
+    textAlign: 'right',
+  },
+  lineValueTotal: {
+    ...typography.h3,
+    fontWeight: '700',
+  },
+  lineSub: {
+    ...typography.caption,
+    color: colors.textSecondary,
+    textAlign: 'right',
+  },
+  refRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    gap: spacing.lg,
+  },
+  refLabel: {
+    ...typography.caption,
+    color: colors.textSecondary,
+  },
+  refValue: {
+    ...typography.captionMedium,
+    color: colors.textPrimary,
+    flexShrink: 1,
+    textAlign: 'right',
+  },
+  tornEdge: {
+    marginTop: -1,
+  },
   actionsRow: {
     flexDirection: 'row',
-    justifyContent: 'space-around',
-    paddingHorizontal: spacing.sm,
+    justifyContent: 'center',
+    gap: spacing.sm,
+    marginTop: spacing.xl,
   },
-  actionItem: {
+  action: {
+    flex: 1,
+    flexDirection: 'row',
     alignItems: 'center',
-    gap: spacing.xs + 2,
-    width: 96,
-  },
-  actionCircle: {
-    width: 48,
-    height: 48,
-    borderRadius: 24,
+    justifyContent: 'center',
+    gap: 6,
+    paddingVertical: spacing.sm + 2,
+    borderRadius: radius.pill,
     backgroundColor: colors.bgPrimary,
     borderWidth: 1,
     borderColor: colors.borderLight,
-    alignItems: 'center',
-    justifyContent: 'center',
   },
   actionLabel: {
     ...typography.captionMedium,
     color: colors.textPrimary,
-    textAlign: 'center',
   },
-  summarySection: {
-    gap: spacing.md,
-  },
-  card: {
-    backgroundColor: colors.bgPrimary,
-    borderRadius: radius.lg,
-    padding: spacing.lg,
-    borderWidth: 1,
-    borderColor: colors.borderLight,
-    gap: 4,
-  },
-  cardLabel: {
-    ...typography.caption,
-    color: colors.textSecondary,
-    marginBottom: 2,
-  },
-  cardTitle: {
-    ...typography.bodyBold,
-    color: colors.textPrimary,
-  },
-  cardSub: {
-    ...typography.caption,
-    color: colors.textSecondary,
-  },
-  questProgressCard: {
+  questNudge: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.md,
+    marginTop: spacing.lg,
     backgroundColor: naraColors.ivory,
     borderRadius: radius.lg,
     padding: spacing.md,
-    borderWidth: 1,
-    borderColor: naraColors.ivorySand,
   },
-  questBadgeIcon: {
-    width: 38,
-    height: 38,
-    borderRadius: 19,
-    backgroundColor: colors.bgPrimary,
-    borderWidth: 1,
-    borderColor: naraColors.ivorySand,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  questCardCopy: {
+  questCopy: {
     flex: 1,
     gap: 2,
   },
-  questCardTitle: {
+  questTitle: {
     ...typography.captionMedium,
     color: naraColors.navy,
     fontWeight: '700',
   },
-  questCardSub: {
-    ...typography.micro,
+  questSub: {
+    ...typography.caption,
     color: colors.textSecondary,
-    lineHeight: 15,
   },
   footer: {
     position: 'absolute',

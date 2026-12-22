@@ -45,6 +45,18 @@ function fakeApi() {
 const flush = () => new Promise((resolve) => setImmediate(resolve));
 
 describe('assistant chat store', () => {
+  it('answers "menu" on the device with every menu, without calling the backend', () => {
+    const { api, calls } = fakeApi();
+    const store = createAssistantChatStore(api);
+    assert.equal(store.getState().sendMessage('menu'), true);
+
+    assert.equal(calls.length, 0);
+    assert.equal(store.getState().isThinking, false);
+    const answer = store.getState().messages.at(-1);
+    assert.equal(answer.response.intentType, 'NAVIGATION');
+    assert.ok(answer.response.payload.shortcuts.length > 3);
+  });
+
   it("sends the message and shows NARA's reply", async () => {
     const { api, calls } = fakeApi();
     const store = createAssistantChatStore(api);

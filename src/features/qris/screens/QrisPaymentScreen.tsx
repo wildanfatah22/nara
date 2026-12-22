@@ -25,6 +25,7 @@ import {
 } from '@/components';
 import { useRewardsWallet } from '@/features/assistant/hooks/useRewards';
 import { useAccounts } from '@/features/transaksi/hooks/useTransaksiData';
+import { VoucherTicket } from '@/features/assistant/components/VoucherTicket';
 import { useNumpadAmount } from '@/features/transfer/hooks/useNumpadAmount';
 import { draftFromQris } from '@/features/transfer/utils/transferDraftBuilders';
 import { useUiStore } from '@/store/uiStore';
@@ -261,17 +262,11 @@ export function QrisPaymentScreen({ navigation, route }: Props) {
                 setSelectedVoucherId(v.id);
                 setVoucherPickerVisible(false);
               }}
-              style={styles.optionRow}
+              style={({ pressed }) => [styles.ticketOption, pressed && styles.ticketPressed]}
+              accessibilityRole="button"
+              accessibilityState={{ selected }}
             >
-              <View>
-                <Text style={styles.optionTitle}>{v.title}</Text>
-                <Text style={styles.optionSub}>
-                  Potongan {formatIDR(v.discountAmount)} · {v.expiryLabel}
-                </Text>
-              </View>
-              {selected ? (
-                <Check size={18} color={colors.brandTealPressed} />
-              ) : null}
+              <VoucherTicket voucher={v} isSelected={selected} />
             </Pressable>
           );
         })}
@@ -435,9 +430,11 @@ const styles = StyleSheet.create({
     ...typography.bodyMedium,
     color: colors.textPrimary,
   },
-  optionSub: {
-    ...typography.caption,
-    color: colors.textSecondary,
+  ticketOption: {
+    marginTop: spacing.sm,
+  },
+  ticketPressed: {
+    opacity: 0.8,
   },
   pressed: {
     opacity: 0.78,

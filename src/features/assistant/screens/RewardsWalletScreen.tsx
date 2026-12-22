@@ -1,7 +1,6 @@
 import React, { useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Ticket } from 'lucide-react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { RootStackParamList } from '@/app/navigation/types';
 import {
@@ -14,9 +13,9 @@ import {
 } from '@/components';
 import { useUiStore } from '@/store/uiStore';
 import { colors, naraColors, radius, spacing, typography } from '@/theme';
-import { formatIDR } from '@/utils/formatters';
-import { BadgeIcon } from '../components/BadgeIcon';
+import { BADGE_TIER_LABEL, BadgeIcon } from '../components/BadgeIcon';
 import { QuestCard } from '../components/QuestCard';
+import { VoucherTicket } from '../components/VoucherTicket';
 import { useRewardsActions, useRewardsWallet } from '../hooks/useRewards';
 import { getNaraReactionForScreen } from '../utils/naraStateMapper';
 
@@ -123,12 +122,12 @@ export function RewardsWalletScreen({ navigation }: Props) {
                 />
                 <View style={styles.rewardInfo}>
                   <Text style={styles.rewardTitle}>
-                    {bdg.title} · {bdg.tier}
+                    {bdg.title} ({BADGE_TIER_LABEL[bdg.tier]})
                   </Text>
                   <Text style={styles.rewardSub}>{bdg.description}</Text>
                   {bdg.unlocked && bdg.unlockedAtLabel ? (
                     <Text style={styles.unlockedDate}>
-                      Terbuka · {bdg.unlockedAtLabel}
+                      Didapat {bdg.unlockedAtLabel}
                     </Text>
                   ) : (
                     <Text style={styles.lockedText}>
@@ -143,31 +142,19 @@ export function RewardsWalletScreen({ navigation }: Props) {
           rewardsWallet.vouchers.map((v) => {
             const isAvailable = v.status === 'AVAILABLE';
             return (
-              <View key={v.id} style={styles.voucherCard}>
-                <View style={styles.voucherTop}>
-                  <View style={styles.voucherIcon}>
-                    <Ticket size={22} color={colors.brandOrangeDark} />
-                  </View>
-                  <View style={styles.rewardInfo}>
-                    <Text style={styles.rewardTitle}>{v.title}</Text>
-                    <Text style={styles.rewardSub}>{v.merchantScope}</Text>
-                    <Text style={styles.voucherMeta}>
-                      Potongan {formatIDR(v.discountAmount)} · {v.expiryLabel}
-                    </Text>
-                  </View>
-                </View>
-
-                <PrimaryButton
-                  label={isAvailable ? 'Pakai Saat Bayar QRIS' : 'Sudah Digunakan'}
-                  variant={isAvailable ? 'primary' : 'secondary'}
-                  disabled={!isAvailable || isQuestActionPending}
-                  onPress={() => {
-                    setSelectedVoucherId(v.id);
-                    navigation.navigate('QrisPayment');
-                  }}
-                  style={styles.voucherBtn}
-                />
-              </View>
+              <VoucherTicket key={v.id} voucher={v}>
+                {isAvailable ? (
+                  <PrimaryButton
+                    label="Pakai saat bayar QRIS"
+                    disabled={isQuestActionPending}
+                    onPress={() => {
+                      setSelectedVoucherId(v.id);
+                      navigation.navigate('QrisPayment');
+                    }}
+                    style={styles.voucherBtn}
+                  />
+                ) : null}
+              </VoucherTicket>
             );
           })
         )}
@@ -244,33 +231,6 @@ const styles = StyleSheet.create({
   lockedText: {
     ...typography.micro,
     color: colors.textMuted,
-    marginTop: 2,
-  },
-  voucherCard: {
-    backgroundColor: colors.bgPrimary,
-    borderRadius: radius.lg,
-    borderWidth: 1,
-    borderColor: colors.borderLight,
-    padding: spacing.lg,
-    gap: spacing.md,
-  },
-  voucherTop: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.md,
-  },
-  voucherIcon: {
-    width: 48,
-    height: 48,
-    borderRadius: 14,
-    backgroundColor: colors.tileOrange,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  voucherMeta: {
-    ...typography.micro,
-    color: colors.brandOrangeDark,
-    fontWeight: '700',
     marginTop: 2,
   },
   voucherBtn: {

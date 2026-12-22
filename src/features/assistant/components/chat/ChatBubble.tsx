@@ -1,22 +1,18 @@
 import React, { memo } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Mic, RotateCcw } from 'lucide-react-native';
-import { NaraMascot } from '@/components';
 import type { QuestItem } from '@/services/api/types';
 import { colors, interaction, radius, spacing, typography } from '@/theme';
 import type { ChatMessageItem } from '../../hooks/useAssistantChat';
 import type { AssistantCardActions } from '../../hooks/useAssistantCardActions';
 import { getFollowUpChipsForIntent, type NaraFollowUpChip } from '../../utils/naraCompanionHelpers';
 import type { AssistantSuggestions } from '../../utils/quickPrompts';
-import { mapAssistantPayloadToNara } from '../../utils/naraStateMapper';
 import { describeChatMessage } from '../../utils/chatAccessibility';
 import { AssistantIntentCards } from '../AssistantIntentCards';
 
-const AVATAR_SIZE = 28;
-
 interface ChatBubbleProps {
   item: ChatMessageItem;
-  /** First message of a run from the same sender: shows NARA's face and the bubble's corner. */
+  /** First message of a run from the same sender: gets the bubble's corner and more space above. */
   isFirstInGroup: boolean;
   /** Follow-up chips and "Coba lagi" only show under the latest assistant reply while idle. */
   showFollowUps: boolean;
@@ -29,7 +25,7 @@ interface ChatBubbleProps {
   onRetry: (messageId: string) => void;
 }
 
-/** One chat message, grouped like a messaging app: NARA's face only on the first of a run. */
+/** One chat message, grouped like a messaging app: the first of a run gets the bubble's corner. */
 export const ChatBubble = memo(function ChatBubble({
   item,
   isFirstInGroup,
@@ -45,7 +41,8 @@ export const ChatBubble = memo(function ChatBubble({
   const payload = isUser ? null : (item.response?.payload ?? null);
   const followUpChips =
     !isUser && showFollowUps
-      ? (item.followUps ?? getFollowUpChipsForIntent(item.response?.intentType, suggestions))
+      ? (item.followUps ??
+        getFollowUpChipsForIntent(item.response?.intentType, suggestions, payload))
       : [];
   const canRetry = !isUser && showFollowUps && Boolean(item.retry);
 
@@ -74,21 +71,6 @@ export const ChatBubble = memo(function ChatBubble({
 
   return (
     <View style={[styles.row, isFirstInGroup && styles.groupStart]}>
-      <View style={styles.avatarSlot} importantForAccessibility="no-hide-descendants">
-        {isFirstInGroup ? (
-          <NaraMascot
-            variant="head"
-            mood={
-              mapAssistantPayloadToNara(item.response?.payload, {
-                intentType: item.response?.intentType,
-              }).mood
-            }
-            size={AVATAR_SIZE}
-            backdrop="ivory"
-          />
-        ) : null}
-      </View>
-
       <View style={styles.botColumn}>
         <View
           style={[styles.bubble, styles.bubbleBot, isFirstInGroup && styles.cornerBot]}
@@ -158,13 +140,11 @@ const styles = StyleSheet.create({
   groupStart: {
     marginTop: spacing.md,
   },
-  avatarSlot: {
-    width: AVATAR_SIZE,
-  },
   botColumn: {
     flex: 1,
     gap: spacing.sm,
-    paddingRight: spacing.lg,
+    // Leaves room on the right so NARA's lines read as hers, opposite the user's.
+    paddingRight: spacing.xxxl,
   },
   bubble: {
     borderRadius: BUBBLE_RADIUS,

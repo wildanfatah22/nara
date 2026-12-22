@@ -98,6 +98,22 @@ export interface MenuShortcutReply {
   shortcuts: AssistantNavigationShortcut[];
 }
 
+/** A backend/matched menu reply has at most this many buttons; more means the full list. */
+export const MENU_SHORTCUT_REPLY_LIMIT = 3;
+
+// "menu", "lihat menu", "ada menu apa aja?"; not "menu kartu kredit di mana" (that one is matched).
+const MENU_LIST_REQUEST =
+  /^\s*(?:(?:lihat|tampilkan|buka|daftar|semua|ada)\s+)?(?:semua\s+)?menu(?:\s+(?:apa\s+(?:aja|saja)|lengkap|nara|wondr))?(?:\s+(?:dong|ya))?\s*[?!.]*\s*$/i;
+
+export function isMenuListRequest(text: string): boolean {
+  return MENU_LIST_REQUEST.test(text);
+}
+
+/** Every menu that opens a real screen, in catalog order ("coming soon" ones left out). */
+export function allMenuShortcuts(): AssistantNavigationShortcut[] {
+  return MENU_CATALOG.filter((menu) => menu.available).map(({ id, label }) => ({ id, label }));
+}
+
 /** Mirrors the backend reply: up to 3 buttons, plus an honest note for "coming soon" menus. */
 export function matchMenuShortcutReply(message: string): MenuShortcutReply | null {
   const matches = MENU_CATALOG.filter((menu) => menu.pattern.test(message));
@@ -105,7 +121,7 @@ export function matchMenuShortcutReply(message: string): MenuShortcutReply | nul
 
   const shortcuts = matches
     .filter((menu) => menu.available)
-    .slice(0, 3)
+    .slice(0, MENU_SHORTCUT_REPLY_LIMIT)
     .map(({ id, label }) => ({ id, label }));
   const unavailable = matches.filter((menu) => !menu.available).map((menu) => menu.label);
 
