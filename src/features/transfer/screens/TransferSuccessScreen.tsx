@@ -1,7 +1,6 @@
 import React, { useCallback, useState } from 'react';
 import { BackHandler, Pressable, ScrollView, Share, StyleSheet, Text, View } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
-import Svg, { Path } from 'react-native-svg';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Bookmark, Check, ChevronRight, Receipt, Share2, Trophy } from 'lucide-react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
@@ -108,7 +107,7 @@ export function TransferSuccessScreen({ navigation, route }: Props) {
             <Text style={styles.metaText}>{receipt.formattedTimestamp}</Text>
           </View>
 
-          <View style={styles.perforation} />
+          <Perforation />
 
           <ReceiptLine label="Penerima" value={receipt.recipient.accountHolderName}>
             {receipt.recipient.bankName} {receipt.recipient.accountNumber}
@@ -119,17 +118,8 @@ export function TransferSuccessScreen({ navigation, route }: Props) {
           <ReceiptLine label="Nominal" value={formatIDR(receipt.amount)} />
           <ReceiptLine label="Biaya admin" value={formatIDR(receipt.adminFee)} />
           <ReceiptLine label="Total" value={formatIDR(receipt.totalAmount)} isTotal />
-
-          <View style={styles.perforation} />
-
-          <View style={styles.refRow}>
-            <Text style={styles.refLabel}>Ref ID</Text>
-            <Text style={styles.refValue} selectable>
-              {receipt.refId}
-            </Text>
-          </View>
+          <ReceiptLine label="Ref ID" value={receipt.refId} isMeta />
         </View>
-        <TornEdge />
 
         <View style={styles.actionsRow}>
           <ReceiptAction label="Simpan penerima" onPress={handleSaveRecipient}>
@@ -175,19 +165,29 @@ function ReceiptLine({
   label,
   value,
   isTotal = false,
+  isMeta = false,
   children,
 }: {
   label: string;
   value: string;
   isTotal?: boolean;
+  /** Small, selectable reference line (Ref ID). */
+  isMeta?: boolean;
   /** Second line under the value, e.g. bank and account number. */
   children?: React.ReactNode;
 }) {
   return (
-    <View style={styles.line}>
-      <Text style={[styles.lineLabel, isTotal && styles.lineLabelTotal]}>{label}</Text>
+    <View style={[styles.line, isMeta && styles.lineMeta]}>
+      <Text style={[styles.lineLabel, isTotal && styles.lineLabelTotal, isMeta && styles.metaText]}>
+        {label}
+      </Text>
       <View style={styles.lineValueCol}>
-        <Text style={[styles.lineValue, isTotal && styles.lineValueTotal]}>{value}</Text>
+        <Text
+          style={[styles.lineValue, isTotal && styles.lineValueTotal, isMeta && styles.refValue]}
+          selectable={isMeta}
+        >
+          {value}
+        </Text>
         {children ? <Text style={styles.lineSub}>{children}</Text> : null}
       </View>
     </View>
@@ -208,29 +208,24 @@ function ReceiptAction({
       onPress={onPress}
       style={({ pressed }) => [styles.action, pressed && styles.pressed]}
       accessibilityRole="button"
+      accessibilityLabel={label}
     >
-      {children}
+      <View style={styles.actionIcon}>{children}</View>
       <Text style={styles.actionLabel}>{label}</Text>
     </Pressable>
   );
 }
 
-const TEETH = 22;
-// One zigzag path in a 0..TEETH*2 wide box, stretched to the receipt width.
-const TORN_EDGE_PATH = `M0 0 ${Array.from({ length: TEETH }, (_, i) => `L${i * 2 + 1} 6 L${i * 2 + 2} 0`).join(' ')} Z`;
+const NOTCH = 18;
 
-/** The receipt's torn bottom edge. */
-function TornEdge() {
+/** Ticket perforation: a dashed rule with a notch bitten out of each side. */
+function Perforation() {
   return (
-    <Svg
-      width="100%"
-      height={8}
-      viewBox={`0 0 ${TEETH * 2} 6`}
-      preserveAspectRatio="none"
-      style={styles.tornEdge}
-    >
-      <Path d={TORN_EDGE_PATH} fill={colors.bgPrimary} />
-    </Svg>
+    <View style={styles.perforation}>
+      <View style={[styles.notch, styles.notchLeft]} />
+      <View style={styles.perforationRule} />
+      <View style={[styles.notch, styles.notchRight]} />
+    </View>
   );
 }
 
@@ -251,11 +246,10 @@ const styles = StyleSheet.create({
   },
   receipt: {
     backgroundColor: colors.bgPrimary,
-    borderTopLeftRadius: radius.md,
-    borderTopRightRadius: radius.md,
+    borderRadius: radius.lg,
     paddingHorizontal: spacing.lg,
     paddingTop: spacing.xxl,
-    paddingBottom: spacing.md,
+    paddingBottom: spacing.lg,
   },
   receiptHead: {
     alignItems: 'center',
@@ -288,10 +282,29 @@ const styles = StyleSheet.create({
     color: colors.textSecondary,
   },
   perforation: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginHorizontal: -spacing.lg,
+    marginVertical: spacing.lg,
+  },
+  perforationRule: {
+    flex: 1,
     borderTopWidth: 1.5,
     borderStyle: 'dashed',
-    borderColor: colors.dotInactive,
-    marginVertical: spacing.lg,
+    borderColor: colors.borderLight,
+    marginHorizontal: spacing.xs,
+  },
+  notch: {
+    width: NOTCH,
+    height: NOTCH,
+    borderRadius: NOTCH / 2,
+    backgroundColor: colors.bgSecondary,
+  },
+  notchLeft: {
+    marginLeft: -NOTCH / 2,
+  },
+  notchRight: {
+    marginRight: -NOTCH / 2,
   },
   line: {
     flexDirection: 'row',
@@ -325,14 +338,8 @@ const styles = StyleSheet.create({
     color: colors.textSecondary,
     textAlign: 'right',
   },
-  refRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    gap: spacing.lg,
-  },
-  refLabel: {
-    ...typography.caption,
-    color: colors.textSecondary,
+  lineMeta: {
+    marginTop: spacing.sm,
   },
   refValue: {
     ...typography.captionMedium,
@@ -340,26 +347,23 @@ const styles = StyleSheet.create({
     flexShrink: 1,
     textAlign: 'right',
   },
-  tornEdge: {
-    marginTop: -1,
-  },
   actionsRow: {
     flexDirection: 'row',
-    justifyContent: 'center',
-    gap: spacing.sm,
+    justifyContent: 'space-evenly',
     marginTop: spacing.xl,
   },
   action: {
-    flex: 1,
-    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.xs + 2,
+    minWidth: 84,
+  },
+  actionIcon: {
+    width: 48,
+    height: 48,
+    borderRadius: 24,
+    backgroundColor: colors.bgPrimary,
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 6,
-    paddingVertical: spacing.sm + 2,
-    borderRadius: radius.pill,
-    backgroundColor: colors.bgPrimary,
-    borderWidth: 1,
-    borderColor: colors.borderLight,
   },
   actionLabel: {
     ...typography.captionMedium,
@@ -369,7 +373,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.md,
-    marginTop: spacing.lg,
+    marginTop: spacing.xl,
     backgroundColor: naraColors.ivory,
     borderRadius: radius.lg,
     padding: spacing.md,
@@ -392,11 +396,9 @@ const styles = StyleSheet.create({
     left: 0,
     right: 0,
     bottom: 0,
-    backgroundColor: colors.bgPrimary,
+    backgroundColor: colors.bgSecondary,
     paddingHorizontal: spacing.lg,
     paddingTop: spacing.md,
-    borderTopWidth: 1,
-    borderTopColor: colors.borderLight,
   },
   pressed: {
     opacity: 0.72,

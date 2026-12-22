@@ -184,10 +184,7 @@ export function SahabatWondrScreen({ navigation, route }: Props) {
         onReset={resetChat}
       />
 
-      <KeyboardAvoidingView
-        style={styles.flex}
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-      >
+      <KeyboardAvoidingView style={styles.flex} behavior="padding">
         {capabilities.recurringSchedules ? (
           <RecurringScheduleBanner
             schedules={schedules}

@@ -59,27 +59,34 @@ export function TransferConfirmScreen({ navigation, route }: Props) {
           </View>
         ) : null}
 
-        <View style={styles.section}>
-          <Text style={styles.sectionLabel}>
-            {isQris ? 'Merchant QRIS' : isBillOrTopup ? 'Tujuan pembayaran' : 'Penerima'}
-          </Text>
-          <View style={styles.card}>
-            <Text style={styles.cardTitle}>
-              {draft.inquiry.recipient.accountHolderName}
-            </Text>
-            <Text style={styles.cardSub}>
-              {draft.inquiry.recipient.bankName} · {draft.inquiry.recipient.accountNumber}
-            </Text>
+        {/* The money's path: source on top, destination below, one rail between them. */}
+        <View style={styles.route}>
+          <View style={styles.stop}>
+            <View style={styles.rail}>
+              <View style={[styles.dot, styles.dotFrom]} />
+              <View style={styles.railLine} />
+            </View>
+            <View style={[styles.stopBody, styles.stopBodyFirst]}>
+              <Text style={styles.stopLabel}>Sumber dana</Text>
+              <Text style={styles.stopTitle}>{senderFullName}</Text>
+              <Text style={styles.stopSub}>
+                {draft.sourceProductName} {draft.sourceAccountNumber}
+              </Text>
+            </View>
           </View>
-        </View>
-
-        <View style={styles.section}>
-          <Text style={styles.sectionLabel}>Sumber dana</Text>
-          <View style={styles.card}>
-            <Text style={styles.cardTitle}>{senderFullName}</Text>
-            <Text style={styles.cardSub}>
-              {draft.sourceProductName} · {draft.sourceAccountNumber}
-            </Text>
+          <View style={styles.stop}>
+            <View style={styles.rail}>
+              <View style={[styles.dot, styles.dotTo]} />
+            </View>
+            <View style={styles.stopBody}>
+              <Text style={styles.stopLabel}>
+                {isQris ? 'Merchant QRIS' : isBillOrTopup ? 'Tujuan pembayaran' : 'Penerima'}
+              </Text>
+              <Text style={styles.stopTitle}>{draft.inquiry.recipient.accountHolderName}</Text>
+              <Text style={styles.stopSub}>
+                {draft.inquiry.recipient.bankName} {draft.inquiry.recipient.accountNumber}
+              </Text>
+            </View>
           </View>
         </View>
 
@@ -87,8 +94,6 @@ export function TransferConfirmScreen({ navigation, route }: Props) {
           <Text style={styles.detailHeading}>
             {isQris ? 'Detail pembayaran' : 'Detail transfer'}
           </Text>
-          <View style={styles.divider} />
-
           <View style={styles.kvRow}>
             <Text style={styles.kvLabel}>Nominal</Text>
             <Text style={styles.kvValue}>{formatIDR(draft.amount)}</Text>
@@ -134,7 +139,7 @@ export function TransferConfirmScreen({ navigation, route }: Props) {
             style={styles.expandBtn}
           >
             <Text style={styles.expandText}>
-              {showDetails ? 'Tutup Detail' : 'Lihat Detail'}
+              {showDetails ? 'Tutup detail' : 'Lihat detail'}
             </Text>
             {showDetails ? (
               <ChevronUp size={16} color={colors.brandOrangeDark} />
@@ -173,6 +178,8 @@ export function TransferConfirmScreen({ navigation, route }: Props) {
   );
 }
 
+const DOT = 10;
+
 const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
@@ -186,43 +193,65 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.lg,
     paddingTop: spacing.sm,
     paddingBottom: spacing.xxl,
-    gap: spacing.lg,
+    gap: spacing.xl,
   },
-  section: {
-    gap: spacing.xs + 2,
+  route: {
+    backgroundColor: colors.bgSecondary,
+    borderRadius: radius.lg,
+    padding: spacing.lg,
   },
-  sectionLabel: {
+  stop: {
+    flexDirection: 'row',
+    gap: spacing.md,
+  },
+  rail: {
+    width: DOT,
+    alignItems: 'center',
+    paddingTop: 5,
+  },
+  dot: {
+    width: DOT,
+    height: DOT,
+    borderRadius: DOT / 2,
+  },
+  dotFrom: {
+    backgroundColor: colors.brandOrange,
+  },
+  dotTo: {
+    backgroundColor: colors.brandTealPressed,
+  },
+  railLine: {
+    flex: 1,
+    width: 2,
+    marginVertical: 4,
+    borderRadius: 1,
+    backgroundColor: colors.dotInactive,
+  },
+  stopBody: {
+    flex: 1,
+    gap: 2,
+  },
+  stopBodyFirst: {
+    paddingBottom: spacing.lg,
+  },
+  stopLabel: {
     ...typography.caption,
     color: colors.textSecondary,
   },
-  card: {
-    backgroundColor: colors.bgPrimary,
-    borderRadius: radius.md,
-    paddingHorizontal: spacing.lg,
-    paddingVertical: spacing.md + 2,
-    gap: 4,
-    borderWidth: 1,
-    borderColor: colors.borderLight,
-  },
-  cardTitle: {
-    ...typography.bodyMedium,
+  stopTitle: {
+    ...typography.bodyBold,
     color: colors.textPrimary,
   },
-  cardSub: {
+  stopSub: {
     ...typography.body,
     color: colors.textSecondary,
   },
   detailBlock: {
-    marginTop: spacing.xs,
     gap: spacing.md,
   },
   detailHeading: {
     ...typography.bodyBold,
     color: colors.textPrimary,
-  },
-  divider: {
-    height: 1,
-    backgroundColor: colors.borderLight,
   },
   kvRow: {
     flexDirection: 'row',
@@ -241,30 +270,24 @@ const styles = StyleSheet.create({
     textAlign: 'right',
   },
   extraDetails: {
-    paddingTop: spacing.sm,
-    borderTopWidth: 1,
-    borderTopColor: colors.bgSecondary,
-    gap: spacing.sm,
+    gap: spacing.md,
   },
   expandBtn: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'center',
+    alignSelf: 'flex-start',
     gap: 4,
-    paddingTop: spacing.xs,
+    paddingVertical: spacing.xs,
   },
   expandText: {
     ...typography.captionMedium,
     color: colors.brandOrangeDark,
     fontWeight: '700',
-    textDecorationLine: 'underline',
   },
   footer: {
     backgroundColor: colors.bgPrimary,
     paddingHorizontal: spacing.lg,
     paddingTop: spacing.md,
-    borderTopWidth: 1,
-    borderTopColor: colors.borderLight,
     gap: spacing.md,
   },
   totalRow: {
@@ -274,7 +297,7 @@ const styles = StyleSheet.create({
   },
   totalLabel: {
     ...typography.body,
-    color: colors.textPrimary,
+    color: colors.textSecondary,
   },
   totalValue: {
     ...typography.h1,
@@ -286,8 +309,6 @@ const styles = StyleSheet.create({
     alignItems: 'flex-start',
     gap: spacing.sm + 2,
     backgroundColor: colors.dangerSurface,
-    borderWidth: 1,
-    borderColor: colors.expenseCoral,
     borderRadius: radius.lg,
     padding: spacing.md,
   },
