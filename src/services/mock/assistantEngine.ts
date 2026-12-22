@@ -77,7 +77,7 @@ export function createTransferInquiryForDb(
   };
 }
 
-function buildTopupBillResponse(
+export function buildTopupBillResponse(
   db: MockDbState,
   option: AssistantTopupBillOption,
   requestedAmount: number | null,

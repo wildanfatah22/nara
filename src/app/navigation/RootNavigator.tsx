@@ -30,6 +30,8 @@ import { PinVerificationScreen } from '@/features/transfer/screens/PinVerificati
 import { AccountInfoScreen } from '@/features/transaksi/screens/AccountInfoScreen';
 import { EwalletLinkScreen } from '@/features/ewallet/screens/EwalletLinkScreen';
 import { EwalletVerifyScreen } from '@/features/ewallet/screens/EwalletVerifyScreen';
+import { EwalletTopupScreen } from '@/features/ewallet/screens/EwalletTopupScreen';
+import { TopupConfirmScreen } from '@/features/ewallet/screens/TopupConfirmScreen';
 import { TransferConfirmScreen } from '@/features/transfer/screens/TransferConfirmScreen';
 import { TransferDetailScreen } from '@/features/transfer/screens/TransferDetailScreen';
 import { TransferHubScreen } from '@/features/transfer/screens/TransferHubScreen';
@@ -106,6 +108,8 @@ export function RootNavigator() {
               />
               <Stack.Screen name="EwalletLink" component={EwalletLinkScreen} />
               <Stack.Screen name="EwalletVerify" component={EwalletVerifyScreen} />
+              <Stack.Screen name="EwalletTopup" component={EwalletTopupScreen} />
+              <Stack.Screen name="TopupConfirm" component={TopupConfirmScreen} />
             </>
           )}
         </Stack.Navigator>

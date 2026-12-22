@@ -27,7 +27,7 @@ const CAROUSEL_GAP = spacing.md;
 
 interface TransaksiTabViewProps {
   onPressTransfer: () => void;
-  onPressTopUpGopay: () => void;
+  onPressTopUpEwallet: (providerCode: string) => void;
   onPressLinkEwallet: (providerCode: string) => void;
   onUnlinkEwallet: (provider: EwalletSummaryItem) => void;
   onPressPortfolio: () => void;
@@ -41,7 +41,7 @@ interface TransaksiTabViewProps {
 
 export function TransaksiTabView({
   onPressTransfer,
-  onPressTopUpGopay,
+  onPressTopUpEwallet,
   onPressLinkEwallet,
   onUnlinkEwallet,
   onPressPortfolio,
@@ -180,11 +180,7 @@ export function TransaksiTabView({
               onPressLinkEwallet(provider.providerCode);
               return;
             }
-            if (provider.providerCode === 'GOPAY') {
-              onPressTopUpGopay();
-              return;
-            }
-            openComingSoon(`Top-up ${provider.providerName}`);
+            onPressTopUpEwallet(provider.providerCode);
           }}
           onLongPressLinked={onUnlinkEwallet}
         />

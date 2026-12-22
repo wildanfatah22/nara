@@ -1,6 +1,12 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { EWALLET_PHONE_PATTERN, maskPhone, phoneOnFile } from '@/utils/ewalletLink';
+import {
+  EWALLET_PHONE_PATTERN,
+  maskHolderName,
+  maskPhone,
+  maskPhoneTail,
+  phoneOnFile,
+} from '@/utils/ewalletLink';
 
 const wallet = (providerCode, maskedPhoneNumber) => ({
   providerCode,
@@ -28,5 +34,12 @@ describe('ewalletLink', () => {
     assert.ok(!EWALLET_PHONE_PATTERN.test('12345'));
     assert.ok(!EWALLET_PHONE_PATTERN.test('0812'));
     assert.equal(maskPhone('085799998888'), '0857****8888');
+  });
+
+  it('masks the holder name and phone like wondr', () => {
+    assert.equal(maskHolderName('Wildan Fatahillah Akbar'), 'WI***N FA*******H AK**R');
+    assert.equal(maskHolderName('  Ani  Bo '), 'A** B*');
+    assert.equal(maskPhoneTail('081200001111'), '*********1111');
+    assert.equal(maskPhoneTail('0812****0516'), '*********0516');
   });
 });

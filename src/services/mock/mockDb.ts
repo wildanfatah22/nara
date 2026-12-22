@@ -229,6 +229,7 @@ export function createInitialMockDb(): MockDbState {
     ],
     ewallets: [
       {
+        id: 'tb_gopay_01',
         providerCode: 'GOPAY',
         providerName: 'GoPay',
         isLinked: true,
@@ -236,6 +237,7 @@ export function createInitialMockDb(): MockDbState {
         maskedPhoneNumber: '0812****1111',
       },
       {
+        id: 'tb_linkaja_01',
         providerCode: 'LINKAJA',
         providerName: 'LinkAja!',
         isLinked: false,

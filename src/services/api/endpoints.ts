@@ -8,6 +8,7 @@ import type {
   AssistantPrivacySettings,
   AssistantPrivacyUpdateRequest,
   AssistantTopupBillExecuteRequest,
+  AssistantTopupBillInquiryRequest,
   AssistantVoiceRequest,
   AssistantVoiceResponse,
   AssistantVoiceTranscribeResponse,
@@ -227,6 +228,9 @@ export const realApiService: WondrApiService = {
         { signal, timeout: ASSISTANT_VOICE_TIMEOUT_MS }
       )
     ),
+
+  inquireTopupBill: (payload: AssistantTopupBillInquiryRequest) =>
+    unwrap(httpClient.post<ApiResponse<AssistantChatResponse>>('/assistant/topup-bill/inquiry', payload)),
 
   executeAssistantTopupBill: (
     payload: AssistantTopupBillExecuteRequest,

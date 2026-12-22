@@ -135,10 +135,8 @@ export function DashboardScreen({ navigation }: Props) {
         return (
           <TransaksiTabView
             onPressTransfer={() => navigation.navigate('TransferHub')}
-            onPressTopUpGopay={() =>
-              navigation.navigate('SahabatWondr', {
-                initialPrompt: 'Isi GoPay 100rb',
-              })
+            onPressTopUpEwallet={(providerCode) =>
+              navigation.navigate('EwalletTopup', { providerCode })
             }
             onPressLinkEwallet={(providerCode) =>
               navigation.navigate('EwalletLink', { providerCode })

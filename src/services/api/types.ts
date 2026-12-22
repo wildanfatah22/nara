@@ -135,6 +135,8 @@ export interface AccountItem {
 }
 
 export interface EwalletSummaryItem {
+  /** E-wallet account id; also the top-up option id. */
+  id: string;
   providerCode: 'GOPAY' | 'LINKAJA' | string;
   providerName: string;
   isLinked: boolean;
@@ -362,6 +364,12 @@ export interface AssistantInsufficientBalancePayload {
     accountNumber: string;
     amount: number;
   };
+}
+
+export interface AssistantTopupBillInquiryRequest {
+  ewalletAccountId: string;
+  sourceAccountId: string;
+  amount: number;
 }
 
 export interface AssistantTopupBillPayload {
@@ -932,6 +940,8 @@ export interface WondrApiService {
     payload: AssistantVoiceRequest,
     signal?: AbortSignal
   ): Promise<AssistantVoiceResponse>;
+  /** Top-up form draft (no chat); same rules and token as the chat draft. */
+  inquireTopupBill(payload: AssistantTopupBillInquiryRequest): Promise<AssistantChatResponse>;
   executeAssistantTopupBill(
     payload: AssistantTopupBillExecuteRequest,
     idempotencyKey: string

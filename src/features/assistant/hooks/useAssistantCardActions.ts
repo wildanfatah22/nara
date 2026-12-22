@@ -56,8 +56,11 @@ export function useAssistantCardActions({
         navigation.navigate('TransferConfirm', {
           draft: draftFromAssistantTransfer(payload, { intentId }),
         }),
+      // E-wallet top-ups share the form's Konfirmasi top-up; bills keep the payment confirmation.
       onConfirmTopupBill: (payload, intentId) =>
-        navigation.navigate('TransferConfirm', { draft: draftFromTopupBill(payload, intentId) }),
+        navigation.navigate(payload.option.category === 'EWALLET' ? 'TopupConfirm' : 'TransferConfirm', {
+          draft: draftFromTopupBill(payload, intentId),
+        }),
       onSelectCandidate: (candidate, amount) => {
         const amountText = amount ? ` ${amount}` : '';
         sendMessage(`Transfer ke ${candidate.accountHolderName}${amountText}`, {

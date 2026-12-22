@@ -2,6 +2,8 @@ import {
   ApiClientError,
   type AssistantChatRequest,
   type AssistantChatResponse,
+  type AssistantTopupBillInquiryRequest,
+  type AssistantTopupBillOption,
   type AssistantPrivacySettings,
   type AssistantPrivacyUpdateRequest,
   type AssistantTopupBillExecuteRequest,
@@ -67,6 +69,7 @@ import {
   type MockDbState,
 } from './mockDb';
 import {
+  buildTopupBillResponse,
   createTransferInquiryForDb,
   processAssistantChat,
 } from './assistantEngine';
@@ -315,6 +318,7 @@ export class MockApiService implements WondrApiService {
       const masked = phoneNumber ? maskPhone(phoneNumber) : phoneOnFile(this.db.ewallets, code);
       if (!masked) throw new ApiClientError('Nomor HP wajib diisi.', 400, 'VALIDATION_ERROR');
       const created: EwalletSummaryItem = {
+        id: `ew_${code.toLowerCase()}_${Date.now()}`,
         providerCode: code,
         providerName: providerCode,
         isLinked: true,
@@ -910,6 +914,30 @@ export class MockApiService implements WondrApiService {
       transcript,
       assistant: clone(assistant),
     };
+  }
+
+  async inquireTopupBill(payload: AssistantTopupBillInquiryRequest): Promise<AssistantChatResponse> {
+    await this.ensureHydrated();
+    await delay(400);
+    const wallet = this.db.ewallets.find((w) => w.id === payload.ewalletAccountId && w.isLinked);
+    if (!wallet) throw new ApiClientError('Akun e-wallet tidak ditemukan.', 404, 'NOT_FOUND');
+    const option: AssistantTopupBillOption = this.db.topupBillOptions.find(
+      (o) => o.id === wallet.id
+    ) ?? {
+      id: wallet.id,
+      category: 'EWALLET',
+      providerCode: wallet.providerCode,
+      providerName: wallet.providerName,
+      customerId: '081200001111',
+      customerLabel: `${wallet.providerName} (081200001111)`,
+      billAmount: null,
+      adminFee: 1500,
+    };
+    // Mock execute looks options up by id; make a freshly linked wallet payable too.
+    if (!this.db.topupBillOptions.some((o) => o.id === option.id)) {
+      this.db.topupBillOptions.push(option);
+    }
+    return buildTopupBillResponse(this.db, option, payload.amount, payload.sourceAccountId);
   }
 
   async executeAssistantTopupBill(

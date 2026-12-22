@@ -20,3 +20,23 @@ export function phoneOnFile(
 export function maskPhone(phone: string): string {
   return `${phone.slice(0, 4)}****${phone.slice(-4)}`;
 }
+
+/** `WILDAN FATAHILLAH` -> `WI***N FA*******H`, as on wondr's top-up screens. */
+export function maskHolderName(fullName: string): string {
+  return fullName
+    .trim()
+    .toUpperCase()
+    .split(/\s+/)
+    .filter(Boolean)
+    .map((word) =>
+      word.length <= 3
+        ? `${word[0]}${'*'.repeat(word.length - 1)}`
+        : `${word.slice(0, 2)}${'*'.repeat(word.length - 3)}${word.slice(-1)}`
+    )
+    .join(' ');
+}
+
+/** Only the last 4 digits stay visible: `081200001111` or `0812****1111` -> `*********1111`. */
+export function maskPhoneTail(phone: string): string {
+  return `*********${phone.replace(/\D/g, '').slice(-4)}`;
+}
