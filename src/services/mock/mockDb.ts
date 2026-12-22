@@ -233,12 +233,14 @@ export function createInitialMockDb(): MockDbState {
         providerName: 'GoPay',
         isLinked: true,
         balance: 150000,
+        maskedPhoneNumber: '0812****1111',
       },
       {
         providerCode: 'LINKAJA',
         providerName: 'LinkAja!',
         isLinked: false,
         balance: null,
+        maskedPhoneNumber: '0812****1111',
       },
     ],
     insightHighlight: {

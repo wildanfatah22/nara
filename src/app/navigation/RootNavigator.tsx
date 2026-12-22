@@ -27,6 +27,9 @@ import { RecapSettingsScreen } from '@/features/insight/screens/RecapSettingsScr
 import { RekapDetailScreen } from '@/features/insight/screens/RekapDetailScreen';
 import { NewRecipientScreen } from '@/features/transfer/screens/NewRecipientScreen';
 import { PinVerificationScreen } from '@/features/transfer/screens/PinVerificationScreen';
+import { AccountInfoScreen } from '@/features/transaksi/screens/AccountInfoScreen';
+import { EwalletLinkScreen } from '@/features/ewallet/screens/EwalletLinkScreen';
+import { EwalletVerifyScreen } from '@/features/ewallet/screens/EwalletVerifyScreen';
 import { TransferConfirmScreen } from '@/features/transfer/screens/TransferConfirmScreen';
 import { TransferDetailScreen } from '@/features/transfer/screens/TransferDetailScreen';
 import { TransferHubScreen } from '@/features/transfer/screens/TransferHubScreen';
@@ -69,6 +72,7 @@ export function RootNavigator() {
               <Stack.Screen name="Dashboard" component={DashboardScreen} />
               <Stack.Screen name="Portfolio" component={PortfolioScreen} />
               <Stack.Screen name="AllAccounts" component={AllAccountsScreen} />
+              <Stack.Screen name="AccountInfo" component={AccountInfoScreen} />
               <Stack.Screen name="PensionDetail" component={PensionDetailScreen} />
               <Stack.Screen name="SahabatWondr" component={SahabatWondrScreen} />
               <Stack.Screen name="SahabatProfile" component={SahabatProfileScreen} />
@@ -100,6 +104,8 @@ export function RootNavigator() {
                 component={TransferSuccessScreen}
                 options={{ gestureEnabled: false }}
               />
+              <Stack.Screen name="EwalletLink" component={EwalletLinkScreen} />
+              <Stack.Screen name="EwalletVerify" component={EwalletVerifyScreen} />
             </>
           )}
         </Stack.Navigator>

@@ -139,6 +139,8 @@ export interface EwalletSummaryItem {
   providerName: string;
   isLinked: boolean;
   balance: number | null;
+  /** Phone registered for this wallet, masked by the backend (`0812****1111`). */
+  maskedPhoneNumber?: string | null;
 }
 
 // --- Insight ---
@@ -343,6 +345,9 @@ export interface AssistantDisambiguationPayload {
 export interface AssistantNotFoundPayload {
   kind: 'NOT_FOUND';
   queryName: string;
+  /** Set only when the target is a known e-wallet the user has not linked yet. */
+  ewalletProviderCode?: string | null;
+  ewalletProviderName?: string | null;
 }
 
 export interface AssistantInsufficientBalancePayload {
@@ -889,6 +894,9 @@ export interface WondrApiService {
   getPromos(placement: PromoPlacement): Promise<PromoItem[]>;
   getAccounts(): Promise<AccountItem[]>;
   getEwalletSummaries(): Promise<EwalletSummaryItem[]>;
+  /** `phoneNumber` only when the user has no e-wallet number on file yet. */
+  linkEwallet(providerCode: string, phoneNumber?: string): Promise<EwalletSummaryItem>;
+  unlinkEwallet(providerCode: string): Promise<EwalletSummaryItem>;
 
   getInsightHighlight(): Promise<InsightHighlightData>;
   submitInsightFeedback(id: string, payload: InsightFeedbackRequest): Promise<InsightFeedbackData>;

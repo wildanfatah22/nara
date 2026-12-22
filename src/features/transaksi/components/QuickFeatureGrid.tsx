@@ -34,7 +34,7 @@ const tapCashTextStyle = {
 } as const;
 
 /** Small "VA" card glyph (no matching lucide icon). */
-function VirtualAccountGlyph() {
+export function VirtualAccountGlyph() {
   return (
     <View style={styles.vaGlyph}>
       <Text style={styles.vaText}>VA</Text>

@@ -509,6 +509,29 @@ export function processAssistantChat(
     const requestedAmount = parseIndonesianAmount(message);
     let matches = db.topupBillOptions;
 
+    const unlinked = [
+      { code: 'GOPAY', name: 'GoPay', pattern: /\bgo\s?pay\b/ },
+      { code: 'OVO', name: 'OVO', pattern: /\bovo\b/ },
+      { code: 'LINKAJA', name: 'LinkAja!', pattern: /\blink\s?aja\b/ },
+    ].find(
+      (p) =>
+        p.pattern.test(lower) &&
+        !db.ewallets.some((w) => w.providerCode === p.code && w.isLinked)
+    );
+    if (unlinked) {
+      return {
+        intentId,
+        intentType: 'NOT_FOUND',
+        replyText: `Belum ada akun e-wallet ${unlinked.name} yang tertaut di rekeningmu.`,
+        payload: {
+          kind: 'NOT_FOUND',
+          queryName: unlinked.code,
+          ewalletProviderCode: unlinked.code,
+          ewalletProviderName: unlinked.name,
+        },
+      };
+    }
+
     if (/\bgopay\b/.test(lower)) {
       matches = db.topupBillOptions.filter((o) => o.providerCode === 'GOPAY');
     } else if (/\bovo\b/.test(lower)) {

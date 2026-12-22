@@ -65,6 +65,8 @@ export function useAssistantCardActions({
         });
       },
       onOpenNewRecipient: () => navigation.navigate('NewRecipient'),
+      onLinkEwallet: (providerCode, providerName) =>
+        navigation.navigate('EwalletLink', { providerCode, providerName }),
       onSwitchSourceAccount: (account) => {
         const command = lastUserCommandRef.current;
         if (!command) return;

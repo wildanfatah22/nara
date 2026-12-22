@@ -17,6 +17,7 @@ import { ACCOUNT_CARD_HEIGHT, AccountCard } from './AccountCard';
 import { NaraCompanionCard } from './NaraCompanionCard';
 import { PromoCarousel } from './PromoCarousel';
 import { QuickFeatureGrid } from './QuickFeatureGrid';
+import type { EwalletSummaryItem } from '@/services/api/types';
 import { TopUpSection } from './TopUpSection';
 import { WrappedHomeBanner } from './WrappedHomeBanner';
 
@@ -27,8 +28,11 @@ const CAROUSEL_GAP = spacing.md;
 interface TransaksiTabViewProps {
   onPressTransfer: () => void;
   onPressTopUpGopay: () => void;
+  onPressLinkEwallet: (providerCode: string) => void;
+  onUnlinkEwallet: (provider: EwalletSummaryItem) => void;
   onPressPortfolio: () => void;
   onPressAllAccounts: () => void;
+  onPressAccount: (accountId: string) => void;
   onPressWrapped: () => void;
   onPressAskNara: (prompt?: string) => void;
   onPressVoiceNara: () => void;
@@ -38,8 +42,11 @@ interface TransaksiTabViewProps {
 export function TransaksiTabView({
   onPressTransfer,
   onPressTopUpGopay,
+  onPressLinkEwallet,
+  onUnlinkEwallet,
   onPressPortfolio,
   onPressAllAccounts,
+  onPressAccount,
   onPressWrapped,
   onPressAskNara,
   onPressVoiceNara,
@@ -110,7 +117,13 @@ export function TransaksiTabView({
               <Text style={styles.portfolioLabel}>Lihat{'\n'}Portfolio</Text>
             </Pressable>
           }
-          renderItem={({ item }) => <AccountCard account={item} width={ACCOUNT_CARD_WIDTH} />}
+          renderItem={({ item }) => (
+            <AccountCard
+              account={item}
+              width={ACCOUNT_CARD_WIDTH}
+              onPress={() => onPressAccount(item.id)}
+            />
+          )}
         />
 
         <View style={styles.carouselDots}>
@@ -163,12 +176,17 @@ export function TransaksiTabView({
         <TopUpSection
           ewallets={ewallets}
           onPressProvider={(provider) => {
+            if (!provider.isLinked) {
+              onPressLinkEwallet(provider.providerCode);
+              return;
+            }
             if (provider.providerCode === 'GOPAY') {
               onPressTopUpGopay();
               return;
             }
             openComingSoon(`Top-up ${provider.providerName}`);
           }}
+          onLongPressLinked={onUnlinkEwallet}
         />
       </View>
     </View>

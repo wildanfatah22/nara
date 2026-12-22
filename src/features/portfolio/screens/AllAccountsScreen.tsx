@@ -81,7 +81,7 @@ export function AllAccountsScreen({ navigation, route }: Props) {
                 {accounts.map((acc) => (
                   <Pressable
                     key={acc.id}
-                    onPress={() => openComingSoon(`Detail ${acc.productName}`)}
+                    onPress={() => navigation.navigate('AccountInfo', { accountId: acc.id })}
                     style={({ pressed }) => [styles.accountCard, pressed && styles.pressed]}
                   >
                     <View style={styles.accountInfo}>

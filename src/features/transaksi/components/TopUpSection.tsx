@@ -4,25 +4,16 @@ import { Wallet } from 'lucide-react-native';
 import type { EwalletSummaryItem } from '@/services/api/types';
 import { colors, radius, spacing, typography } from '@/theme';
 import { formatIDR } from '@/utils/formatters';
+import { providerAccent } from '@/features/ewallet/utils/providerAccent';
 
 interface TopUpSectionProps {
   ewallets: EwalletSummaryItem[];
   onPressProvider: (item: EwalletSummaryItem) => void;
+  /** Long-press on a linked wallet: offer to disconnect it. */
+  onLongPressLinked?: (item: EwalletSummaryItem) => void;
 }
 
-/** Presentation-only accent per provider; unknown providers fall back to brand teal. */
-function providerAccent(providerCode: string): string {
-  switch (providerCode) {
-    case 'GOPAY':
-      return colors.gopayBlue;
-    case 'LINKAJA':
-      return colors.linkajaRed;
-    default:
-      return colors.brandTeal;
-  }
-}
-
-export function TopUpSection({ ewallets, onPressProvider }: TopUpSectionProps) {
+export function TopUpSection({ ewallets, onPressProvider, onLongPressLinked }: TopUpSectionProps) {
   return (
     <View style={styles.row}>
       {ewallets.map((item) => {
@@ -34,9 +25,11 @@ export function TopUpSection({ ewallets, onPressProvider }: TopUpSectionProps) {
             <Pressable
               key={item.providerCode}
               onPress={() => onPressProvider(item)}
+              onLongPress={onLongPressLinked ? () => onLongPressLinked(item) : undefined}
               style={({ pressed }) => [styles.linkedCard, pressed && styles.pressed]}
               accessibilityRole="button"
               accessibilityLabel={`Top-up ${item.providerName}`}
+              accessibilityHint={onLongPressLinked ? 'Tekan lama untuk putuskan sambungan' : undefined}
             >
               <View style={styles.linkedTop}>
                 <View style={[styles.logoCircle, { backgroundColor: accent }]}>

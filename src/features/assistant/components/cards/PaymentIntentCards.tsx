@@ -1,6 +1,6 @@
 import React from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
-import { ArrowRight, ChevronRight, Search, Wallet } from 'lucide-react-native';
+import { ArrowRight, ChevronRight, Link2, Search, Wallet } from 'lucide-react-native';
 import { NaraMascot, PrimaryButton } from '@/components';
 import type {
   AccountItem,
@@ -102,19 +102,32 @@ export function DisambiguationCarousel({
 export function NotFoundRecipientCard({
   payload,
   onOpenNewRecipient,
+  onLinkEwallet,
 }: {
   payload: Extract<AssistantPayload, { kind: 'NOT_FOUND' }>;
   onOpenNewRecipient: () => void;
+  onLinkEwallet: (providerCode: string, providerName?: string) => void;
 }) {
+  const { ewalletProviderCode, ewalletProviderName } = payload;
+
   return (
     <View style={styles.intentCard}>
       <IntentNaraBanner payload={payload} />
-      <PrimaryButton
-        label="Tambah penerima baru"
-        variant="secondary"
-        leftIcon={<Search size={16} color={colors.textPrimary} />}
-        onPress={onOpenNewRecipient}
-      />
+      {ewalletProviderCode ? (
+        <PrimaryButton
+          label={`Sambungin ${ewalletProviderName ?? ewalletProviderCode}`}
+          variant="secondary"
+          leftIcon={<Link2 size={16} color={colors.textPrimary} />}
+          onPress={() => onLinkEwallet(ewalletProviderCode, ewalletProviderName ?? undefined)}
+        />
+      ) : (
+        <PrimaryButton
+          label="Tambah penerima baru"
+          variant="secondary"
+          leftIcon={<Search size={16} color={colors.textPrimary} />}
+          onPress={onOpenNewRecipient}
+        />
+      )}
     </View>
   );
 }

@@ -75,6 +75,7 @@ import {
   loadPersistedMockSlice,
   savePersistedMockDb,
 } from './mockPersistence';
+import { maskPhone, phoneOnFile } from '@/utils/ewalletLink';
 
 const SIMULATED_LATENCY_MS = 350;
 const MAX_PIN_ATTEMPTS = 3;
@@ -302,6 +303,49 @@ export class MockApiService implements WondrApiService {
     await this.ensureHydrated();
     await delay(200);
     return clone(this.db.ewallets);
+  }
+
+  async linkEwallet(providerCode: string, phoneNumber?: string): Promise<EwalletSummaryItem> {
+    await this.ensureHydrated();
+    await delay(600);
+    const code = providerCode.toUpperCase();
+    const wallet = this.db.ewallets.find((w) => w.providerCode.toUpperCase() === code);
+    if (!wallet) {
+      // Mirrors the backend: no row yet -> create a linked one with the typed or on-file number.
+      const masked = phoneNumber ? maskPhone(phoneNumber) : phoneOnFile(this.db.ewallets, code);
+      if (!masked) throw new ApiClientError('Nomor HP wajib diisi.', 400, 'VALIDATION_ERROR');
+      const created: EwalletSummaryItem = {
+        providerCode: code,
+        providerName: providerCode,
+        isLinked: true,
+        balance: 0,
+        maskedPhoneNumber: masked,
+      };
+      this.db.ewallets.push(created);
+      this.persist();
+      return clone(created);
+    }
+    if (!wallet.isLinked) {
+      wallet.isLinked = true;
+      wallet.balance = 0;
+      this.persist();
+    }
+    return clone(wallet);
+  }
+
+  async unlinkEwallet(providerCode: string): Promise<EwalletSummaryItem> {
+    await this.ensureHydrated();
+    await delay(400);
+    const wallet = this.db.ewallets.find(
+      (w) => w.providerCode.toUpperCase() === providerCode.toUpperCase()
+    );
+    if (!wallet) throw new ApiClientError('Akun e-wallet tidak ditemukan.', 404, 'NOT_FOUND');
+    if (wallet.isLinked) {
+      wallet.isLinked = false;
+      wallet.balance = null;
+      this.persist();
+    }
+    return clone(wallet);
   }
 
   async getInsightHighlight(): Promise<InsightHighlightData> {
