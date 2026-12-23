@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, jest } from '@jest/globals';
-import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import { act, render, screen, userEvent } from '@testing-library/react-native';
 import { TransferConfirmScreen } from '@/features/transfer/screens/TransferConfirmScreen';
 import { makeDraft } from './transferFixtures';
 
@@ -75,9 +75,15 @@ async function renderSheet(draft = otherBankDraft()) {
 
 async function typePin(pin: string) {
   for (const digit of pin) {
-    await fireEvent.press(screen.getByText(digit));
+    await user.press(screen.getByText(digit));
   }
 }
+
+// A fresh userEvent per test, as in RNTL v14: presses go through the full press-in/press-out cycle.
+let user: ReturnType<typeof userEvent.setup>;
+beforeEach(() => {
+  user = userEvent.setup();
+});
 
 describe('TransferConfirmScreen (sheet)', () => {
   beforeEach(() => {
@@ -87,7 +93,7 @@ describe('TransferConfirmScreen (sheet)', () => {
   it('recomputes the total from the chosen method fee', async () => {
     await renderSheet();
     expect(screen.getByText('Rp202.500')).toBeTruthy();
-    await fireEvent.press(screen.getByLabelText('Online, biaya Rp6.500'));
+    await user.press(screen.getByLabelText('Online, biaya Rp6.500'));
     expect(screen.getByText('Rp206.500')).toBeTruthy();
   });
 
@@ -108,18 +114,18 @@ describe('TransferConfirmScreen (sheet)', () => {
   it('blocks the slide when the balance is short and offers an account that is enough', async () => {
     await renderSheet(otherBankDraft({ amount: 2_000_000 }));
     expect(screen.getByText('Saldo belum cukup')).toBeTruthy();
-    await fireEvent.press(screen.getByText('Saldo belum cukup'));
+    await user.press(screen.getByText('Saldo belum cukup'));
     expect(screen.queryByText('Masukkan PIN')).toBeNull();
 
-    await fireEvent.press(screen.getByText('Pakai'));
+    await user.press(screen.getByText('Pakai'));
     expect(screen.getByText('Geser untuk transfer')).toBeTruthy();
     expect(screen.getByText('TAPLUS BISNIS 1000000002')).toBeTruthy();
   });
 
   it('asks for the PIN in the same sheet and sends once with the chosen method', async () => {
     const { navigation } = await renderSheet();
-    await fireEvent.press(screen.getByLabelText('Online, biaya Rp6.500'));
-    await fireEvent.press(screen.getByText('Geser untuk transfer'));
+    await user.press(screen.getByLabelText('Online, biaya Rp6.500'));
+    await user.press(screen.getByText('Geser untuk transfer'));
     expect(screen.getByText('Masukkan PIN')).toBeTruthy();
 
     await typePin('123456');
@@ -139,8 +145,8 @@ describe('TransferConfirmScreen (sheet)', () => {
 
   it('goes back from the PIN step to the confirmation', async () => {
     await renderSheet();
-    await fireEvent.press(screen.getByText('Geser untuk transfer'));
-    await fireEvent.press(screen.getByLabelText('Kembali ke konfirmasi'));
+    await user.press(screen.getByText('Geser untuk transfer'));
+    await user.press(screen.getByLabelText('Kembali ke konfirmasi'));
     expect(screen.getByText('Konfirmasi transfer')).toBeTruthy();
   });
 
@@ -148,7 +154,7 @@ describe('TransferConfirmScreen (sheet)', () => {
     await renderSheet(otherBankDraft());
     // Expire it after render: the check runs when the user slides.
     jest.useFakeTimers({ now: Date.now() + 6 * 60_000 });
-    await fireEvent.press(screen.getByText('Geser untuk transfer'));
+    await user.press(screen.getByText('Geser untuk transfer'));
     jest.useRealTimers();
     expect(screen.queryByText('Masukkan PIN')).toBeNull();
     expect(screen.getByText(/Sesi konfirmasi habis/)).toBeTruthy();

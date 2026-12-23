@@ -2,7 +2,7 @@ import React from 'react';
 import { beforeEach, describe, expect, it, jest } from '@jest/globals';
 import { BackHandler } from 'react-native';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { fireEvent, render, screen } from '@testing-library/react-native';
+import { render, screen, userEvent } from '@testing-library/react-native';
 import * as Clipboard from 'expo-clipboard';
 import { TransferSuccessScreen } from '@/features/transfer/screens/TransferSuccessScreen';
 import { receipt } from './transferFixtures';
@@ -39,6 +39,12 @@ async function renderSuccess(params: Record<string, unknown> = {}) {
   return { navigation };
 }
 
+// A fresh userEvent per test, as in RNTL v14: presses go through the full press-in/press-out cycle.
+let user: ReturnType<typeof userEvent.setup>;
+beforeEach(() => {
+  user = userEvent.setup();
+});
+
 describe('TransferSuccessScreen', () => {
   beforeEach(() => {
     mockRewards.data = undefined;
@@ -59,7 +65,7 @@ describe('TransferSuccessScreen', () => {
   it('copies the Ref ID and names the fee after the method', async () => {
     await renderSuccess({ methodLabel: 'BI-FAST' });
     expect(screen.getByText('Biaya BI-FAST')).toBeTruthy();
-    await fireEvent.press(screen.getByLabelText('Salin Ref ID'));
+    await user.press(screen.getByLabelText('Salin Ref ID'));
     expect(Clipboard.setStringAsync).toHaveBeenCalledWith(receipt.refId);
   });
 
@@ -68,7 +74,7 @@ describe('TransferSuccessScreen', () => {
     expect(screen.queryByText('Lanjut ngobrol dengan NARA')).toBeNull();
 
     const { navigation } = await renderSuccess({ fromChat: true });
-    await fireEvent.press(screen.getByText('Lanjut ngobrol dengan NARA'));
+    await user.press(screen.getByText('Lanjut ngobrol dengan NARA'));
     expect(navigation.reset).toHaveBeenCalledWith({
       index: 1,
       routes: [{ name: 'Dashboard' }, { name: 'SahabatWondr' }],

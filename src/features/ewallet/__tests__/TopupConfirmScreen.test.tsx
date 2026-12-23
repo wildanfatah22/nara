@@ -1,7 +1,7 @@
 import React from 'react';
 import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { fireEvent, render, screen } from '@testing-library/react-native';
+import { render, screen, userEvent } from '@testing-library/react-native';
 import { TopupConfirmScreen } from '@/features/ewallet/screens/TopupConfirmScreen';
 import { makeDraft } from '@/features/transfer/__tests__/transferFixtures';
 
@@ -38,6 +38,12 @@ async function renderScreen(minutesLeft: number) {
   return navigation;
 }
 
+// A fresh userEvent per test, as in RNTL v14: presses go through the full press-in/press-out cycle.
+let user: ReturnType<typeof userEvent.setup>;
+beforeEach(() => {
+  user = userEvent.setup();
+});
+
 describe('TopupConfirmScreen', () => {
   beforeEach(() => {
     jest.clearAllMocks();
@@ -46,8 +52,8 @@ describe('TopupConfirmScreen', () => {
 
   it('reuses one idempotency key when Top-up Sekarang is tapped twice', async () => {
     const navigation = await renderScreen(5);
-    await fireEvent.press(screen.getByText('Top-up Sekarang'));
-    await fireEvent.press(screen.getByText('Top-up Sekarang'));
+    await user.press(screen.getByText('Top-up Sekarang'));
+    await user.press(screen.getByText('Top-up Sekarang'));
 
     expect(navigation.navigate).toHaveBeenCalledTimes(2);
     const [first, second] = navigation.navigate.mock.calls.map(
@@ -59,7 +65,7 @@ describe('TopupConfirmScreen', () => {
 
   it('stops at the expired sheet instead of asking for the PIN', async () => {
     const navigation = await renderScreen(-1);
-    await fireEvent.press(screen.getByText('Top-up Sekarang'));
+    await user.press(screen.getByText('Top-up Sekarang'));
 
     expect(navigation.navigate).not.toHaveBeenCalled();
     expect(screen.getByText('Sesi konfirmasi habis')).toBeTruthy();

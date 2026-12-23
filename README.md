@@ -151,7 +151,7 @@ npm run typecheck
 # Lint (ESLint, wajib 0 error)
 npm run lint
 
-# Semua test: unit node (`test:unit`, 158 test) lalu komponen & layar jest-expo (`test:jest`, 8 suite, 28 test)
+# Semua test: unit node (`test:unit`, 164 test) lalu komponen & layar jest-expo (`test:jest`, 13 suite, 44 test)
 npm test
 npm run test:unit        # hanya utils & mock (node --test)
 npm run test:jest        # hanya komponen (jest-expo + Testing Library)
