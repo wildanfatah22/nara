@@ -59,7 +59,7 @@
     "web": "expo start --web",
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",
-    "test": "npm run test:unit && npm run test:jest",
+    "test": "jest --coverage",
     "test:unit": "node --import ./scripts/register-ts-alias.mjs --experimental-strip-types --test src/utils/__tests__/*.test.mjs src/services/mock/__tests__/*.test.mjs",
     "test:jest": "jest"
   },
