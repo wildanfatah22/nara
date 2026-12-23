@@ -101,7 +101,9 @@
             }
           ]
         }
-      ]
+      ],
+      "expo-asset",
+      "expo-status-bar"
     ],
     "experiments": {
       "reactCompiler": true
