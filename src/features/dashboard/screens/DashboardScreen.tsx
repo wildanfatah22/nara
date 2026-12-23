@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { Alert, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
+import { RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 import { useQueryClient } from '@tanstack/react-query';
 import { usePullToRefresh } from '@/hooks/usePullToRefresh';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -7,12 +7,10 @@ import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { RootStackParamList } from '@/app/navigation/types';
 import { SegmentedPillTabs, SkeletonShimmer } from '@/components';
 import { BiometricOfferSheet } from '@/features/auth/components/BiometricOfferSheet';
+import { useConfirmUnlinkEwallet } from '@/features/ewallet/hooks/useConfirmUnlinkEwallet';
 import { GrowthTabView } from '@/features/growth/components/GrowthTabView';
 import { InsightTabView } from '@/features/insight/components/InsightTabView';
 import { TransaksiTabView } from '@/features/transaksi/components/TransaksiTabView';
-import { apiService } from '@/services';
-import { ApiClientError, type EwalletSummaryItem } from '@/services/api/types';
-import { queryKeys } from '@/services/api/queryKeys';
 import { useAuthStore } from '@/store/authStore';
 import { useUiStore, type DashboardTab } from '@/store/uiStore';
 import { colors, radius, spacing } from '@/theme';
@@ -50,36 +48,7 @@ export function DashboardScreen({ navigation }: Props) {
   );
   const { refreshing, onRefresh } = usePullToRefresh(refreshVisibleData);
 
-  const showToast = useUiStore((s) => s.showToast);
-  const confirmUnlinkEwallet = useCallback(
-    (wallet: EwalletSummaryItem) =>
-      Alert.alert(
-        `Putuskan sambungan ${wallet.providerName}?`,
-        `Saldo ${wallet.providerName} tidak tampil lagi di wondr dan top-up lewat NARA perlu disambungkan ulang.`,
-        [
-          { text: 'Batal', style: 'cancel' },
-          {
-            text: 'Putuskan',
-            style: 'destructive',
-            onPress: async () => {
-              try {
-                await apiService.unlinkEwallet(wallet.providerCode);
-                await queryClient.invalidateQueries({ queryKey: queryKeys.ewalletSummary });
-                showToast(`${wallet.providerName} tidak lagi tersambung.`);
-              } catch (err) {
-                showToast(
-                  err instanceof ApiClientError
-                    ? err.message
-                    : `Gagal memutus sambungan ${wallet.providerName}. Coba lagi.`,
-                  'error'
-                );
-              }
-            },
-          },
-        ]
-      ),
-    [queryClient, showToast]
-  );
+  const confirmUnlinkEwallet = useConfirmUnlinkEwallet();
 
   useEffect(() => {
     if (!shouldShowDashboardSkeleton) return;
@@ -143,6 +112,7 @@ export function DashboardScreen({ navigation }: Props) {
               navigation.navigate('EwalletLink', { providerCode })
             }
             onUnlinkEwallet={confirmUnlinkEwallet}
+            onPressAllEwallets={() => navigation.navigate('EwalletList')}
             onPressPortfolio={() => navigation.navigate('Portfolio')}
             onPressAllAccounts={() => navigation.navigate('AllAccounts')}
             onPressAccount={(accountId) => navigation.navigate('AccountInfo', { accountId })}

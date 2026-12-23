@@ -54,5 +54,9 @@ export function useTransaksiData() {
     /** Only accounts are required; promos and e-wallets fail quietly. */
     isAccountsError: accountsQuery.isError && accountsQuery.accounts.length === 0,
     refetchAccounts: accountsQuery.refetch,
+    /** E-wallets never loaded (server down or older backend): the section offers a retry. */
+    isEwalletsError: ewalletsQuery.isError && !ewalletsQuery.data,
+    isEwalletsRefetching: ewalletsQuery.isFetching,
+    refetchEwallets: ewalletsQuery.refetch,
   };
 }
