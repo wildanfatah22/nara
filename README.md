@@ -11,8 +11,8 @@ Aplikasi mobile **NARA (*Sahabat Wondr*)** berbasis **React Native + TypeScript 
 | Item | Tautan |
 |---|---|
 | Source code | [github.com/wildanfatah22/nara](https://github.com/wildanfatah22/nara) |
-| APK Android | _menyusul (EAS Build profil `preview`)_ |
-| Video demo (4 menit 38 detik) | _menyusul (tautan Google Drive / YouTube)_ |
+| APK Android | [drive.google.com/file/d/1nstAaZlsfrCQl00VLitkgZ3qtsx0AYfX/view?usp=sharing](https://drive.google.com/file/d/1nstAaZlsfrCQl00VLitkgZ3qtsx0AYfX/view?usp=sharing) |
+| Video demo (4 menit 38 detik) | [drive.google.com/file/d/1A5iuzvTfdIISFcb-106PIRKPbd8J34IO/view?usp=sharing](https://drive.google.com/file/d/1A5iuzvTfdIISFcb-106PIRKPbd8J34IO/view?usp=sharing) |
 | Backend REST API | [github.com/dwiraamadhan/nara-services](https://github.com/dwiraamadhan/nara-services) |
 | Web admin | [github.com/Nara-ALP/alp-nara-web-app](https://github.com/Nara-ALP/alp-nara-web-app) |
 | Login demo | `nara.demo@example.com`, PIN `123456` |
