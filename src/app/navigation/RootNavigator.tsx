@@ -16,6 +16,7 @@ import { DashboardScreen } from '@/features/dashboard/screens/DashboardScreen';
 import { AllAccountsScreen } from '@/features/portfolio/screens/AllAccountsScreen';
 import { PensionDetailScreen } from '@/features/portfolio/screens/PensionDetailScreen';
 import { PortfolioScreen } from '@/features/portfolio/screens/PortfolioScreen';
+import { QrisComingSoonScreen } from '@/features/qris/screens/QrisComingSoonScreen';
 import { QrisPaymentScreen } from '@/features/qris/screens/QrisPaymentScreen';
 import { QrisScannerScreen } from '@/features/qris/screens/QrisScannerScreen';
 import { BranchLocatorScreen } from '@/features/location/screens/BranchLocatorScreen';
@@ -29,6 +30,7 @@ import { RekapDetailScreen } from '@/features/insight/screens/RekapDetailScreen'
 import { NewRecipientScreen } from '@/features/transfer/screens/NewRecipientScreen';
 import { PinVerificationScreen } from '@/features/transfer/screens/PinVerificationScreen';
 import { AccountInfoScreen } from '@/features/transaksi/screens/AccountInfoScreen';
+import { EwalletListScreen } from '@/features/ewallet/screens/EwalletListScreen';
 import { EwalletLinkScreen } from '@/features/ewallet/screens/EwalletLinkScreen';
 import { EwalletVerifyScreen } from '@/features/ewallet/screens/EwalletVerifyScreen';
 import { EwalletTopupScreen } from '@/features/ewallet/screens/EwalletTopupScreen';
@@ -43,6 +45,9 @@ import { linking, openPendingDeepLink } from './linking';
 import type { RootStackParamList } from './types';
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
+
+// The guard screen pops itself at once; transparent + no animation so nothing flashes.
+const QRIS_GUARD_OPTIONS = { presentation: 'transparentModal', animation: 'none' } as const;
 
 export function RootNavigator() {
   const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
@@ -84,9 +89,17 @@ export function RootNavigator() {
               ) : null}
               <Stack.Screen name="RewardsWallet" component={RewardsWalletScreen} />
               <Stack.Screen name="WondrWrapped" component={WondrWrappedScreen} />
-              <Stack.Screen name="QrisScanner" component={QrisScannerScreen} />
+              <Stack.Screen
+                name="QrisScanner"
+                component={FEATURES.qris ? QrisScannerScreen : QrisComingSoonScreen}
+                options={FEATURES.qris ? undefined : QRIS_GUARD_OPTIONS}
+              />
               <Stack.Screen name="BranchLocator" component={BranchLocatorScreen} />
-              <Stack.Screen name="QrisPayment" component={QrisPaymentScreen} />
+              <Stack.Screen
+                name="QrisPayment"
+                component={FEATURES.qris ? QrisPaymentScreen : QrisComingSoonScreen}
+                options={FEATURES.qris ? undefined : QRIS_GUARD_OPTIONS}
+              />
               <Stack.Screen name="InsightDetail" component={InsightDetailScreen} />
               <Stack.Screen name="RekapDetail" component={RekapDetailScreen} />
               <Stack.Screen name="CategoryTransactions" component={CategoryTransactionsScreen} />
@@ -112,6 +125,7 @@ export function RootNavigator() {
                 component={TransferSuccessScreen}
                 options={{ gestureEnabled: false }}
               />
+              <Stack.Screen name="EwalletList" component={EwalletListScreen} />
               <Stack.Screen name="EwalletLink" component={EwalletLinkScreen} />
               <Stack.Screen name="EwalletVerify" component={EwalletVerifyScreen} />
               <Stack.Screen name="EwalletTopup" component={EwalletTopupScreen} />

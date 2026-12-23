@@ -135,8 +135,8 @@ export interface AccountItem {
 }
 
 export interface EwalletSummaryItem {
-  /** E-wallet account id; also the top-up option id. */
-  id: string;
+  /** E-wallet account id; also the top-up option id. Null for a provider the user never linked. */
+  id: string | null;
   providerCode: 'GOPAY' | 'LINKAJA' | string;
   providerName: string;
   isLinked: boolean;

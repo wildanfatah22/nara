@@ -1,10 +1,21 @@
 import React from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Wallet } from 'lucide-react-native';
 import type { EwalletSummaryItem } from '@/services/api/types';
 import { colors, radius, spacing, typography } from '@/theme';
 import { formatIDR } from '@/utils/formatters';
 import { providerAccent } from '@/features/ewallet/utils/providerAccent';
+
+/** Beranda shows at most this many; the E-Wallet menu lists every provider. */
+export const HOME_EWALLET_LIMIT = 5;
+const CARD_WIDTH = 156;
+
+/** Linked wallets first, so a connected one is never pushed past the limit by a new provider. */
+export function pickHomeEwallets(ewallets: EwalletSummaryItem[]): EwalletSummaryItem[] {
+  const linked = ewallets.filter((w) => w.isLinked);
+  const unlinked = ewallets.filter((w) => !w.isLinked);
+  return [...linked, ...unlinked].slice(0, HOME_EWALLET_LIMIT);
+}
 
 interface TopUpSectionProps {
   ewallets: EwalletSummaryItem[];
@@ -15,8 +26,13 @@ interface TopUpSectionProps {
 
 export function TopUpSection({ ewallets, onPressProvider, onLongPressLinked }: TopUpSectionProps) {
   return (
-    <View style={styles.row}>
-      {ewallets.map((item) => {
+    <ScrollView
+      horizontal
+      showsHorizontalScrollIndicator={false}
+      style={styles.bleed}
+      contentContainerStyle={styles.row}
+    >
+      {pickHomeEwallets(ewallets).map((item) => {
         const accent = providerAccent(item.providerCode);
         const isLinked = item.isLinked && item.balance !== null;
 
@@ -68,17 +84,20 @@ export function TopUpSection({ ewallets, onPressProvider, onLongPressLinked }: T
           </Pressable>
         );
       })}
-    </View>
+    </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
+  bleed: {
+    marginHorizontal: -spacing.lg,
+  },
   row: {
-    flexDirection: 'row',
     gap: spacing.md,
+    paddingHorizontal: spacing.lg,
   },
   linkedCard: {
-    flex: 1,
+    width: CARD_WIDTH,
     borderRadius: radius.md,
     overflow: 'hidden',
     minHeight: 150,
@@ -124,7 +143,7 @@ const styles = StyleSheet.create({
     fontWeight: '800',
   },
   unlinkedCard: {
-    flex: 1,
+    width: CARD_WIDTH,
     backgroundColor: colors.bgPrimary,
     borderRadius: radius.md,
     borderWidth: 1.5,

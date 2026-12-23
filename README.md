@@ -2,7 +2,7 @@
 
 Aplikasi mobile **NARA (*Sahabat Wondr*)** berbasis **React Native + TypeScript (Expo SDK 58)** untuk Action Learning Project (ALP — Checkpoint 4).
 
-> **Dokumentasi Proyek Terpusat:** Seluruh dokumen produk, arsitektur, kontrak API, ERD Oracle, dan panduan maskot berada di [../docs/README.md](../docs/README.md).
+> Backend REST API: [`nara-services`](https://github.com/dwiraamadhan/nara-services) (Spring Boot + Oracle 23ai). Web admin: [`alp-nara-web-app`](https://github.com/Nara-ALP/alp-nara-web-app). Kontrak API: [API_CONTRACT.md](https://github.com/dwiraamadhan/nara-services/blob/main/docs/API_CONTRACT.md).
 
 ---
 
@@ -13,6 +13,21 @@ Aplikasi mobile **NARA (*Sahabat Wondr*)** berbasis **React Native + TypeScript 
 | Source code | [github.com/wildanfatah22/nara](https://github.com/wildanfatah22/nara) |
 | APK Android | _menyusul (EAS Build profil `preview`)_ |
 | Video demo (4 menit 38 detik) | _menyusul (tautan Google Drive / YouTube)_ |
+| Backend REST API | [github.com/dwiraamadhan/nara-services](https://github.com/dwiraamadhan/nara-services) |
+| Web admin | [github.com/Nara-ALP/alp-nara-web-app](https://github.com/Nara-ALP/alp-nara-web-app) |
+| Login demo | `nara.demo@example.com`, PIN `123456` |
+
+### Pemenuhan kriteria Checkpoint 4
+
+| Kriteria | Di aplikasi ini |
+|---|---|
+| Layar utama dan navigasi | React Navigation v7 native stack ([`src/app/navigation/RootNavigator.tsx`](./src/app/navigation/RootNavigator.tsx)). Pra-login, login, Beranda 3 tab (`Insight`, `Transaksi`, `Growth`), lalu layar fitur. Route dibedakan untuk tamu dan user yang sudah login. |
+| Alur bisnis inti | Transfer end-to-end: pilih penerima, inquiry, isi nominal, konfirmasi, geser, PIN 6 digit, bukti transaksi. Top-up e-wallet dengan alur yang sama. Chat NARA hanya menyiapkan draf; user tetap konfirmasi dan memasukkan PIN. |
+| Integrasi REST API, login, fitur utama | Axios + interceptor JWT dan refresh token ([`src/services/api/client.ts`](./src/services/api/client.ts)), endpoint di [`endpoints.ts`](./src/services/api/endpoints.ts). Login email + PIN atau biometrik (`/auth/login`, `/auth/biometric`). Data server lewat TanStack Query, sesi lewat Zustand `persist(immer)` di SecureStore. |
+| Konsisten dengan versi web | Mobile dan web admin memakai backend dan database yang sama. Bank tujuan transfer, provider e-wallet, quest, dan badge yang diatur admin di web dibaca aplikasi dari backend. Contohnya, provider e-wallet baru dari web langsung muncul di menu E-Wallet aplikasi. |
+| Uji di emulator/perangkat | Diuji di HP Android fisik (APK dan development build) dan iPhone lewat Expo Go. Test otomatis: 164 unit test node dan 21 suite / 71 test komponen (jest-expo). |
+| Build atau demo | APK Android dari EAS Build profil `preview` (mengarah ke backend publik), atau Expo Go untuk demo dari source. |
+| Screenshot / rekaman | Folder [`screenshots/`](./screenshots) (tabel di bawah) dan video demo di tabel atas. |
 
 Video merekam aplikasi di HP Android sungguhan yang tersambung ke backend live (Spring Boot + Oracle 23ai). Isinya:
 
@@ -39,8 +54,9 @@ Transfer di video sengaja berhenti di layar PIN supaya saldo database demo tidak
 
 ## 1. Fitur Utama (`v1.6.2`)
 
-- **Auth & Keamanan Perangkat:** Login PIN 6-digit & Biometrik (`expo-local-authentication`), penyimpanan token terenkripsi (`expo-secure-store`), anti-screenshot (`FLAG_SECURE` via `expo-screen-capture`), `PrivacyOverlay` saat background, auto-logout idle `5 menit`, dan tutup saldo default `Rp********`.
-- **Fondasi Perbankan (`wondr`):** Beranda 3 Tab (`Insight | Transaksi | Growth`), daftar rekening & portofolio aset, grafik donat *Rekap Keuanganmu* + drill-down kategori, *Bukti Transaksi* + filter multi-dimensi, alur Transfer End-to-End dengan `CustomNumpad` + `Idempotency-Key`, serta e-wallet (`GoPay`, `OVO`, `LinkAja!`): sambungkan, putuskan sambungan (tekan lama kartu), dan form *Top-up* + *Konfirmasi top-up* yang sama untuk semua provider.
+- **Auth & Keamanan Perangkat:** Login PIN 6-digit & Biometrik (`expo-local-authentication`), sesi mengikuti pola Sesi 4: `useAuthStore` = `persist(immer(...))` dengan `expoSecureAdapter` (`expo-secure-store`, Keystore/Keychain), `partialize` hanya token + profil ringkas (~600 byte), `HydrationGate`, dan `queryClient.clear()` saat logout/401 (`gcTime` 60 detik, `staleTime` 30 detik). `useUiStore` juga `persist(immer(...))` di AsyncStorage, tetapi hanya menyimpan 3 flag petunjuk UI yang tidak sensitif. Anti-screenshot (`FLAG_SECURE` via `expo-screen-capture`) tersedia, tetapi dimatikan untuk build demo lewat `FEATURES.screenCaptureGuard`, `PrivacyOverlay` saat background, auto-logout idle `5 menit`, dan tutup saldo default `Rp********`.
+- **Fondasi Perbankan (`wondr`):** Beranda 3 Tab (`Insight | Transaksi | Growth`), daftar rekening & portofolio aset, grafik donat *Rekap Keuanganmu* + drill-down kategori, *Bukti Transaksi* + filter multi-dimensi, alur Transfer End-to-End dengan `CustomNumpad` + `Idempotency-Key`, serta e-wallet: daftar provider dibaca dari backend (`EWALLET_PROVIDERS`, dikelola lewat web admin). Beranda menampilkan maksimal 5 kartu (yang tersambung di depan), "Lihat Semua" dan menu *E-Wallet* membuka daftar lengkap. Bisa sambungkan, putuskan sambungan (tekan lama), lalu *Top-up* + *Konfirmasi top-up* dengan geser untuk konfirmasi dan PIN. Kalau server gagal, tampil "Gagal memuat e-wallet" dengan tombol coba lagi.
+- **QRIS:** scan dan bayar QRIS ditutup dengan modal "Segera Hadir" lewat `FEATURES.qris` di [`src/config/features.ts`](./src/config/features.ts), karena pembayaran QRIS di backend belum aktif. Semua pintu masuk (dock, widget, deep link) ikut tertutup.
 - **Peta Lokasi BNI (`ATM & Cabang`):** peta OpenStreetMap + Leaflet di `react-native-webview` (tanpa API key), data Cabang/ATM/Agen46 dari Firestore, izin GPS `expo-location` dengan penjelasan UU PDP sebelum dialog OS, fallback Jakarta Pusat saat izin ditolak, filter kategori, jarak Haversine, dan tombol Buka Rute ke Google Maps. Lokasi user tidak pernah dikirim ke server.
 - **Pilar 1 — NARA Assistance (`Chat & Voice + HITL`):** Transfer & Top-Up E-Wallet (`GoPay`, `OVO`, `LinkAja!`) via chat dan perintah suara (`expo-audio`, Two-Step Voice), lengkap dengan **4 pengaman** (`DISAMBIGUATION`, `NOT_FOUND`, `INSUFFICIENT_BALANCE`, peringatan nominal `> 5×`) serta wajib Konfirmasi + PIN.
 - **Pilar 2 — Pengawas Keuangan & `wondr Wrapped`:** Tanya mutasi deterministik (`Rp0` jika kosong), deteksi anomali pengeluaran `>= 20%`, dan **6-slide `wondr Wrapped`** dengan **Mode Aman Bagikan** (nominal & partner tersembunyi default).
@@ -53,19 +69,22 @@ Transfer di video sengaja berhenti di layar PIN supaya saldo database demo tidak
 - **Node.js** `>= 20` (terverifikasi pada Node `v26.x`) & **npm**
 - **Expo Go** di perangkat Android/iOS, atau **Android Emulator / iOS Simulator**
 
-**Cara tercepat (memakai backend `nara-services`):**
+**Cara tercepat untuk mencoba dari source (tanpa menjalankan backend):**
 
 ```bash
 git clone https://github.com/wildanfatah22/nara.git
 cd nara
 npm install
-cp .env.example .env     # default: EXPO_PUBLIC_USE_MOCK_API=false, API_BASE_URL=auto
-npx expo start -c        # scan QR dengan Expo Go (HP satu Wi-Fi dengan laptop)
+cp .env.example .env
+# Pakai backend publik yang sama dengan APK:
+#   EXPO_PUBLIC_API_BASE_URL=https://nara-api.omniboxx.web.id/api/v1
+npx expo start -c        # scan QR dengan Expo Go
 ```
 
-Backend harus sudah jalan di laptop yang sama (lihat [§3B](#b-mode-live-backend-java-25--spring-boot-420--oracle-23ai--default)). Login dengan `nara.demo@example.com` dan PIN `123456`.
+Login dengan `nara.demo@example.com` dan PIN `123456`.
 
-Tanpa backend? Set `EXPO_PUBLIC_USE_MOCK_API=true` di `.env` untuk demo offline (lihat [§3A](#a-mode-mock-demo-offline-tanpa-backend)).
+- **Backend sendiri di laptop:** biarkan `EXPO_PUBLIC_API_BASE_URL=auto` dan jalankan `nara-services` (lihat [§3B](#b-mode-live-backend-java-25--spring-boot-420--oracle-23ai--default)).
+- **Tanpa internet/backend sama sekali:** set `EXPO_PUBLIC_USE_MOCK_API=true` untuk demo offline (lihat [§3A](#a-mode-mock-demo-offline-tanpa-backend)).
 
 ---
 
@@ -84,7 +103,7 @@ Default-nya mode live (B). Mode mock hanya aktif bila `EXPO_PUBLIC_USE_MOCK_API`
 EXPO_PUBLIC_USE_MOCK_API=true
 ```
 - Hanya untuk demo tanpa laptop/backend. Data sintetis disimpan di HP, bukan dari Oracle.
-- Menggunakan stateful mock adapter (`src/services/mock/*`) yang mengikuti kontrak [../nara-services/docs/API_CONTRACT.md](../nara-services/docs/API_CONTRACT.md).
+- Menggunakan stateful mock adapter (`src/services/mock/*`) yang mengikuti kontrak [API_CONTRACT.md](https://github.com/dwiraamadhan/nara-services/blob/main/docs/API_CONTRACT.md).
 - Kredensial demo sintetis: `nara.demo@example.com` · PIN **`123456`**.
 
 ### B. Mode Live Backend (Java 25 + Spring Boot `4.2.0` + Oracle 23ai) — Default
@@ -155,7 +174,7 @@ npm run typecheck
 # Lint (ESLint, wajib 0 error)
 npm run lint
 
-# Semua test: unit node (`test:unit`, 164 test) lalu komponen & layar jest-expo (`test:jest`, 17 suite, 61 test)
+# Semua test: unit node (`test:unit`, 164 test) lalu komponen & layar jest-expo (`test:jest`, 21 suite, 71 test)
 npm test
 npm run test:unit        # hanya utils & mock (node --test)
 npm run test:jest        # hanya komponen (jest-expo + Testing Library)
@@ -203,7 +222,8 @@ src/
   | `preview` | APK Android (internal) | Mode live |
   | `production` | Build rilis | Mode live, nomor build naik otomatis |
 
-  File `.env` tidak ikut ter-upload ke EAS. APK tidak punya Metro, jadi `auto` tidak bisa dipakai: daftarkan URL backend yang bisa diakses HP (sebaiknya https) dengan `npx eas env:create --name EXPO_PUBLIC_API_BASE_URL --value https://<server>/api/v1`, atau tambahkan ke `env` profil `preview`.
+  File `.env` tidak ikut ter-upload ke EAS. APK tidak punya Metro, jadi `auto` tidak bisa dipakai. Profil `preview` di `eas.json` sudah berisi `EXPO_PUBLIC_API_BASE_URL=https://nara-api.omniboxx.web.id/api/v1` dan `EXPO_PUBLIC_USE_MOCK_API=false`. Config Firebase (`EXPO_PUBLIC_FIREBASE_*`) diambil dari EAS environment `preview` (`npx eas env:list --environment preview`).
+  Project EAS dimiliki organisasi Expo `wizzlyws-team`. Anggota tim build dengan akun Expo masing-masing setelah diundang di expo.dev, tanpa memakai akun orang lain.
 
 ### Development build & widget
 
@@ -221,7 +241,7 @@ npx expo start --dev-client    # sehari-hari: buka APK tadi, bukan Expo Go
 - Build ulang hanya saat menambah library native atau mengubah `app.json` (misalnya ukuran widget). Perubahan JS cukup hot reload.
 - Folder `android/` dan `ios/` dibuat otomatis oleh `expo prebuild` dan tidak di-commit.
 - Expo Go tetap bisa dipakai untuk bagian lain aplikasi. Widget hanya didaftarkan di luar Expo Go (`index.ts`).
-- Daftar deep link `wondr://` ada di [MOBILE_CODE_GUIDE.md](./MOBILE_CODE_GUIDE.md) bagian Navigasi.
+- Daftar deep link `wondr://` ada di [`src/app/navigation/deepLinks.ts`](./src/app/navigation/deepLinks.ts).
 
 ---
 
@@ -231,7 +251,9 @@ npx expo start --dev-client    # sehari-hari: buka APK tadi, bukan Expo Go
 |---|---|
 | Login gagal / `Network Error` di mode live | HP tidak bisa menjangkau laptop. Pastikan satu Wi-Fi, backend jalan di `:8080`, lalu `npx expo start -c`. Wi-Fi kantor sering memblokir antar-perangkat: pakai hotspot HP, `npx expo start --tunnel`, atau tunnel https (cloudflared/ngrok) untuk backend. |
 | `[biometric] server rejected the token (BIOMETRIC_DEVICE_NOT_ENROLLED)` | Database backend direset, jadi pendaftaran biometrik hilang. Login sekali dengan PIN, lalu aktifkan biometrik lagi. |
-| Pembayaran QRIS gagal "belum diaktifkan pada MVP" | `POST /qris/pay` di `nara-services` masih stub (503). QRIS penuh hanya berjalan di mode mock. |
+| QRIS hanya menampilkan "Segera Hadir" | Disengaja: `POST /qris/pay` di `nara-services` belum aktif. Set `qris: true` di `src/config/features.ts` untuk mencoba alur QRIS di mode mock. |
+| Expo Go: "signed in to Expo CLI as ... and to Expo Go as ..." | Akun Expo di laptop dan di Expo Go berbeda. Jalankan `npx expo start --offline -c`, atau logout dari salah satunya. |
+| Provider e-wallet baru dari web admin belum muncul | Backend yang dipakai belum versi terbaru, atau provider nonaktif. Tarik ke bawah di tab Transaksi untuk memuat ulang. |
 | Saldo demo tiba-tiba kembali ke 12.500.000 | Integration test backend (`./mvnw test` penuh) memakai database yang sama. Jalankan test unit saja, lihat README `nara-services`. |
 | Perubahan `.env` tidak terbaca | Variabel `EXPO_PUBLIC_*` di-inline saat bundling: jalankan ulang dengan `npx expo start -c`. |
 
@@ -239,9 +261,6 @@ npx expo start --dev-client    # sehari-hari: buka APK tadi, bukan Expo Go
 
 ## 8. Referensi Dokumen
 
-- **Mulai di sini untuk memahami kode:** [MOBILE_CODE_GUIDE.md](./MOBILE_CODE_GUIDE.md)
-- Peta Dokumentasi Proyek: [../docs/README.md](../docs/README.md)
-- Arsitektur & Spesifikasi `MVP-01..06`: [../docs/02_ARCHITECTURE_AND_MVP_SPECS.md](../docs/02_ARCHITECTURE_AND_MVP_SPECS.md)
-- Kontrak API Mobile ↔ Backend: [../nara-services/docs/API_CONTRACT.md](../nara-services/docs/API_CONTRACT.md)
-- Panduan Maskot NARA: [../docs/05_MASCOT_IMPLEMENTATION_GUIDE.md](../docs/05_MASCOT_IMPLEMENTATION_GUIDE.md)
-- Aturan Engineering Mobile: [./AGENTS.md](./AGENTS.md) & [./.agents/rules/guardrails.md](./.agents/rules/guardrails.md)
+- Kontrak API Mobile ↔ Backend: [API_CONTRACT.md](https://github.com/dwiraamadhan/nara-services/blob/main/docs/API_CONTRACT.md) (juga `openapi.yaml` dan koleksi Postman di folder `docs/` repo yang sama)
+- Backend: [nara-services](https://github.com/dwiraamadhan/nara-services)
+- Web admin: [alp-nara-web-app](https://github.com/Nara-ALP/alp-nara-web-app)

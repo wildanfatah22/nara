@@ -933,7 +933,7 @@ export class MockApiService implements WondrApiService {
     const option: AssistantTopupBillOption = this.db.topupBillOptions.find(
       (o) => o.id === wallet.id
     ) ?? {
-      id: wallet.id,
+      id: payload.ewalletAccountId,
       category: 'EWALLET',
       providerCode: wallet.providerCode,
       providerName: wallet.providerName,

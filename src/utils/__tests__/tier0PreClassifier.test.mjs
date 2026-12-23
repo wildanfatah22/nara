@@ -3,6 +3,23 @@ import { describe, it } from 'node:test';
 import { classifyTier0Command } from '@/features/assistant/utils/tier0PreClassifier';
 
 describe('tier0PreClassifier', () => {
+  it('gives no transfer hint for messages the backend refuses with a fixed reply', () => {
+    for (const text of [
+      'pin aku 123456 transfer ke siti 50rb',
+      'transfer 100rb buat deposit slot gacor',
+      'top up ml 50rb',
+      'minta uang ke budi 50rb',
+      'transfer ke rekening sendiri 500rb',
+      'kirim salam ke ibu',
+    ]) {
+      const res = classifyTier0Command(text);
+      assert.equal(res.intentHint, undefined, text);
+      assert.equal(res.optimisticReaction.mood, 'thinking', text);
+    }
+    // An ordinary transfer is unaffected.
+    assert.equal(classifyTier0Command('transfer ke siti 50rb').intentHint?.tier0Action, 'TRANSFER');
+  });
+
   it('classifies transfer commands with extracted amount, recipient hint, and confident mood', () => {
     const res = classifyTier0Command('Transfer ke Siti 200rb', 'QUICK_PROMPT');
     assert.equal(res.intentHint?.tier0Action, 'TRANSFER');

@@ -4,7 +4,7 @@ import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useQuery } from '@tanstack/react-query';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { RootStackParamList } from '@/app/navigation/types';
-import { PrimaryButton, ScreenHeader } from '@/components';
+import { ScreenHeader, SlideToConfirm } from '@/components';
 import { DraftExpiredSheet } from '@/features/transfer/components/DraftExpiredSheet';
 import { isDraftExpired } from '@/features/transfer/utils/draftExpiry';
 import { apiService } from '@/services';
@@ -88,9 +88,9 @@ export function TopupConfirmScreen({ navigation, route }: Props) {
           <Text style={styles.totalLabel}>Total</Text>
           <Text style={styles.totalValue}>{formatIDR(total)}</Text>
         </View>
-        <PrimaryButton
-          label="Top-up Sekarang"
-          onPress={() => {
+        <SlideToConfirm
+          label="Geser untuk top-up"
+          onConfirm={() => {
             if (isDraftExpired(draft)) {
               setIsExpired(true);
               return;

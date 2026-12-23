@@ -90,6 +90,7 @@ export type RootStackParamList = {
     /** Shown as "Biaya {label}" (the receipt itself carries no method). */
     methodLabel?: string;
   };
+  EwalletList: undefined;
   EwalletLink: { providerCode: string; providerName?: string };
   EwalletTopup: { providerCode: string };
   TopupConfirm: { draft: TransferDraft };

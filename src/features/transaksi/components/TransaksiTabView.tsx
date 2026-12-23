@@ -31,6 +31,7 @@ interface TransaksiTabViewProps {
   onPressTopUpEwallet: (providerCode: string) => void;
   onPressLinkEwallet: (providerCode: string) => void;
   onUnlinkEwallet: (provider: EwalletSummaryItem) => void;
+  onPressAllEwallets: () => void;
   onPressPortfolio: () => void;
   onPressAllAccounts: () => void;
   onPressAccount: (accountId: string) => void;
@@ -46,6 +47,7 @@ export function TransaksiTabView({
   onPressTopUpEwallet,
   onPressLinkEwallet,
   onUnlinkEwallet,
+  onPressAllEwallets,
   onPressPortfolio,
   onPressAllAccounts,
   onPressAccount,
@@ -55,8 +57,17 @@ export function TransaksiTabView({
   onPressRewards,
 }: TransaksiTabViewProps) {
   const openComingSoon = useUiStore((s) => s.openComingSoon);
-  const { accounts, promos, ewallets, isLoading, isAccountsError, refetchAccounts } =
-    useTransaksiData();
+  const {
+    accounts,
+    promos,
+    ewallets,
+    isLoading,
+    isAccountsError,
+    refetchAccounts,
+    isEwalletsError,
+    isEwalletsRefetching,
+    refetchEwallets,
+  } = useTransaksiData();
   const [activeAccountIdx, setActiveAccountIdx] = useState(0);
 
   const handleAccountScrollEnd = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
@@ -81,6 +92,10 @@ export function TransaksiTabView({
     }
     if (featureKey === 'Lokasi BNI') {
       onPressBranchLocator();
+      return;
+    }
+    if (featureKey === 'E-Wallet') {
+      onPressAllEwallets();
       return;
     }
     openComingSoon(featureKey);
@@ -178,7 +193,17 @@ export function TransaksiTabView({
       <View style={styles.section}>
         <View style={styles.sectionHeader}>
           <Text style={styles.sectionTitle}>Top-up kamu</Text>
+          <Pressable onPress={onPressAllEwallets} accessibilityRole="button">
+            <Text style={styles.sectionLink}>Lihat Semua</Text>
+          </Pressable>
         </View>
+        {isEwalletsError ? (
+          <QueryErrorState
+            subject="e-wallet"
+            onRetry={() => void refetchEwallets()}
+            isRetrying={isEwalletsRefetching}
+          />
+        ) : null}
         <TopUpSection
           ewallets={ewallets}
           onPressProvider={(provider) => {

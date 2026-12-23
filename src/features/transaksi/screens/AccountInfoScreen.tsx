@@ -145,7 +145,7 @@ export function AccountInfoScreen({ navigation, route }: Props) {
         <QuickAction label="Transfer" onPress={() => navigation.navigate('TransferHub')}>
           <Send size={26} color={colors.textPrimary} strokeWidth={2.2} />
         </QuickAction>
-        <QuickAction label="E-Wallet" onPress={() => openComingSoon('E-Wallet')}>
+        <QuickAction label="E-Wallet" onPress={() => navigation.navigate('EwalletList')}>
           <WalletMinimal size={26} color={colors.textPrimary} strokeWidth={2.2} />
         </QuickAction>
         <QuickAction label="Virtual Account" onPress={() => openComingSoon('Virtual Account')}>

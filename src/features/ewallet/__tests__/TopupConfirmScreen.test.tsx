@@ -50,10 +50,10 @@ describe('TopupConfirmScreen', () => {
   });
   afterEach(() => client.clear());
 
-  it('reuses one idempotency key when Top-up Sekarang is tapped twice', async () => {
+  it('reuses one idempotency key when the top-up slider is completed twice', async () => {
     const navigation = await renderScreen(5);
-    await user.press(screen.getByText('Top-up Sekarang'));
-    await user.press(screen.getByText('Top-up Sekarang'));
+    await user.press(screen.getByText('Geser untuk top-up'));
+    await user.press(screen.getByText('Geser untuk top-up'));
 
     expect(navigation.navigate).toHaveBeenCalledTimes(2);
     const [first, second] = navigation.navigate.mock.calls.map(
@@ -65,7 +65,7 @@ describe('TopupConfirmScreen', () => {
 
   it('stops at the expired sheet instead of asking for the PIN', async () => {
     const navigation = await renderScreen(-1);
-    await user.press(screen.getByText('Top-up Sekarang'));
+    await user.press(screen.getByText('Geser untuk top-up'));
 
     expect(navigation.navigate).not.toHaveBeenCalled();
     expect(screen.getByText('Sesi konfirmasi habis')).toBeTruthy();

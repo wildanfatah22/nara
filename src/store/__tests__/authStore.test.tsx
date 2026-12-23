@@ -1,8 +1,15 @@
 import { beforeEach, describe, expect, it, jest } from '@jest/globals';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { waitFor } from '@testing-library/react-native';
 import * as SecureStore from 'expo-secure-store';
+import { httpClient } from '@/services/api/client';
 import { useAuthStore } from '@/store/authStore';
 import { queryClient } from '@/utils/queryClient';
-import { secureStorage } from '@/utils/secureStorage';
+
+/** What the persist middleware last wrote to SecureStore under the Sesi 4 store name. */
+async function persistedSession(): Promise<string | null> {
+  return SecureStore.getItemAsync('wondr_auth_session');
+}
 
 // In-memory Keystore/Keychain, so the test can check the tokens are really gone.
 jest.mock('expo-secure-store', () => {
@@ -29,18 +36,49 @@ describe('authStore logout', () => {
     mockLogout.mockReset();
   });
 
+  it('keeps the tokens in useAuthStore, persisted only to SecureStore (Sesi 4), never AsyncStorage', async () => {
+    await useAuthStore.getState().setSession(SESSION);
+
+    expect(useAuthStore.getState()).toMatchObject({ accessToken: 'access-abc', refreshToken: 'refresh-xyz' });
+    await waitFor(async () => expect(await persistedSession()).toContain('access-abc'));
+    expect(await persistedSession()).toContain('refresh-xyz');
+    expect(SecureStore.setItemAsync).toHaveBeenCalledWith(
+      'wondr_auth_session',
+      expect.any(String),
+      expect.objectContaining({ keychainAccessible: 'WHEN_UNLOCKED_THIS_DEVICE_ONLY' })
+    );
+    const asyncValues = await AsyncStorage.multiGet(await AsyncStorage.getAllKeys());
+    expect(JSON.stringify(asyncValues)).not.toContain('access-abc');
+
+    await useAuthStore.getState().clearLocalSession();
+  });
+
+  it('sends the Bearer token straight from useAuthStore', async () => {
+    await useAuthStore.getState().setSession(SESSION);
+    let authorization: unknown;
+    await httpClient.get('/accounts', {
+      adapter: async (config) => {
+        authorization = config.headers.Authorization;
+        return { data: {}, status: 200, statusText: 'OK', headers: {}, config };
+      },
+    });
+    expect(authorization).toBe('Bearer access-abc');
+    await useAuthStore.getState().clearLocalSession();
+  });
+
   it('revokes the session, deletes the tokens from SecureStore and clears the query cache', async () => {
     await useAuthStore.getState().setSession(SESSION);
-    expect(await secureStorage.getAccessToken()).toBe('access-abc');
     queryClient.setQueryData(['accounts'], [{ id: 'acc_01' }]);
     const clear = jest.spyOn(queryClient, 'clear');
 
     await useAuthStore.getState().logout();
 
     expect(mockLogout).toHaveBeenCalledTimes(1);
+    // Keys from older builds are cleaned up too.
     expect(SecureStore.deleteItemAsync).toHaveBeenCalledWith('wondr_access_token');
     expect(SecureStore.deleteItemAsync).toHaveBeenCalledWith('wondr_refresh_token');
-    expect(await secureStorage.getAccessToken()).toBeNull();
+    expect(useAuthStore.getState()).toMatchObject({ accessToken: null, refreshToken: null });
+    await waitFor(async () => expect(await persistedSession()).not.toContain('access-abc'));
     expect(clear).toHaveBeenCalled();
     expect(queryClient.getQueryData(['accounts'])).toBeUndefined();
     expect(useAuthStore.getState()).toMatchObject({ isAuthenticated: false, user: null });
@@ -52,7 +90,7 @@ describe('authStore logout', () => {
 
     await useAuthStore.getState().logout();
 
-    expect(await secureStorage.getAccessToken()).toBeNull();
+    expect(useAuthStore.getState().accessToken).toBeNull();
     expect(useAuthStore.getState().isAuthenticated).toBe(false);
   });
 

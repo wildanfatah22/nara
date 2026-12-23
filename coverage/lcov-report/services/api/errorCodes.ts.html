@@ -1,0 +1,496 @@
+
+<!doctype html>
+<html lang="en">
+
+<head>
+    <title>Code coverage report for services/api/errorCodes.ts</title>
+    <meta charset="utf-8" />
+    <link rel="stylesheet" href="../../prettify.css" />
+    <link rel="stylesheet" href="../../base.css" />
+    <link rel="shortcut icon" type="image/x-icon" href="../../favicon.png" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <style type='text/css'>
+        .coverage-summary .sorter {
+            background-image: url(../../sort-arrow-sprite.png);
+        }
+    </style>
+</head>
+    
+<body>
+<div class='wrapper'>
+    <div class='pad1'>
+        <h1><a href="../../index.html">All files</a> / <a href="index.html">services/api</a> errorCodes.ts</h1>
+        <div class='clearfix'>
+            
+            <div class='fl pad1y space-right2'>
+                <span class="strong">33.33% </span>
+                <span class="quiet">Statements</span>
+                <span class='fraction'>7/21</span>
+            </div>
+        
+            
+            <div class='fl pad1y space-right2'>
+                <span class="strong">0% </span>
+                <span class="quiet">Branches</span>
+                <span class='fraction'>0/19</span>
+            </div>
+        
+            
+            <div class='fl pad1y space-right2'>
+                <span class="strong">0% </span>
+                <span class="quiet">Functions</span>
+                <span class='fraction'>0/5</span>
+            </div>
+        
+            
+            <div class='fl pad1y space-right2'>
+                <span class="strong">36.84% </span>
+                <span class="quiet">Lines</span>
+                <span class='fraction'>7/19</span>
+            </div>
+        
+            
+        </div>
+        <p class="quiet">
+            Press <em>n</em> or <em>j</em> to go to the next uncovered block, <em>b</em>, <em>p</em> or <em>k</em> for the previous block.
+        </p>
+        <template id="filterTemplate">
+            <div class="quiet">
+                Filter:
+                <input type="search" id="fileSearch">
+            </div>
+        </template>
+    </div>
+    <div class='status-line low'></div>
+    <pre><table class="coverage">
+<tr><td class="line-count quiet"><a name='L1'></a><a href='#L1'>1</a>
+<a name='L2'></a><a href='#L2'>2</a>
+<a name='L3'></a><a href='#L3'>3</a>
+<a name='L4'></a><a href='#L4'>4</a>
+<a name='L5'></a><a href='#L5'>5</a>
+<a name='L6'></a><a href='#L6'>6</a>
+<a name='L7'></a><a href='#L7'>7</a>
+<a name='L8'></a><a href='#L8'>8</a>
+<a name='L9'></a><a href='#L9'>9</a>
+<a name='L10'></a><a href='#L10'>10</a>
+<a name='L11'></a><a href='#L11'>11</a>
+<a name='L12'></a><a href='#L12'>12</a>
+<a name='L13'></a><a href='#L13'>13</a>
+<a name='L14'></a><a href='#L14'>14</a>
+<a name='L15'></a><a href='#L15'>15</a>
+<a name='L16'></a><a href='#L16'>16</a>
+<a name='L17'></a><a href='#L17'>17</a>
+<a name='L18'></a><a href='#L18'>18</a>
+<a name='L19'></a><a href='#L19'>19</a>
+<a name='L20'></a><a href='#L20'>20</a>
+<a name='L21'></a><a href='#L21'>21</a>
+<a name='L22'></a><a href='#L22'>22</a>
+<a name='L23'></a><a href='#L23'>23</a>
+<a name='L24'></a><a href='#L24'>24</a>
+<a name='L25'></a><a href='#L25'>25</a>
+<a name='L26'></a><a href='#L26'>26</a>
+<a name='L27'></a><a href='#L27'>27</a>
+<a name='L28'></a><a href='#L28'>28</a>
+<a name='L29'></a><a href='#L29'>29</a>
+<a name='L30'></a><a href='#L30'>30</a>
+<a name='L31'></a><a href='#L31'>31</a>
+<a name='L32'></a><a href='#L32'>32</a>
+<a name='L33'></a><a href='#L33'>33</a>
+<a name='L34'></a><a href='#L34'>34</a>
+<a name='L35'></a><a href='#L35'>35</a>
+<a name='L36'></a><a href='#L36'>36</a>
+<a name='L37'></a><a href='#L37'>37</a>
+<a name='L38'></a><a href='#L38'>38</a>
+<a name='L39'></a><a href='#L39'>39</a>
+<a name='L40'></a><a href='#L40'>40</a>
+<a name='L41'></a><a href='#L41'>41</a>
+<a name='L42'></a><a href='#L42'>42</a>
+<a name='L43'></a><a href='#L43'>43</a>
+<a name='L44'></a><a href='#L44'>44</a>
+<a name='L45'></a><a href='#L45'>45</a>
+<a name='L46'></a><a href='#L46'>46</a>
+<a name='L47'></a><a href='#L47'>47</a>
+<a name='L48'></a><a href='#L48'>48</a>
+<a name='L49'></a><a href='#L49'>49</a>
+<a name='L50'></a><a href='#L50'>50</a>
+<a name='L51'></a><a href='#L51'>51</a>
+<a name='L52'></a><a href='#L52'>52</a>
+<a name='L53'></a><a href='#L53'>53</a>
+<a name='L54'></a><a href='#L54'>54</a>
+<a name='L55'></a><a href='#L55'>55</a>
+<a name='L56'></a><a href='#L56'>56</a>
+<a name='L57'></a><a href='#L57'>57</a>
+<a name='L58'></a><a href='#L58'>58</a>
+<a name='L59'></a><a href='#L59'>59</a>
+<a name='L60'></a><a href='#L60'>60</a>
+<a name='L61'></a><a href='#L61'>61</a>
+<a name='L62'></a><a href='#L62'>62</a>
+<a name='L63'></a><a href='#L63'>63</a>
+<a name='L64'></a><a href='#L64'>64</a>
+<a name='L65'></a><a href='#L65'>65</a>
+<a name='L66'></a><a href='#L66'>66</a>
+<a name='L67'></a><a href='#L67'>67</a>
+<a name='L68'></a><a href='#L68'>68</a>
+<a name='L69'></a><a href='#L69'>69</a>
+<a name='L70'></a><a href='#L70'>70</a>
+<a name='L71'></a><a href='#L71'>71</a>
+<a name='L72'></a><a href='#L72'>72</a>
+<a name='L73'></a><a href='#L73'>73</a>
+<a name='L74'></a><a href='#L74'>74</a>
+<a name='L75'></a><a href='#L75'>75</a>
+<a name='L76'></a><a href='#L76'>76</a>
+<a name='L77'></a><a href='#L77'>77</a>
+<a name='L78'></a><a href='#L78'>78</a>
+<a name='L79'></a><a href='#L79'>79</a>
+<a name='L80'></a><a href='#L80'>80</a>
+<a name='L81'></a><a href='#L81'>81</a>
+<a name='L82'></a><a href='#L82'>82</a>
+<a name='L83'></a><a href='#L83'>83</a>
+<a name='L84'></a><a href='#L84'>84</a>
+<a name='L85'></a><a href='#L85'>85</a>
+<a name='L86'></a><a href='#L86'>86</a>
+<a name='L87'></a><a href='#L87'>87</a>
+<a name='L88'></a><a href='#L88'>88</a>
+<a name='L89'></a><a href='#L89'>89</a>
+<a name='L90'></a><a href='#L90'>90</a>
+<a name='L91'></a><a href='#L91'>91</a>
+<a name='L92'></a><a href='#L92'>92</a>
+<a name='L93'></a><a href='#L93'>93</a>
+<a name='L94'></a><a href='#L94'>94</a>
+<a name='L95'></a><a href='#L95'>95</a>
+<a name='L96'></a><a href='#L96'>96</a>
+<a name='L97'></a><a href='#L97'>97</a>
+<a name='L98'></a><a href='#L98'>98</a>
+<a name='L99'></a><a href='#L99'>99</a>
+<a name='L100'></a><a href='#L100'>100</a>
+<a name='L101'></a><a href='#L101'>101</a>
+<a name='L102'></a><a href='#L102'>102</a>
+<a name='L103'></a><a href='#L103'>103</a>
+<a name='L104'></a><a href='#L104'>104</a>
+<a name='L105'></a><a href='#L105'>105</a>
+<a name='L106'></a><a href='#L106'>106</a>
+<a name='L107'></a><a href='#L107'>107</a>
+<a name='L108'></a><a href='#L108'>108</a>
+<a name='L109'></a><a href='#L109'>109</a>
+<a name='L110'></a><a href='#L110'>110</a>
+<a name='L111'></a><a href='#L111'>111</a>
+<a name='L112'></a><a href='#L112'>112</a>
+<a name='L113'></a><a href='#L113'>113</a>
+<a name='L114'></a><a href='#L114'>114</a>
+<a name='L115'></a><a href='#L115'>115</a>
+<a name='L116'></a><a href='#L116'>116</a>
+<a name='L117'></a><a href='#L117'>117</a>
+<a name='L118'></a><a href='#L118'>118</a>
+<a name='L119'></a><a href='#L119'>119</a>
+<a name='L120'></a><a href='#L120'>120</a>
+<a name='L121'></a><a href='#L121'>121</a>
+<a name='L122'></a><a href='#L122'>122</a>
+<a name='L123'></a><a href='#L123'>123</a>
+<a name='L124'></a><a href='#L124'>124</a>
+<a name='L125'></a><a href='#L125'>125</a>
+<a name='L126'></a><a href='#L126'>126</a>
+<a name='L127'></a><a href='#L127'>127</a>
+<a name='L128'></a><a href='#L128'>128</a>
+<a name='L129'></a><a href='#L129'>129</a>
+<a name='L130'></a><a href='#L130'>130</a>
+<a name='L131'></a><a href='#L131'>131</a>
+<a name='L132'></a><a href='#L132'>132</a>
+<a name='L133'></a><a href='#L133'>133</a>
+<a name='L134'></a><a href='#L134'>134</a>
+<a name='L135'></a><a href='#L135'>135</a>
+<a name='L136'></a><a href='#L136'>136</a>
+<a name='L137'></a><a href='#L137'>137</a>
+<a name='L138'></a><a href='#L138'>138</a></td><td class="line-coverage quiet"><span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">5x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">5x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">5x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">5x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">5x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">5x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">5x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span></td><td class="text"><pre class="prettyprint lang-js">import type { ApiErrorCode, ApiResponse } from './types';
+&nbsp;
+/** nara-services `errorCode` → app error code (see nara-services ErrorCodeEnum). */
+export const BACKEND_ERROR_CODE_MAP: Readonly&lt;Record&lt;string, ApiErrorCode&gt;&gt; = {
+  'NARA-4000': 'VALIDATION_ERROR',
+  'NARA-4001': 'UNAUTHORIZED',
+  'NARA-4002': 'TOKEN_EXPIRED',
+  'NARA-4003': 'INVALID_PIN',
+  'NARA-4004': 'FORBIDDEN',
+  'NARA-4005': 'NOT_FOUND',
+  'NARA-4006': 'DUPLICATE_TRANSACTION',
+  'NARA-4007': 'INSUFFICIENT_BALANCE',
+  'NARA-4008': 'PIN_LOCKED',
+  'NARA-4009': 'RATE_LIMITED',
+  'NARA-4010': 'INVALID_CREDENTIALS',
+  'NARA-4011': 'ACCOUNT_INACTIVE',
+  'NARA-4012': 'INVALID_BIOMETRIC_TOKEN',
+  'NARA-4013': 'BIOMETRIC_DEVICE_NOT_ENROLLED',
+  'NARA-4014': 'INVALID_CREDENTIALS',
+  'NARA-4015': 'INVALID_CREDENTIALS',
+  'NARA-4016': 'INVALID_REFRESH_TOKEN',
+  'NARA-4017': 'SESSION_INVALID',
+  'NARA-4018': 'REFRESH_TOKEN_EXPIRED',
+  'NARA-4019': 'NOT_FOUND',
+  'NARA-5000': 'UNKNOWN_ERROR',
+  'NARA-5001': 'FEATURE_MAINTENANCE',
+};
+&nbsp;
+const SEMANTIC_CODES: ReadonlySet&lt;string&gt; = new Set&lt;ApiErrorCode&gt;([
+  'VALIDATION_ERROR',
+  'UNAUTHORIZED',
+  'TOKEN_EXPIRED',
+  'INVALID_PIN',
+  'FORBIDDEN',
+  'NOT_FOUND',
+  'DUPLICATE_TRANSACTION',
+  'INSUFFICIENT_BALANCE',
+  'PIN_LOCKED',
+  'RATE_LIMITED',
+  'INVALID_CREDENTIALS',
+  'ACCOUNT_INACTIVE',
+  'INVALID_BIOMETRIC_TOKEN',
+  'BIOMETRIC_DEVICE_NOT_ENROLLED',
+  'INVALID_REFRESH_TOKEN',
+  'SESSION_INVALID',
+  'REFRESH_TOKEN_EXPIRED',
+  'FEATURE_MAINTENANCE',
+  'NETWORK_ERROR',
+  'TIMEOUT',
+  'UNKNOWN_ERROR',
+]);
+&nbsp;
+function <span class="fstat-no" title="function not covered" >isSemanticCode(</span>raw: string): raw is ApiErrorCode {
+<span class="cstat-no" title="statement not covered" >  return SEMANTIC_CODES.has(raw);</span>
+}
+&nbsp;
+/** Translates a backend code (or an already-semantic code) to `ApiErrorCode`. */
+export function <span class="fstat-no" title="function not covered" >toApiErrorCode(</span>raw: string | null | undefined): ApiErrorCode {
+<span class="cstat-no" title="statement not covered" >  if (!raw) <span class="cstat-no" title="statement not covered" >return 'UNKNOWN_ERROR';</span></span>
+<span class="cstat-no" title="statement not covered" >  return BACKEND_ERROR_CODE_MAP[raw] ?? (isSemanticCode(raw) ? raw : 'UNKNOWN_ERROR');</span>
+}
+&nbsp;
+/** Codes after which the session can't be recovered by a refresh: log out locally. */
+export const SESSION_TERMINATING_CODES: ReadonlySet&lt;ApiErrorCode&gt; = new Set&lt;ApiErrorCode&gt;([
+  'SESSION_INVALID',
+  'INVALID_REFRESH_TOKEN',
+  'REFRESH_TOKEN_EXPIRED',
+  'ACCOUNT_INACTIVE',
+]);
+&nbsp;
+/** Codes for which a token refresh + one retry is worth trying. */
+export const REFRESHABLE_CODES: ReadonlySet&lt;ApiErrorCode&gt; = new Set&lt;ApiErrorCode&gt;([
+  'TOKEN_EXPIRED',
+  'UNAUTHORIZED',
+]);
+&nbsp;
+const GENERIC_ERROR_MESSAGE = 'Terjadi kesalahan pada sistem. Coba lagi nanti.';
+&nbsp;
+/** Indonesian copy per code. nara-services' default messages are English. */
+const FRIENDLY_MESSAGES: Partial&lt;Record&lt;ApiErrorCode, string&gt;&gt; = {
+  VALIDATION_ERROR: 'Data yang dikirim belum sesuai. Periksa lagi, ya.',
+  UNAUTHORIZED: 'Sesi kamu berakhir. Silakan masuk lagi.',
+  TOKEN_EXPIRED: 'Sesi kamu berakhir. Silakan masuk lagi.',
+  INVALID_PIN: 'PIN yang kamu masukkan salah.',
+  FORBIDDEN: 'Kamu tidak punya akses untuk data ini.',
+  NOT_FOUND: 'Data yang kamu cari tidak ditemukan.',
+  DUPLICATE_TRANSACTION: 'Transaksi ini sudah diproses sebelumnya. Cek riwayat transaksi kamu.',
+  INSUFFICIENT_BALANCE: 'Saldo kamu tidak cukup untuk transaksi ini.',
+  PIN_LOCKED: 'PIN kamu terkunci sementara. Coba lagi dalam 15 menit.',
+  RATE_LIMITED: 'Terlalu banyak percobaan. Tunggu sebentar lalu coba lagi.',
+  INVALID_CREDENTIALS: 'Email atau PIN salah.',
+  ACCOUNT_INACTIVE: 'Rekening tidak aktif atau diblokir. Hubungi BNI Call 1500046.',
+  INVALID_BIOMETRIC_TOKEN: 'Login biometrik tidak dikenali. Silakan masuk dengan PIN.',
+  BIOMETRIC_DEVICE_NOT_ENROLLED:
+    'Perangkat ini belum terdaftar untuk biometrik. Masuk dengan PIN dulu.',
+  INVALID_REFRESH_TOKEN: 'Sesi kamu berakhir. Silakan masuk lagi.',
+  SESSION_INVALID: 'Sesi kamu berakhir. Silakan masuk lagi.',
+  REFRESH_TOKEN_EXPIRED: 'Sesi kamu berakhir. Silakan masuk lagi.',
+  FEATURE_MAINTENANCE: 'Fitur ini sedang disiapkan. Coba lagi nanti, ya.',
+  UNKNOWN_ERROR: GENERIC_ERROR_MESSAGE,
+};
+&nbsp;
+// shortcut: word-list language check, upgrade when nara-services returns localized messages.
+const INDONESIAN_MARKERS =
+  /\b(yang|tidak|belum|sudah|pernah|kamu|anda|silakan|coba|ini|itu|dan|atau|untuk|dengan|saldo|sedang|lagi|salah|gagal|berhasil|rekening|nominal|sesi|masuk|ditemukan|diblokir|terkunci)\b/i;
+&nbsp;
+/** Backend messages written in Indonesian are specific (e.g. "Voucher ini sudah pernah digunakan."). */
+function <span class="fstat-no" title="function not covered" >isIndonesian(</span>message: string): boolean {
+<span class="cstat-no" title="statement not covered" >  return INDONESIAN_MARKERS.test(message);</span>
+}
+&nbsp;
+/** Message shown to the user: the backend's own if Indonesian, else our copy for the code. */
+export function <span class="fstat-no" title="function not covered" >userFacingMessage(</span>code: ApiErrorCode, backendMessage?: string | null): string {
+  const message = <span class="cstat-no" title="statement not covered" >backendMessage?.trim();</span>
+<span class="cstat-no" title="statement not covered" >  if (message &amp;&amp; isIndonesian(message)) <span class="cstat-no" title="statement not covered" >return message;</span></span>
+<span class="cstat-no" title="statement not covered" >  return FRIENDLY_MESSAGES[code] ?? message ?? GENERIC_ERROR_MESSAGE;</span>
+}
+&nbsp;
+export interface ParsedApiError {
+  code: ApiErrorCode;
+  message: string;
+  details?: Record&lt;string, unknown&gt;;
+}
+&nbsp;
+/** Reads the nara-services error envelope into code, user-facing message and details. */
+export function <span class="fstat-no" title="function not covered" >parseApiErrorBody(</span>body: ApiResponse&lt;unknown&gt; | undefined | null): ParsedApiError {
+  const error = <span class="cstat-no" title="statement not covered" >body?.error;</span>
+  const code = <span class="cstat-no" title="statement not covered" >toApiErrorCode(error?.errorCode);</span>
+  const message = <span class="cstat-no" title="statement not covered" >userFacingMessage(code, error?.message);</span>
+&nbsp;
+  const details: Record&lt;string, unknown&gt; | undefined =
+<span class="cstat-no" title="statement not covered" >    error?.validationErrors &amp;&amp; error.validationErrors.length &gt; 0</span>
+      ? { ...(error.details ?? {}), validationErrors: error.validationErrors }
+      : error?.details;
+&nbsp;
+<span class="cstat-no" title="statement not covered" >  return { code, message, details };</span>
+}
+&nbsp;</pre></td></tr></table></pre>
+
+                <div class='push'></div><!-- for sticky footer -->
+            </div><!-- /wrapper -->
+            <div class='footer quiet pad2 space-top1 center small'>
+                Code coverage generated by
+                <a href="https://istanbul.js.org/" target="_blank" rel="noopener noreferrer">istanbul</a>
+                at 2026-12-23T15:01:38.303Z
+            </div>
+        <script src="../../prettify.js"></script>
+        <script>
+            window.onload = function () {
+                prettyPrint();
+            };
+        </script>
+        <script src="../../sorter.js"></script>
+        <script src="../../block-navigation.js"></script>
+    </body>
+</html>
+    
