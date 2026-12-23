@@ -23,30 +23,30 @@
         <div class='clearfix'>
             
             <div class='fl pad1y space-right2'>
-                <span class="strong">0% </span>
+                <span class="strong">4.54% </span>
                 <span class="quiet">Statements</span>
-                <span class='fraction'>0/18</span>
+                <span class='fraction'>1/22</span>
             </div>
         
             
             <div class='fl pad1y space-right2'>
                 <span class="strong">0% </span>
                 <span class="quiet">Branches</span>
-                <span class='fraction'>0/26</span>
+                <span class='fraction'>0/28</span>
             </div>
         
             
             <div class='fl pad1y space-right2'>
                 <span class="strong">0% </span>
                 <span class="quiet">Functions</span>
-                <span class='fraction'>0/1</span>
+                <span class='fraction'>0/3</span>
             </div>
         
             
             <div class='fl pad1y space-right2'>
-                <span class="strong">0% </span>
+                <span class="strong">4.76% </span>
                 <span class="quiet">Lines</span>
-                <span class='fraction'>0/18</span>
+                <span class='fraction'>1/21</span>
             </div>
         
             
@@ -211,7 +211,27 @@
 <a name='L146'></a><a href='#L146'>146</a>
 <a name='L147'></a><a href='#L147'>147</a>
 <a name='L148'></a><a href='#L148'>148</a>
-<a name='L149'></a><a href='#L149'>149</a></td><td class="line-coverage quiet"><span class="cline-any cline-neutral">&nbsp;</span>
+<a name='L149'></a><a href='#L149'>149</a>
+<a name='L150'></a><a href='#L150'>150</a>
+<a name='L151'></a><a href='#L151'>151</a>
+<a name='L152'></a><a href='#L152'>152</a>
+<a name='L153'></a><a href='#L153'>153</a>
+<a name='L154'></a><a href='#L154'>154</a>
+<a name='L155'></a><a href='#L155'>155</a>
+<a name='L156'></a><a href='#L156'>156</a>
+<a name='L157'></a><a href='#L157'>157</a>
+<a name='L158'></a><a href='#L158'>158</a>
+<a name='L159'></a><a href='#L159'>159</a>
+<a name='L160'></a><a href='#L160'>160</a>
+<a name='L161'></a><a href='#L161'>161</a>
+<a name='L162'></a><a href='#L162'>162</a>
+<a name='L163'></a><a href='#L163'>163</a>
+<a name='L164'></a><a href='#L164'>164</a>
+<a name='L165'></a><a href='#L165'>165</a>
+<a name='L166'></a><a href='#L166'>166</a>
+<a name='L167'></a><a href='#L167'>167</a>
+<a name='L168'></a><a href='#L168'>168</a>
+<a name='L169'></a><a href='#L169'>169</a></td><td class="line-coverage quiet"><span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -228,6 +248,26 @@
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">5x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -379,6 +419,26 @@ export interface Tier0ClassificationResult {
 }
 &nbsp;
 /**
+ * Messages the backend answers with a fixed reply and never turns into a draft (ConversationEdgeCases
+ * FIXED_REPLY_RULES): PIN typed in chat, gambling/pinjol, game top-up, asking for money, own-account
+ * transfers, and sending things that are not money. NARA must not look like it is preparing a transfer.
+ * shortcut: copied by hand from nara-services ConversationEdgeCases; re-sync when those rules change.
+ */
+const FIXED_REPLY_PATTERNS: readonly RegExp[] = [
+  /\bpin(?:ku|nya)?\b\D{0,15}\b\d{4,8}\b/u,
+  /\b(?:judi|judol|togel|kasino|casino|taruhan|betting|slot\s*(?:gacor|online|\d+)|deposit\s+slot|bandar\s+(?:togel|judi|bola)|pinjol|pinjaman\s+online)\b/u,
+  /\b(?:top\s*-?up|isi|beli)\s+(?:game|ml|mlbb|ff|free\s*fire|pubg|genshin|valorant|roblox)\b|\b(?:beli\s+)?diamond\s+(?:ml|mlbb|ff)\b/u,
+  /\bminta\s+(?:uang|duit|dana|kiriman|transferan)\b|\bminta\s+(?:transfer|tf|kirim)\w*\s+dari\b|\btagih(?:in|kan)?\b/u,
+  /\b(?:transfer|kirim|tf|trf|pindah)\w*\b.*\bke\s+(?:rekening|rek|tabungan|akun)(?:ku\b|\s+(?:sendiri|saya|aku|gue|gw|pribadi)\b)/u,
+  /\b(?:transfer(?:in|kan)?|kirim(?:in|kan)?|ngirim(?:in)?|tf(?:in|kan)?|trf)\s+(?:(?:dong|aja|ya|deh)\s+)?(?:salam|pesan|chat|doa|kabar|foto|video|file|dokumen|data|lokasi|email|link|stiker|lagu|undangan|energi|ilmu|pemain)(?:nya|ku)?\b/u,
+];
+&nbsp;
+export function <span class="fstat-no" title="function not covered" >isFixedReplyMessage(</span>message: string): boolean {
+  const lower = <span class="cstat-no" title="statement not covered" >message.toLowerCase();</span>
+<span class="cstat-no" title="statement not covered" >  return FIXED_REPLY_PATTERNS.some(<span class="fstat-no" title="function not covered" >(p</span>attern) =&gt; <span class="cstat-no" title="statement not covered" >pattern.test(lower))</span>;</span>
+}
+&nbsp;
+/**
  * Synchronous (&lt; 5 ms) Tier-0 client pre-classifier. Returns an instant optimistic NARA reaction
  * and an optional, non-authoritative intentHint the Layer 2 gateway may validate to skip the Layer 3 LLM.
  */
@@ -387,7 +447,7 @@ export function <span class="fstat-no" title="function not covered" >classifyTie
   source: 'QUICK_PROMPT' | 'LOCAL_PARSER' = <span class="branch-0 cbranch-no" title="branch not covered" >'LOCAL_PARSER'</span>
 ): Tier0ClassificationResult {
   const trimmed = <span class="cstat-no" title="statement not covered" >message.trim();</span>
-  const detected = <span class="cstat-no" title="statement not covered" >detectHighLevelIntent(trimmed);</span>
+  const detected = <span class="cstat-no" title="statement not covered" >isFixedReplyMessage(trimmed) ? 'UNKNOWN' : detectHighLevelIntent(trimmed);</span>
 &nbsp;
 <span class="cstat-no" title="statement not covered" >  switch (detected) {</span>
     case 'TRANSFER': {
@@ -514,7 +574,7 @@ export function <span class="fstat-no" title="function not covered" >classifyTie
             <div class='footer quiet pad2 space-top1 center small'>
                 Code coverage generated by
                 <a href="https://istanbul.js.org/" target="_blank" rel="noopener noreferrer">istanbul</a>
-                at 2026-12-23T03:36:53.083Z
+                at 2026-12-23T15:01:38.303Z
             </div>
         <script src="../../../prettify.js"></script>
         <script>
