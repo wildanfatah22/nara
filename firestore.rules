@@ -32,13 +32,27 @@ rules_version = '2';
 //   - order: int (required, 0..99)
 //   - visible: bool (required)
 //
+// Collection: branch_locations
+// Document ID: short slug written by the admin seed script (e.g. 'jkt-branch-thamrin', <= 60)
+// Fields (synthetic BNI office / ATM / Agen46 points for the in-app map):
+//   - name: string (required, 1..80)
+//   - type: string (required, 'BRANCH' | 'ATM' | 'AGEN46')
+//   - address: string (required, 1..160)
+//   - lat: number (required, -90..90)
+//   - lng: number (required, -180..180)
+//   - hours: string (required, 1..60)
+//   - active: bool (required)
+//   - updatedAt: timestamp (required, server time on every write)
+//
 // Collection: content_admins
 // Document ID: Firebase Auth uid of a content admin
 // Fields: free-form; the document's existence is what grants admin rights.
 // Created by hand in the Firebase Console only (Console writes bypass these rules).
 //
-// Public read on app_banners and app_menu_icons is intentional: the pre-login screen
-// shows banners before anyone signs in, and the content is non-sensitive marketing copy.
+// Public read on app_banners, app_menu_icons and branch_locations is intentional: the
+// pre-login screen shows banners before anyone signs in, the content is non-sensitive
+// marketing copy, and office locations are public information. The user's own GPS position
+// is never written to Firestore.
 //
 // ===============================================================
 
@@ -115,6 +129,23 @@ service cloud.firestore {
         data.visible is bool;
     }
 
+    function isNumberInRange(value, minVal, maxVal) {
+      return value is number && value >= minVal && value <= maxVal;
+    }
+
+    function isValidBranchLocation(data) {
+      return hasExactly(data, ['name', 'type', 'address', 'lat', 'lng', 'hours',
+                               'active', 'updatedAt']) &&
+        isText(data.name, 1, 80) &&
+        data.type in ['BRANCH', 'ATM', 'AGEN46'] &&
+        isText(data.address, 1, 160) &&
+        isNumberInRange(data.lat, -90, 90) &&
+        isNumberInRange(data.lng, -180, 180) &&
+        isText(data.hours, 1, 60) &&
+        data.active is bool &&
+        data.updatedAt == request.time;
+    }
+
     // ===============================================================
     // Collections
     // ===============================================================
@@ -135,6 +166,14 @@ service cloud.firestore {
       allow create, update: if isContentAdmin() &&
         featureKey.size() <= 40 &&
         isValidMenuIcon(request.resource.data);
+      allow delete: if isContentAdmin();
+    }
+
+    match /branch_locations/{locationId} {
+      allow read: if true;
+      allow create, update: if isContentAdmin() &&
+        locationId.size() <= 60 &&
+        isValidBranchLocation(request.resource.data);
       allow delete: if isContentAdmin();
     }
 

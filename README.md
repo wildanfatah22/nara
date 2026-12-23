@@ -6,10 +6,42 @@ Aplikasi mobile **NARA (*Sahabat Wondr*)** berbasis **React Native + TypeScript 
 
 ---
 
+## Pengumpulan & Demo
+
+| Item | Tautan |
+|---|---|
+| Source code | [github.com/wildanfatah22/nara](https://github.com/wildanfatah22/nara) |
+| APK Android | _menyusul (EAS Build profil `preview`)_ |
+| Video demo (4 menit 38 detik) | _menyusul (tautan Google Drive / YouTube)_ |
+
+Video merekam aplikasi di HP Android sungguhan yang tersambung ke backend live (Spring Boot + Oracle 23ai). Isinya:
+
+| # | Alur | Bukti integrasi API |
+|---|---|---|
+| 1 | Beranda | Saldo, rekening, promo, top-up, tab Insight dan Growth dari REST API |
+| 2 | Bukti transaksi | Riwayat per bulan dan detail transaksi dari endpoint mutasi |
+| 3 | Transfer manual | Inquiry penerima, biaya BI-FAST / Online dari backend, ganti rekening, geser, layar PIN |
+| 4 | Transfer lewat chat NARA | AI menyiapkan draf (`inquiryToken`), user tetap konfirmasi + PIN |
+| 5 | Navigasi cepat lewat chat | "kartu kreditku di mana" membuka menu, "lihat riwayat transaksi" dihitung SQL, "buka misi" |
+| 6 | wondr Wrapped | Angka bulanan dihitung backend |
+
+Transfer di video sengaja berhenti di layar PIN supaya saldo database demo tidak terpotong.
+
+| Beranda | Bukti transaksi | Isi nominal |
+|---|---|---|
+| <img src="screenshots/01-beranda.jpg" width="220"> | <img src="screenshots/02-bukti-transaksi.jpg" width="220"> | <img src="screenshots/03-isi-nominal.jpg" width="220"> |
+| **Konfirmasi transfer** | **Draf transfer dari chat** | **wondr Wrapped** |
+| <img src="screenshots/04-konfirmasi-transfer.jpg" width="220"> | <img src="screenshots/05-chat-draf-transfer.jpg" width="220"> | <img src="screenshots/06-wrapped.jpg" width="220"> |
+
+**Cara memasang APK:** buka tautan APK di HP Android, unduh, lalu izinkan "Instal aplikasi tidak dikenal" untuk browser saat diminta. Tidak perlu kabel atau USB debugging. Login dengan `nara.demo@example.com` dan PIN `123456`.
+
+---
+
 ## 1. Fitur Utama (`v1.6.2`)
 
 - **Auth & Keamanan Perangkat:** Login PIN 6-digit & Biometrik (`expo-local-authentication`), penyimpanan token terenkripsi (`expo-secure-store`), anti-screenshot (`FLAG_SECURE` via `expo-screen-capture`), `PrivacyOverlay` saat background, auto-logout idle `5 menit`, dan tutup saldo default `Rp********`.
 - **Fondasi Perbankan (`wondr`):** Beranda 3 Tab (`Insight | Transaksi | Growth`), daftar rekening & portofolio aset, grafik donat *Rekap Keuanganmu* + drill-down kategori, *Bukti Transaksi* + filter multi-dimensi, alur Transfer End-to-End dengan `CustomNumpad` + `Idempotency-Key`, serta e-wallet (`GoPay`, `OVO`, `LinkAja!`): sambungkan, putuskan sambungan (tekan lama kartu), dan form *Top-up* + *Konfirmasi top-up* yang sama untuk semua provider.
+- **Peta Lokasi BNI (`ATM & Cabang`):** peta OpenStreetMap + Leaflet di `react-native-webview` (tanpa API key), data Cabang/ATM/Agen46 dari Firestore, izin GPS `expo-location` dengan penjelasan UU PDP sebelum dialog OS, fallback Jakarta Pusat saat izin ditolak, filter kategori, jarak Haversine, dan tombol Buka Rute ke Google Maps. Lokasi user tidak pernah dikirim ke server.
 - **Pilar 1 — NARA Assistance (`Chat & Voice + HITL`):** Transfer & Top-Up E-Wallet (`GoPay`, `OVO`, `LinkAja!`) via chat dan perintah suara (`expo-audio`, Two-Step Voice), lengkap dengan **4 pengaman** (`DISAMBIGUATION`, `NOT_FOUND`, `INSUFFICIENT_BALANCE`, peringatan nominal `> 5×`) serta wajib Konfirmasi + PIN.
 - **Pilar 2 — Pengawas Keuangan & `wondr Wrapped`:** Tanya mutasi deterministik (`Rp0` jika kosong), deteksi anomali pengeluaran `>= 20%`, dan **6-slide `wondr Wrapped`** dengan **Mode Aman Bagikan** (nominal & partner tersembunyi default).
 - **Pilar 3 — RPG Profile, 3 Badge Showcase, Dual-Track Quest & UU PDP Privacy Vault:** Profil level & *Healthy XP* (`0 XP` dari besar nominal belanja), rak pajangan 3 lencana di beranda, dompet Quest/Badge/Voucher, serta kontrol izin AI (*UU PDP No. 27/2022*).
@@ -86,7 +118,16 @@ Tanpa variabel `EXPO_PUBLIC_FIREBASE_*`, app memakai banner dari mock/backend se
 |---|---|
 | `app_banners/{autoId}` | `placement` (`prelogin`/`dashboard`), `title`, `subtitle`, `tag`, `periodLabel`, `bgColor` (`#RRGGBB`), `imageUrl` (https atau `null`), `order`, `active`, `createdAt`, `updatedAt` |
 | `app_menu_icons/{key}` | ID = key menu (`Transfer`, `E-Wallet`, `Virtual Account`, …), field `label`, `iconUrl` (PNG/WebP https), `tileColor`, `order`, `visible`. Diatur lewat Console |
+| `branch_locations/{slug}` | Titik sintetis Cabang/ATM/Agen46 untuk layar **ATM & Cabang**: `name`, `type` (`BRANCH`/`ATM`/`AGEN46`), `address`, `lat`, `lng`, `hours`, `active`, `updatedAt` |
 | `content_admins/{uid}` | Penanda akun admin konten. Hanya dibuat lewat Console |
+
+**Isi data lokasi (sekali, setelah rules terbaru di-publish):**
+
+```bash
+NARA_ADMIN_EMAIL=<email admin> NARA_ADMIN_PASSWORD=<sandi> node --env-file=.env scripts/seed-branch-locations.mjs
+```
+
+Script ini login sebagai admin konten lalu menulis 10 titik sintetis di Jakarta. ID dokumennya tetap, jadi aman dijalankan ulang.
 
 **Kelola Konten (CRUD banner dari HP):** tekan lama nomor versi app di layar pra-login, masuk dengan akun admin, lalu tambah, ubah, nonaktifkan, atau hapus banner. Perubahan langsung muncul di app lewat `onSnapshot`.
 
@@ -110,7 +151,7 @@ npm run typecheck
 # Lint (ESLint, wajib 0 error)
 npm run lint
 
-# Semua test: unit node (`test:unit`, 154 test) lalu komponen & layar jest-expo (`test:jest`, 14 test)
+# Semua test: unit node (`test:unit`, 158 test) lalu komponen & layar jest-expo (`test:jest`, 8 suite, 28 test)
 npm test
 npm run test:unit        # hanya utils & mock (node --test)
 npm run test:jest        # hanya komponen (jest-expo + Testing Library)
@@ -142,7 +183,8 @@ src/
 
 ## 6. Build & Demo (Checkpoint 4)
 
-- **Demo Cepat (Expo Go):** Jalankan `npx expo start --tunnel` bila perangkat uji berada di jaringan berbeda.
+- **Demo Cepat (Expo Go):** Jalankan `npx expo start --tunnel` bila perangkat uji berada di jaringan berbeda. Penguji perlu memasang Expo Go, dan tautan hanya hidup selama laptop dan Metro menyala.
+- **APK vs Expo Go:** APK berdiri sendiri: cukup diunduh dan dipasang, tanpa Expo Go, laptop, atau USB debugging. USB debugging hanya dipakai untuk development build (`npm run android:dev`).
 - **Build APK Android (EAS Build):**
   ```bash
   npx eas login

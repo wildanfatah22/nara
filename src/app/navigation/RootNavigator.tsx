@@ -18,6 +18,7 @@ import { PensionDetailScreen } from '@/features/portfolio/screens/PensionDetailS
 import { PortfolioScreen } from '@/features/portfolio/screens/PortfolioScreen';
 import { QrisPaymentScreen } from '@/features/qris/screens/QrisPaymentScreen';
 import { QrisScannerScreen } from '@/features/qris/screens/QrisScannerScreen';
+import { BranchLocatorScreen } from '@/features/location/screens/BranchLocatorScreen';
 import { TransactionDetailScreen } from '@/features/history/screens/TransactionDetailScreen';
 import { TransactionFilterScreen } from '@/features/history/screens/TransactionFilterScreen';
 import { TransactionHistoryScreen } from '@/features/history/screens/TransactionHistoryScreen';
@@ -84,6 +85,7 @@ export function RootNavigator() {
               <Stack.Screen name="RewardsWallet" component={RewardsWalletScreen} />
               <Stack.Screen name="WondrWrapped" component={WondrWrappedScreen} />
               <Stack.Screen name="QrisScanner" component={QrisScannerScreen} />
+              <Stack.Screen name="BranchLocator" component={BranchLocatorScreen} />
               <Stack.Screen name="QrisPayment" component={QrisPaymentScreen} />
               <Stack.Screen name="InsightDetail" component={InsightDetailScreen} />
               <Stack.Screen name="RekapDetail" component={RekapDetailScreen} />

@@ -41,6 +41,12 @@
         }
       ],
       "expo-audio",
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Izinkan wondr memakai lokasimu untuk menghitung jarak ke cabang, ATM, dan Agen46 BNI terdekat. Lokasi hanya dipakai di HP ini."
+        }
+      ],
       "expo-sharing",
       [
         "expo-media-library",

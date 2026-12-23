@@ -55,6 +55,7 @@ export type RootStackParamList = {
   RewardsWallet: undefined;
   WondrWrapped: undefined;
   QrisScanner: undefined;
+  BranchLocator: undefined;
   QrisPayment:
     | {
         merchantName?: string;
