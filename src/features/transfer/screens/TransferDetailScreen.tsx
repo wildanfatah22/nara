@@ -1,40 +1,13 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
-import {
-  Keyboard,
-  KeyboardAvoidingView,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TextInput,
-  View,
-  type ScrollViewInstance,
-} from 'react-native';
+import React, { useState } from 'react';
+import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
-import {
-  Calendar,
-  Check,
-  ChevronDown,
-  ChevronRight,
-  Eye,
-  EyeOff,
-  XCircle,
-} from 'lucide-react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { RootStackParamList } from '@/app/navigation/types';
-import {
-  BottomSheetModal,
-  CustomNumpad,
-  PrimaryButton,
-  ScreenHeader,
-  SheetHandle,
-  SourceAccountPickerModal,
-} from '@/components';
+import { CustomNumpad, PrimaryButton, ScreenHeader, SourceAccountPickerModal } from '@/components';
 import { useAccounts } from '@/features/transaksi/hooks/useTransaksiData';
-import type { TransferMethodOption, TransferPurposeOption } from '@/services/api/types';
-import { useUiStore } from '@/store/uiStore';
-import { colors, radius, spacing, typography } from '@/theme';
-import { formatIDR, formatIDRInput, formatIDRMasked } from '@/utils/formatters';
+import type { TransferPurposeOption } from '@/services/api/types';
+import { colors, interaction, radius, spacing, typography } from '@/theme';
+import { formatIDR } from '@/utils/formatters';
 import { MAX_TRANSFER_NOTE_LENGTH, validateTransferAmount } from '@/utils/validators';
 import { useNumpadAmount } from '../hooks/useNumpadAmount';
 import { draftFromManualTransfer } from '../utils/transferDraftBuilders';
@@ -42,304 +15,165 @@ import { draftFromManualTransfer } from '../utils/transferDraftBuilders';
 /** Up to Rp99.999.999.999 per transfer (the backend enforces the real per-method limits). */
 const TRANSFER_MAX_AMOUNT_DIGITS = 11;
 const DEFAULT_PURPOSE: TransferPurposeOption = { code: 'OTHERS', label: 'Lainnya' };
+const QUICK_AMOUNTS = [50_000, 100_000, 200_000, 500_000];
 
 type Props = NativeStackScreenProps<RootStackParamList, 'TransferDetail'>;
 
-type ActivePicker = 'METHOD' | 'PURPOSE' | null;
-
+/**
+ * "Isi nominal": amount and an optional note for a manual transfer. Method, fee and source
+ * account are chosen on the confirmation sheet, which also checks the balance.
+ */
 export function TransferDetailScreen({ navigation, route }: Props) {
   const { inquiry } = route.params;
   const insets = useSafeAreaInsets();
-  const openComingSoon = useUiStore((s) => s.openComingSoon);
-
   const { accounts } = useAccounts();
-  const [selectedSourceId, setSelectedSourceId] = useState<string | null>(null);
-  const [sourcePickerVisible, setSourcePickerVisible] = useState(false);
+  const [sourceId, setSourceId] = useState<string | null>(null);
+  const [isPickingSource, setIsPickingSource] = useState(false);
   const sourceAccount =
-    accounts.find((a) => a.id === selectedSourceId) ?? accounts[0];
+    accounts.find((a) => a.id === sourceId) ?? accounts.find((a) => a.isPrimary) ?? accounts[0];
 
-  const {
-    amount: numericAmount,
-    appendDigits,
-    backspace,
-    clear: clearAmount,
-  } = useNumpadAmount({ maxDigits: TRANSFER_MAX_AMOUNT_DIGITS });
-  const [isNumpadVisible, setIsNumpadVisible] = useState(true);
-  const [hideSourceBalance, setHideSourceBalance] = useState(false);
-  // Methods and fees come only from the inquiry (Zero-Hardcode); none means we can't continue.
-  const [selectedMethod, setSelectedMethod] = useState<TransferMethodOption | null>(
-    inquiry.availableMethods[0] ?? null
-  );
-  const [selectedPurpose, setSelectedPurpose] = useState<TransferPurposeOption>(
-    inquiry.purposes[0] ?? DEFAULT_PURPOSE
-  );
+  const { amount, appendDigits, backspace, setAmount } = useNumpadAmount({
+    maxDigits: TRANSFER_MAX_AMOUNT_DIGITS,
+  });
   const [note, setNote] = useState('');
-  const [activePicker, setActivePicker] = useState<ActivePicker>(null);
   const [isNoteFocused, setIsNoteFocused] = useState(false);
-  const scrollRef = useRef<ScrollViewInstance>(null);
 
-  // The note sits last; once the keyboard is up, scroll so the user sees what they type.
-  useEffect(() => {
-    if (!isNoteFocused) return;
-    const sub = Keyboard.addListener('keyboardDidShow', () =>
-      scrollRef.current?.scrollToEnd({ animated: true })
-    );
-    return () => sub.remove();
-  }, [isNoteFocused]);
-
-  const sourceBalance = sourceAccount?.effectiveBalance ?? 0;
-
-  const amountValidation = useMemo(
-    () => validateTransferAmount(numericAmount, sourceBalance, selectedMethod?.adminFee ?? 0),
-    [numericAmount, sourceBalance, selectedMethod?.adminFee]
-  );
-
-  const canContinue = amountValidation.valid && selectedMethod !== null;
+  // Methods come only from the inquiry (Zero-Hardcode); none means this bank can't be reached.
+  const method = inquiry.availableMethods[0];
+  const purpose =
+    inquiry.purposes.find((p) => p.code === DEFAULT_PURPOSE.code) ??
+    inquiry.purposes[0] ??
+    DEFAULT_PURPOSE;
+  // The balance is checked on the confirmation sheet, where the source can still change.
+  const validation = validateTransferAmount(amount, Number.POSITIVE_INFINITY, 0);
+  const canContinue = validation.valid && method !== undefined && sourceAccount !== undefined;
 
   const handleContinue = () => {
-    if (!sourceAccount || !selectedMethod || !amountValidation.valid) return;
-    const draft = draftFromManualTransfer({
-      inquiry,
-      sourceAccount,
-      amount: numericAmount,
-      method: selectedMethod,
-      purpose: selectedPurpose,
-      note,
+    if (!canContinue || !method || !sourceAccount) return;
+    navigation.navigate('TransferConfirm', {
+      draft: draftFromManualTransfer({ inquiry, sourceAccount, amount, method, purpose, note }),
     });
-    navigation.navigate('TransferConfirm', { draft });
   };
 
+  const { recipient } = inquiry;
+
   return (
-    <SafeAreaView style={styles.safeArea}>
-      <ScreenHeader title="Detail transfer" />
+    <SafeAreaView style={styles.safeArea} edges={['top']}>
+      <ScreenHeader title="Isi nominal" align="start" />
 
-      <KeyboardAvoidingView style={styles.flex} behavior="padding">
-        <ScrollView
-          ref={scrollRef}
-          contentContainerStyle={styles.scrollContent}
-          keyboardShouldPersistTaps="handled"
-          showsVerticalScrollIndicator={false}
-        >
-          <View style={styles.recipientRow}>
-            <View style={styles.avatar}>
-              <Text style={styles.avatarText}>{inquiry.recipient.initials}</Text>
-            </View>
-            <View style={styles.recipientInfo}>
-              <Text style={styles.recipientName} numberOfLines={1}>
-                {inquiry.recipient.accountHolderName}
-              </Text>
-              <Text style={styles.recipientSub}>
-                {inquiry.recipient.bankName} {inquiry.recipient.accountNumber}
-              </Text>
-            </View>
+      <View style={styles.body}>
+        <View style={styles.recipient}>
+          <View style={styles.avatar}>
+            <Text style={styles.avatarText}>{recipient.initials}</Text>
           </View>
-
-          {/* Opens the in-app CustomNumpad, never the OS keyboard. */}
+          <View style={styles.recipientText}>
+            <Text style={styles.recipientName} numberOfLines={1}>
+              {recipient.accountHolderName}
+            </Text>
+            <Text style={styles.recipientSub} numberOfLines={1}>
+              {recipient.bankName} {recipient.accountNumber}
+            </Text>
+          </View>
           <Pressable
-            onPress={() => {
-              Keyboard.dismiss();
-              setIsNumpadVisible(true);
-            }}
-            style={styles.nominalBlock}
+            onPress={() => navigation.goBack()}
+            hitSlop={8}
             accessibilityRole="button"
-            accessibilityLabel={`Nominal ${formatIDRInput(numericAmount)}`}
+            accessibilityLabel="Ganti penerima"
           >
-            <Text style={styles.fieldCaption}>Nominal</Text>
-            <View style={styles.nominalRow}>
-              <Text style={[styles.nominalText, numericAmount === 0 && styles.nominalEmpty]}>
-                {formatIDRInput(numericAmount)}
-              </Text>
-              {numericAmount > 0 ? (
-                <Pressable onPress={clearAmount} hitSlop={10} accessibilityLabel="Hapus nominal">
-                  <XCircle size={20} color={colors.textMuted} />
-                </Pressable>
-              ) : null}
-            </View>
-            {numericAmount > 0 && !amountValidation.valid && amountValidation.errorMessage ? (
-              <Text style={styles.errorText}>{amountValidation.errorMessage}</Text>
-            ) : null}
+            <Text style={styles.link}>Ganti</Text>
           </Pressable>
+        </View>
 
-          {/* One filled panel instead of four bordered boxes. */}
-          <View style={styles.panel}>
-            <Pressable
-              onPress={() => setSourcePickerVisible(true)}
-              style={({ pressed }) => [styles.row, pressed && styles.pressed]}
-              accessibilityRole="button"
-              accessibilityLabel="Pilih sumber dana"
-            >
-              <View style={styles.rowBody}>
-                <Text style={styles.fieldCaption}>Sumber dana</Text>
-                <Text style={styles.rowValue}>
-                  {sourceAccount?.productName ?? 'TAPLUS BNI'}{' '}
-                  <Text style={styles.rowValueSub}>{sourceAccount?.accountNumber ?? ''}</Text>
-                </Text>
-                <View style={styles.balanceRow}>
-                  <Text style={styles.balanceText}>
-                    {hideSourceBalance ? formatIDRMasked() : formatIDR(sourceBalance)}
-                  </Text>
-                  <Pressable
-                    onPress={() => setHideSourceBalance((prev) => !prev)}
-                    hitSlop={10}
-                    accessibilityLabel={hideSourceBalance ? 'Tampilkan saldo' : 'Sembunyikan saldo'}
-                  >
-                    {hideSourceBalance ? (
-                      <EyeOff size={15} color={colors.textSecondary} />
-                    ) : (
-                      <Eye size={15} color={colors.textSecondary} />
-                    )}
-                  </Pressable>
-                </View>
-              </View>
-              <ChevronRight size={18} color={colors.textSecondary} />
-            </Pressable>
-
-            <Pressable
-              onPress={() => {
-                Keyboard.dismiss();
-                setIsNumpadVisible(false);
-                setActivePicker('METHOD');
-              }}
-              style={({ pressed }) => [styles.row, pressed && styles.pressed]}
-              accessibilityRole="button"
-            >
-              <View style={styles.rowBody}>
-                <Text style={styles.fieldCaption}>Metode transfer</Text>
-                <Text style={styles.rowValue}>
-                  {selectedMethod?.label ?? 'Metode belum tersedia'}
-                </Text>
-                {selectedMethod === null ? (
-                  <Text style={styles.errorText}>
-                    Metode transfer untuk rekening ini belum tersedia. Ulangi pengecekan rekening
-                    tujuan.
-                  </Text>
-                ) : null}
-              </View>
-              <ChevronDown size={18} color={colors.textSecondary} />
-            </Pressable>
-
-            <Pressable
-              onPress={() => {
-                Keyboard.dismiss();
-                setIsNumpadVisible(false);
-                setActivePicker('PURPOSE');
-              }}
-              style={({ pressed }) => [styles.row, pressed && styles.pressed]}
-              accessibilityRole="button"
-            >
-              <View style={styles.rowBody}>
-                <Text style={styles.fieldCaption}>Tujuan transaksi</Text>
-                <Text style={styles.rowValue}>{selectedPurpose.label}</Text>
-              </View>
-              <ChevronDown size={18} color={colors.textSecondary} />
-            </Pressable>
-
-            <View style={styles.row}>
-              <View style={styles.rowBody}>
-                <View style={styles.noteHeader}>
-                  <Text style={styles.fieldCaption}>Catatan</Text>
-                  <Text style={styles.noteCounter}>
-                    {note.length}/{MAX_TRANSFER_NOTE_LENGTH}
-                  </Text>
-                </View>
-                <TextInput
-                  value={note}
-                  onFocus={() => {
-                    setIsNumpadVisible(false);
-                    setIsNoteFocused(true);
-                  }}
-                  onBlur={() => setIsNoteFocused(false)}
-                  onChangeText={(txt) => setNote(txt.slice(0, MAX_TRANSFER_NOTE_LENGTH))}
-                  maxLength={MAX_TRANSFER_NOTE_LENGTH}
-                  placeholder="Tulis catatan (opsional)"
-                  placeholderTextColor={colors.textMuted}
-                  accessibilityLabel="Catatan"
-                  style={styles.noteInput}
-                />
-              </View>
-            </View>
-          </View>
-        </ScrollView>
-
-        {isNumpadVisible ? (
-          <CustomNumpad
-            onDigit={appendDigits}
-            onBackspace={backspace}
-            onDone={() => setIsNumpadVisible(false)}
-          />
-        ) : (
-          <View style={[styles.bottomBar, { paddingBottom: Math.max(insets.bottom, spacing.md) }]}>
-            <Pressable
-              onPress={() => openComingSoon('Jadwal Transfer')}
-              style={({ pressed }) => [styles.calendarBtn, pressed && styles.pressed]}
-              accessibilityLabel="Jadwal transfer"
-            >
-              <Calendar size={20} color={colors.textPrimary} />
-            </Pressable>
-
-            <PrimaryButton
-              label="Lanjut"
-              disabled={!canContinue}
-              onPress={handleContinue}
-              style={styles.continueBtn}
-            />
-          </View>
-        )}
-      </KeyboardAvoidingView>
-
-      {/* One picker modal for both transfer method and purpose. */}
-      <BottomSheetModal
-        visible={activePicker !== null}
-        onClose={() => setActivePicker(null)}
-        sheetStyle={styles.sheet}
-        extraBottomPadding={0}
-      >
-        <SheetHandle style={styles.handle} />
-        <Text style={styles.sheetTitle}>
-          {activePicker === 'METHOD'
-            ? 'Pilih Metode Transfer'
-            : 'Pilih Tujuan Transaksi'}
+        <Text style={styles.caption}>Nominal transfer</Text>
+        <View
+          style={styles.amountRow}
+          accessible
+          accessibilityLabel={`Nominal ${formatIDR(amount)}`}
+        >
+          <Text
+            style={[styles.amountText, amount === 0 && styles.amountEmpty]}
+            adjustsFontSizeToFit
+            numberOfLines={1}
+          >
+            {formatIDR(amount)}
+          </Text>
+          <View style={styles.cursor} />
+        </View>
+        <Text style={[styles.hint, amount > 0 && !validation.valid && styles.hintError]}>
+          {amount > 0 && validation.errorMessage
+            ? validation.errorMessage
+            : method
+              ? 'Biaya dipilih di langkah berikutnya.'
+              : 'Bank tujuan ini belum bisa dipakai transfer.'}
         </Text>
 
-        {activePicker === 'METHOD'
-          ? inquiry.availableMethods.map((m) => (
+        <View style={styles.sourceRow}>
+          <Text style={styles.sourceLabel}>Dari</Text>
+          <Text style={styles.sourceValue} numberOfLines={1}>
+            {sourceAccount ? `${sourceAccount.productName} ${sourceAccount.accountNumber}` : '-'}
+          </Text>
+          <Pressable
+            onPress={() => setIsPickingSource(true)}
+            disabled={accounts.length < 2}
+            hitSlop={8}
+            accessibilityRole="button"
+            accessibilityLabel="Ganti rekening sumber"
+          >
+            <Text style={[styles.link, accounts.length < 2 && styles.linkOff]}>Ganti</Text>
+          </Pressable>
+        </View>
+
+        <View style={styles.chips}>
+          {QUICK_AMOUNTS.map((value) => {
+            const selected = amount === value;
+            return (
               <Pressable
-                key={m.code}
-                onPress={() => {
-                  setSelectedMethod(m);
-                  setActivePicker(null);
-                }}
-                style={styles.optionRow}
+                key={value}
+                onPress={() => setAmount(value)}
+                style={({ pressed }) => [
+                  styles.chip,
+                  selected && styles.chipOn,
+                  pressed && interaction.pressed,
+                ]}
+                accessibilityRole="button"
+                accessibilityState={{ selected }}
               >
-                <Text style={styles.optionLabel}>{m.label}</Text>
-                {selectedMethod?.code === m.code ? (
-                  <Check size={18} color={colors.brandTealPressed} />
-                ) : null}
+                <Text style={styles.chipText}>{`Rp${value / 1000}rb`}</Text>
               </Pressable>
-            ))
-          : inquiry.purposes.map((p) => (
-              <Pressable
-                key={p.code}
-                onPress={() => {
-                  setSelectedPurpose(p);
-                  setActivePicker(null);
-                }}
-                style={styles.optionRow}
-              >
-                <Text style={styles.optionLabel}>{p.label}</Text>
-                {selectedPurpose.code === p.code ? (
-                  <Check size={18} color={colors.brandTealPressed} />
-                ) : null}
-              </Pressable>
-            ))}
-      </BottomSheetModal>
+            );
+          })}
+        </View>
+
+        <TextInput
+          value={note}
+          onChangeText={setNote}
+          onFocus={() => setIsNoteFocused(true)}
+          onBlur={() => setIsNoteFocused(false)}
+          maxLength={MAX_TRANSFER_NOTE_LENGTH}
+          placeholder="Tambah catatan (opsional)"
+          placeholderTextColor={colors.textMuted}
+          returnKeyType="done"
+          style={styles.noteInput}
+          accessibilityLabel="Catatan transfer"
+        />
+      </View>
+
+      {/* The keyboard takes this space while the note is being typed. */}
+      {isNoteFocused ? null : <CustomNumpad onDigit={appendDigits} onBackspace={backspace} />}
+
+      <View style={[styles.footer, { paddingBottom: Math.max(insets.bottom, spacing.md) }]}>
+        <PrimaryButton label="Lanjut" onPress={handleContinue} disabled={!canContinue} />
+      </View>
 
       <SourceAccountPickerModal
-        visible={sourcePickerVisible}
+        visible={isPickingSource}
         accounts={accounts}
         selectedAccountId={sourceAccount?.id}
-        onSelect={(acc) => setSelectedSourceId(acc.id)}
-        onClose={() => setSourcePickerVisible(false)}
+        onSelect={(account) => {
+          setSourceId(account.id);
+          setIsPickingSource(false);
+        }}
+        onClose={() => setIsPickingSource(false)}
       />
     </SafeAreaView>
   );
@@ -350,35 +184,34 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: colors.bgPrimary,
   },
-  flex: {
+  body: {
     flex: 1,
-  },
-  scrollContent: {
     paddingHorizontal: spacing.lg,
-    paddingTop: spacing.md,
-    paddingBottom: spacing.xl,
-    gap: spacing.xl,
+    paddingTop: spacing.sm,
   },
-  recipientRow: {
+  recipient: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.md,
+    padding: spacing.md,
+    borderRadius: radius.lg,
+    backgroundColor: colors.bgSecondary,
   },
   avatar: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
-    backgroundColor: colors.infoMint,
+    width: 40,
+    height: 40,
+    borderRadius: 20,
     alignItems: 'center',
     justifyContent: 'center',
+    backgroundColor: colors.tileBlue,
   },
   avatarText: {
-    ...typography.bodyBold,
-    color: colors.tealInk,
+    ...typography.captionMedium,
+    fontWeight: '700',
+    color: colors.textPrimary,
   },
-  recipientInfo: {
+  recipientText: {
     flex: 1,
-    gap: 2,
   },
   recipientName: {
     ...typography.bodyBold,
@@ -388,118 +221,103 @@ const styles = StyleSheet.create({
     ...typography.caption,
     color: colors.textSecondary,
   },
-  nominalBlock: {
-    gap: spacing.xs,
+  link: {
+    ...typography.captionMedium,
+    fontWeight: '700',
+    color: colors.brandOrangeDark,
   },
-  fieldCaption: {
+  caption: {
     ...typography.caption,
     color: colors.textSecondary,
+    marginTop: spacing.lg,
   },
-  nominalRow: {
+  amountRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: spacing.md,
-  },
-  nominalText: {
-    ...typography.displayAmount,
-    color: colors.textPrimary,
-  },
-  nominalEmpty: {
-    color: colors.textMuted,
-  },
-  errorText: {
-    ...typography.captionMedium,
-    color: colors.expenseCoral,
-  },
-  panel: {
-    backgroundColor: colors.bgSecondary,
-    borderRadius: radius.lg,
-    paddingHorizontal: spacing.md,
+    borderBottomWidth: 2,
+    borderBottomColor: colors.naraTileTeal,
     paddingVertical: spacing.xs,
   },
-  row: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.md,
-    paddingVertical: spacing.md,
-  },
-  rowBody: {
-    flex: 1,
-    gap: 3,
-  },
-  rowValue: {
-    ...typography.bodyBold,
+  amountText: {
+    ...typography.displayAmount,
     color: colors.textPrimary,
+    fontVariant: ['tabular-nums'],
+    flexShrink: 1,
   },
-  rowValueSub: {
-    ...typography.body,
-    color: colors.textSecondary,
+  amountEmpty: {
+    color: colors.textMuted,
   },
-  balanceRow: {
+  cursor: {
+    width: 2,
+    height: 32,
+    marginLeft: 2,
+    backgroundColor: colors.naraTileTeal,
+  },
+  sourceRow: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.sm,
+    marginTop: spacing.md,
+    paddingHorizontal: spacing.md,
+    minHeight: 44,
+    borderRadius: radius.md,
+    backgroundColor: colors.bgSecondary,
   },
-  balanceText: {
-    ...typography.captionMedium,
-    color: colors.tealInk,
-  },
-  noteHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-  },
-  noteCounter: {
+  sourceLabel: {
     ...typography.caption,
+    color: colors.textSecondary,
+  },
+  sourceValue: {
+    ...typography.captionMedium,
+    flex: 1,
+    color: colors.textPrimary,
+    fontVariant: ['tabular-nums'],
+  },
+  linkOff: {
     color: colors.textMuted,
   },
-  noteInput: {
-    ...typography.bodyBold,
-    color: colors.textPrimary,
-    paddingVertical: 2,
-    paddingHorizontal: 0,
+  hint: {
+    ...typography.caption,
+    color: colors.textSecondary,
+    marginTop: spacing.xs,
   },
-  bottomBar: {
+  hintError: {
+    color: colors.expenseCoral,
+  },
+  chips: {
     flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.md,
-    paddingHorizontal: spacing.lg,
-    paddingTop: spacing.md,
-    backgroundColor: colors.bgPrimary,
+    gap: spacing.sm,
+    marginTop: spacing.lg,
   },
-  calendarBtn: {
-    width: 50,
-    height: 50,
-    borderRadius: 25,
-    backgroundColor: colors.bgSecondary,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  continueBtn: {
+  chip: {
     flex: 1,
-  },
-  sheet: {
-    gap: spacing.xs,
-  },
-  handle: {
-    marginBottom: spacing.sm,
-  },
-  sheetTitle: {
-    ...typography.h2,
-    color: colors.textPrimary,
-    marginBottom: spacing.sm,
-  },
-  optionRow: {
-    flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingVertical: spacing.md,
+    paddingVertical: spacing.sm,
+    borderRadius: radius.pill,
+    borderWidth: 1,
+    borderColor: colors.borderLight,
   },
-  optionLabel: {
-    ...typography.bodyBold,
+  chipOn: {
+    borderColor: colors.naraTileTeal,
+    backgroundColor: colors.tileMint,
+  },
+  chipText: {
+    ...typography.captionMedium,
+    fontWeight: '700',
     color: colors.textPrimary,
   },
-  pressed: {
-    opacity: 0.72,
+  noteInput: {
+    ...typography.body,
+    marginTop: spacing.md,
+    minHeight: 46,
+    paddingHorizontal: spacing.md,
+    borderRadius: radius.md,
+    borderWidth: 1,
+    borderColor: colors.borderLight,
+    color: colors.textPrimary,
+  },
+  footer: {
+    paddingHorizontal: spacing.lg,
+    paddingTop: spacing.sm,
   },
 });

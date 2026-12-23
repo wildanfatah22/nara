@@ -93,10 +93,10 @@ describe('PinVerificationScreen', () => {
     const { onSuccess } = mockTransfer.mutate.mock.calls[0][1];
     await act(async () => onSuccess(receipt));
 
-    expect(navigation.replace).toHaveBeenCalledWith('TransferSuccess', {
-      receipt,
-      bankCode: '009',
-    });
+    expect(navigation.replace).toHaveBeenCalledWith(
+      'TransferSuccess',
+      expect.objectContaining({ receipt, bankCode: '009' })
+    );
   });
 
   it('notes the success in the NARA chat only for drafts started there', async () => {

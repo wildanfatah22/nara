@@ -1,7 +1,9 @@
 import React from 'react';
-import { describe, expect, it, jest } from '@jest/globals';
+import { beforeEach, describe, expect, it, jest } from '@jest/globals';
 import { BackHandler } from 'react-native';
-import { render } from '@testing-library/react-native';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { fireEvent, render, screen } from '@testing-library/react-native';
+import * as Clipboard from 'expo-clipboard';
 import { TransferSuccessScreen } from '@/features/transfer/screens/TransferSuccessScreen';
 import { receipt } from './transferFixtures';
 
@@ -16,17 +18,35 @@ jest.mock('@react-navigation/native', () => {
 jest.mock('@/features/transfer/hooks/useTransferData', () => ({
   useSaveRecipientMutation: () => ({ mutate: jest.fn(), isPending: false }),
 }));
+jest.mock('expo-clipboard', () => ({ setStringAsync: jest.fn(async () => true) }));
+const mockRewards: { data: unknown } = { data: undefined };
+jest.mock('@/features/assistant/hooks/useRewards', () => ({
+  useRewardsWallet: () => mockRewards,
+}));
+
+async function renderSuccess(params: Record<string, unknown> = {}) {
+  const navigation = { reset: jest.fn(), navigate: jest.fn() };
+  const props = {
+    navigation,
+    route: { key: 'ok', name: 'TransferSuccess', params: { receipt, bankCode: '009', ...params } },
+  } as unknown as Parameters<typeof TransferSuccessScreen>[0];
+  const client = new QueryClient({ defaultOptions: { queries: { gcTime: Infinity } } });
+  await render(
+    <QueryClientProvider client={client}>
+      <TransferSuccessScreen {...props} />
+    </QueryClientProvider>
+  );
+  return { navigation };
+}
 
 describe('TransferSuccessScreen', () => {
+  beforeEach(() => {
+    mockRewards.data = undefined;
+  });
+
   it('sends Android Back home instead of back to Konfirmasi', async () => {
     const addListener = jest.spyOn(BackHandler, 'addEventListener');
-    const navigation = { reset: jest.fn(), navigate: jest.fn() };
-    const props = {
-      navigation,
-      route: { key: 'ok', name: 'TransferSuccess', params: { receipt, bankCode: '009' } },
-    } as unknown as Parameters<typeof TransferSuccessScreen>[0];
-
-    await render(<TransferSuccessScreen {...props} />);
+    const { navigation } = await renderSuccess();
 
     const backHandler = addListener.mock.calls.find(
       ([event]) => event === 'hardwareBackPress'
@@ -34,5 +54,35 @@ describe('TransferSuccessScreen', () => {
     expect(backHandler).toBeDefined();
     expect((backHandler as () => boolean)()).toBe(true);
     expect(navigation.reset).toHaveBeenCalledWith({ index: 0, routes: [{ name: 'Dashboard' }] });
+  });
+
+  it('copies the Ref ID and names the fee after the method', async () => {
+    await renderSuccess({ methodLabel: 'BI-FAST' });
+    expect(screen.getByText('Biaya BI-FAST')).toBeTruthy();
+    await fireEvent.press(screen.getByLabelText('Salin Ref ID'));
+    expect(Clipboard.setStringAsync).toHaveBeenCalledWith(receipt.refId);
+  });
+
+  it('offers to go back to NARA only after a chat transfer', async () => {
+    await renderSuccess();
+    expect(screen.queryByText('Lanjut ngobrol dengan NARA')).toBeNull();
+
+    const { navigation } = await renderSuccess({ fromChat: true });
+    await fireEvent.press(screen.getByText('Lanjut ngobrol dengan NARA'));
+    expect(navigation.reset).toHaveBeenCalledWith({
+      index: 1,
+      routes: [{ name: 'Dashboard' }, { name: 'SahabatWondr' }],
+    });
+  });
+
+  it('shows how many stamps are left on the running action quest', async () => {
+    mockRewards.data = {
+      quests: [
+        { id: 'q1', questType: 'ACTION_COUNT', status: 'ACTIVE', targetCount: 5, currentCount: 3 },
+      ],
+    };
+    await renderSuccess();
+    expect(screen.getByText('Stempel quest bertambah')).toBeTruthy();
+    expect(screen.getByText('2 lagi untuk klaim voucher')).toBeTruthy();
   });
 });

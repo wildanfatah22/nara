@@ -82,7 +82,13 @@ export type RootStackParamList = {
   TransferDetail: { inquiry: TransferInquiryData };
   TransferConfirm: { draft: TransferDraft };
   PinVerification: { draft: TransferDraft; idempotencyKey: string };
-  TransferSuccess: { receipt: TransferReceiptData; bankCode: string };
+  TransferSuccess: {
+    receipt: TransferReceiptData;
+    bankCode: string;
+    fromChat?: boolean;
+    /** Shown as "Biaya {label}" (the receipt itself carries no method). */
+    methodLabel?: string;
+  };
   EwalletLink: { providerCode: string; providerName?: string };
   EwalletTopup: { providerCode: string };
   TopupConfirm: { draft: TransferDraft };

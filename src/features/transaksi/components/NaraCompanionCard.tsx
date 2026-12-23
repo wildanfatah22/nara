@@ -1,6 +1,5 @@
 import React, { useMemo } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import Svg, { Path } from 'react-native-svg';
 import { Flame, Mic, Trophy } from 'lucide-react-native';
 import { NaraMascot } from '@/components';
 import { useRewardsWallet } from '@/features/assistant/hooks/useRewards';
@@ -22,6 +21,9 @@ const CARD_POKE_LINES = [
 
 const CARD_RADIUS = 28;
 const NARA_SIZE = 140;
+const NARA_TOP = spacing.xs;
+const NARA_RIGHT = -spacing.sm;
+const DISC_SIZE = 148;
 /** Room kept free on the right of the text for NARA (its render is narrower than its box). */
 const TEXT_CLEARANCE = 112;
 const INK = colors.surfaceDark;
@@ -47,20 +49,14 @@ export function NaraCompanionCard({
     [rewardsWallet, user?.displayName]
   );
 
-  const questLabel =
-    summary.activeQuestCount > 0 ? `${summary.activeQuestCount} misi` : 'Misi';
+  const questLabel = summary.activeQuestCount > 0 ? `${summary.activeQuestCount} misi` : 'Misi';
 
   return (
     <View style={styles.wrapper}>
       <View style={styles.card}>
-        {/* Lime blob: contrast backdrop for NARA on teal, clipped to the card. */}
+        {/* Lime disc centred behind NARA: contrast on teal, clipped to the card's corner. */}
         <View pointerEvents="none" style={styles.blobClip}>
-          <Svg width={190} height="100%" viewBox="0 0 190 200" preserveAspectRatio="xMaxYMin slice">
-            <Path
-              d="M62 18C96 -6 156 2 182 30C208 58 196 104 172 130C148 156 150 192 112 198C74 204 38 178 24 146C10 114 28 92 30 66C32 40 34 38 62 18Z"
-              fill={colors.brandLime}
-            />
-          </Svg>
+          <View style={styles.disc} />
         </View>
 
         <Pressable
@@ -151,7 +147,16 @@ const styles = StyleSheet.create({
     left: 0,
     borderRadius: CARD_RADIUS,
     overflow: 'hidden',
-    alignItems: 'flex-end',
+  },
+  disc: {
+    position: 'absolute',
+    width: DISC_SIZE,
+    height: DISC_SIZE,
+    borderRadius: DISC_SIZE / 2,
+    // Same centre as NARA (see naraSlot): NARA_SIZE / 2 in from naraSlot's right/top.
+    right: NARA_RIGHT + NARA_SIZE / 2 - DISC_SIZE / 2,
+    top: NARA_TOP + NARA_SIZE / 2 - DISC_SIZE / 2,
+    backgroundColor: colors.brandLime,
   },
   textCol: {
     paddingRight: TEXT_CLEARANCE,
@@ -230,8 +235,8 @@ const styles = StyleSheet.create({
   },
   naraSlot: {
     position: 'absolute',
-    top: spacing.xs,
-    right: -spacing.sm,
+    top: NARA_TOP,
+    right: NARA_RIGHT,
   },
   pressed: {
     opacity: 0.8,

@@ -6,6 +6,9 @@ import { WRAPPED_BG } from '@/features/assistant/components/wrapped/wrappedTheme
 import { colors, radius, spacing } from '@/theme';
 
 const NARA_SIZE = 128;
+const NARA_RIGHT = spacing.xs;
+const NARA_BOTTOM = spacing.md;
+const DISC_SIZE = 140;
 
 interface WrappedHomeBannerProps {
   onPress: () => void;
@@ -31,10 +34,8 @@ export function WrappedHomeBanner({ onPress }: WrappedHomeBannerProps) {
       accessibilityRole="button"
       accessibilityLabel={`${period}. ${headline} Buka Wrapped`}
     >
-      <View style={styles.aura} pointerEvents="none">
-        <View style={[styles.glow, styles.glowOrange]} />
-        <View style={[styles.glow, styles.glowPink]} />
-      </View>
+      {/* One orange disc centred behind NARA, like the lime one on the companion card. */}
+      <View style={styles.disc} pointerEvents="none" />
 
       {/* Full width: at this height the aura is still clear of the text. */}
       <Text style={styles.period} numberOfLines={1}>
@@ -74,30 +75,15 @@ const styles = StyleSheet.create({
   pressed: {
     opacity: 0.9,
   },
-  aura: {
+  disc: {
     position: 'absolute',
-    right: -40,
-    top: -30,
-    width: 220,
-    height: 220,
-  },
-  glow: {
-    position: 'absolute',
-    borderRadius: 999,
-  },
-  glowOrange: {
-    width: 156,
-    height: 156,
-    right: 30,
-    top: 62,
+    width: DISC_SIZE,
+    height: DISC_SIZE,
+    borderRadius: DISC_SIZE / 2,
+    // Same centre as NARA (see naraSlot).
+    right: NARA_RIGHT + NARA_SIZE / 2 - DISC_SIZE / 2,
+    bottom: NARA_BOTTOM + NARA_SIZE / 2 - DISC_SIZE / 2,
     backgroundColor: colors.brandOrangeBright,
-  },
-  glowPink: {
-    width: 84,
-    height: 84,
-    right: 18,
-    top: 22,
-    backgroundColor: colors.brandPink,
   },
   textCol: {
     paddingRight: NARA_SIZE - spacing.lg,
@@ -137,7 +123,7 @@ const styles = StyleSheet.create({
   },
   naraSlot: {
     position: 'absolute',
-    right: -spacing.xs,
-    bottom: spacing.sm,
+    right: NARA_RIGHT,
+    bottom: NARA_BOTTOM,
   },
 });

@@ -79,11 +79,14 @@ export function SlideToConfirm({ label, onConfirm, disabled = false }: SlideToCo
         if (event.nativeEvent.actionName === 'activate' && !disabled) onConfirm();
       }}
     >
-      <Animated.Text style={[styles.label, labelStyle]} numberOfLines={1}>
+      <Animated.Text
+        style={[styles.label, disabled && styles.labelDisabled, labelStyle]}
+        numberOfLines={1}
+      >
         {label}
       </Animated.Text>
       <GestureDetector gesture={pan}>
-        <Animated.View style={[styles.thumb, thumbStyle]}>
+        <Animated.View style={[styles.thumb, disabled && styles.thumbDisabled, thumbStyle]}>
           <ChevronsRight size={26} color={colors.textPrimary} />
         </Animated.View>
       </GestureDetector>
@@ -99,8 +102,15 @@ const styles = StyleSheet.create({
     padding: TRACK_PADDING,
     justifyContent: 'center',
   },
+  // Disabled reads as "not yet" (e.g. balance too low): grey track, white knob.
   disabled: {
-    opacity: 0.5,
+    backgroundColor: colors.tileGray,
+  },
+  labelDisabled: {
+    color: colors.textSecondary,
+  },
+  thumbDisabled: {
+    backgroundColor: colors.bgPrimary,
   },
   label: {
     ...typography.bodyBold,
