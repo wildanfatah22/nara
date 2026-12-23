@@ -1,11 +1,16 @@
-import React, { useCallback, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { BackHandler, Pressable, ScrollView, Share, StyleSheet, Text, View } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
+import { useQueryClient } from '@tanstack/react-query';
+import * as Clipboard from 'expo-clipboard';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Bookmark, Check, ChevronRight, Receipt, Share2, Trophy } from 'lucide-react-native';
+import { Bookmark, Check, ChevronRight, Copy, History, Share2, Trophy } from 'lucide-react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { RootStackParamList } from '@/app/navigation/types';
 import { NaraMascot, PrimaryButton } from '@/components';
+import { useRewardsWallet } from '@/features/assistant/hooks/useRewards';
+import type { QuestItem } from '@/services/api/types';
+import { queryKeys } from '@/services/api/queryKeys';
 import { useUiStore } from '@/store/uiStore';
 import { colors, naraColors, radius, spacing, typography } from '@/theme';
 import { formatIDR } from '@/utils/formatters';
@@ -14,7 +19,7 @@ import { SaveRecipientSheet, type SaveRecipientTarget } from '../components/Save
 type Props = NativeStackScreenProps<RootStackParamList, 'TransferSuccess'>;
 
 export function TransferSuccessScreen({ navigation, route }: Props) {
-  const { receipt, bankCode } = route.params;
+  const { receipt, bankCode, fromChat, methodLabel } = route.params;
   const insets = useSafeAreaInsets();
   const showToast = useUiStore((s) => s.showToast);
   const setActiveDashboardTab = useUiStore((s) => s.setActiveDashboardTab);
@@ -51,6 +56,26 @@ export function TransferSuccessScreen({ navigation, route }: Props) {
     } catch {
       showToast('Bukti transfer belum bisa dibagikan. Coba lagi, ya.', 'error');
     }
+  };
+
+  const handleCopyRef = async () => {
+    try {
+      await Clipboard.setStringAsync(receipt.refId);
+      showToast('Ref ID disalin');
+    } catch {
+      showToast('Ref ID belum bisa disalin. Coba lagi, ya.', 'error');
+    }
+  };
+
+  // The debit just moved quest progress on the server: read it fresh.
+  const queryClient = useQueryClient();
+  useEffect(() => {
+    void queryClient.invalidateQueries({ queryKey: queryKeys.assistant.rewards });
+  }, [queryClient]);
+  const stampQuest = pickStampQuest(useRewardsWallet().data?.quests);
+
+  const handleBackToChat = () => {
+    navigation.reset({ index: 1, routes: [{ name: 'Dashboard' }, { name: 'SahabatWondr' }] });
   };
 
   const handleBackToHome = useCallback(() => {
@@ -115,21 +140,44 @@ export function TransferSuccessScreen({ navigation, route }: Props) {
           <ReceiptLine label="Sumber dana" value={receipt.sourceAccount.productName}>
             {receipt.sourceAccount.maskedAccountNumber}
           </ReceiptLine>
-          <ReceiptLine label="Nominal" value={formatIDR(receipt.amount)} />
-          <ReceiptLine label="Biaya admin" value={formatIDR(receipt.adminFee)} />
+          <ReceiptLine
+            label={methodLabel ? `Biaya ${methodLabel}` : 'Biaya'}
+            value={formatIDR(receipt.adminFee)}
+          />
+          <View style={styles.totalDivider} />
           <ReceiptLine label="Total" value={formatIDR(receipt.totalAmount)} isTotal />
-          <ReceiptLine label="Ref ID" value={receipt.refId} isMeta />
+
+          <View style={styles.refBox}>
+            <View style={styles.refText}>
+              <Text style={styles.refLabel}>Ref ID</Text>
+              <Text style={styles.refValue} selectable>
+                {receipt.refId}
+              </Text>
+            </View>
+            <Pressable
+              onPress={() => void handleCopyRef()}
+              style={({ pressed }) => [styles.copyBtn, pressed && styles.pressed]}
+              accessibilityRole="button"
+              accessibilityLabel="Salin Ref ID"
+              hitSlop={6}
+            >
+              <Copy size={16} color={colors.textPrimary} />
+            </Pressable>
+          </View>
         </View>
 
         <View style={styles.actionsRow}>
           <ReceiptAction label="Simpan penerima" onPress={handleSaveRecipient}>
             <Bookmark size={18} color={colors.textPrimary} />
           </ReceiptAction>
-          <ReceiptAction label="Bagikan" onPress={() => void handleShare()}>
+          <ReceiptAction label="Bagikan bukti" onPress={() => void handleShare()}>
             <Share2 size={18} color={colors.textPrimary} />
           </ReceiptAction>
-          <ReceiptAction label="Riwayat" onPress={() => navigation.navigate('TransactionHistory')}>
-            <Receipt size={18} color={colors.textPrimary} />
+          <ReceiptAction
+            label="Lihat riwayat"
+            onPress={() => navigation.navigate('TransactionHistory')}
+          >
+            <History size={18} color={colors.textPrimary} />
           </ReceiptAction>
         </View>
 
@@ -137,19 +185,51 @@ export function TransferSuccessScreen({ navigation, route }: Props) {
           onPress={() => navigation.navigate('RewardsWallet')}
           style={({ pressed }) => [styles.questNudge, pressed && styles.pressed]}
           accessibilityRole="button"
-          accessibilityLabel="Transfer ini dapat satu stempel quest. Buka quest dan reward"
+          accessibilityLabel={
+            stampQuest
+              ? `Stempel quest bertambah. ${stampLine(stampQuest)}. Buka quest dan reward`
+              : 'Transfer ini dapat satu stempel quest. Buka quest dan reward'
+          }
         >
-          <Trophy size={18} color={naraColors.orangeTextOnIvory} />
-          <View style={styles.questCopy}>
-            <Text style={styles.questTitle}>Transfer ini dapat satu stempel quest</Text>
-            <Text style={styles.questSub}>Lihat kartu stempelmu dan klaim hadiahnya</Text>
+          <View style={styles.questIcon}>
+            <Trophy size={18} color={naraColors.orangeTextOnIvory} />
           </View>
+          {stampQuest ? (
+            <View style={styles.questCopy}>
+              <Text style={styles.questTitle}>Stempel quest bertambah</Text>
+              <View style={styles.stampRow}>
+                {Array.from({ length: Math.min(stampQuest.targetCount ?? 0, MAX_STAMPS) }).map(
+                  (_, idx) => (
+                    <View
+                      key={idx}
+                      style={[styles.stamp, idx < (stampQuest.currentCount ?? 0) && styles.stampOn]}
+                    />
+                  )
+                )}
+                <Text style={styles.stampText}>{stampLine(stampQuest)}</Text>
+              </View>
+            </View>
+          ) : (
+            <View style={styles.questCopy}>
+              <Text style={styles.questTitle}>Transfer ini dapat satu stempel quest</Text>
+              <Text style={styles.questSub}>Lihat kartu stempelmu dan klaim hadiahnya</Text>
+            </View>
+          )}
           <ChevronRight size={18} color={naraColors.navy} />
         </Pressable>
       </ScrollView>
 
       <View style={[styles.footer, { paddingBottom: Math.max(insets.bottom, spacing.md) }]}>
         <PrimaryButton label="Kembali ke Beranda" onPress={handleBackToHome} />
+        {fromChat ? (
+          <Pressable
+            onPress={handleBackToChat}
+            style={({ pressed }) => [styles.chatLink, pressed && styles.pressed]}
+            accessibilityRole="button"
+          >
+            <Text style={styles.chatLinkText}>Lanjut ngobrol dengan NARA</Text>
+          </Pressable>
+        ) : null}
       </View>
 
       <SaveRecipientSheet
@@ -216,6 +296,20 @@ function ReceiptAction({
   );
 }
 
+const MAX_STAMPS = 10;
+
+/** The running ACTION_COUNT quest whose stamps this debit adds to, if any. */
+function pickStampQuest(quests: QuestItem[] | undefined): QuestItem | undefined {
+  return quests?.find(
+    (q) => q.questType === 'ACTION_COUNT' && q.status === 'ACTIVE' && (q.targetCount ?? 0) > 0
+  );
+}
+
+function stampLine(quest: QuestItem): string {
+  const left = Math.max(0, (quest.targetCount ?? 0) - (quest.currentCount ?? 0));
+  return left > 0 ? `${left} lagi untuk klaim voucher` : 'Voucher siap diklaim';
+}
+
 const NOTCH = 18;
 
 /** Ticket perforation: a dashed rule with a notch bitten out of each side. */
@@ -230,6 +324,77 @@ function Perforation() {
 }
 
 const styles = StyleSheet.create({
+  totalDivider: {
+    height: StyleSheet.hairlineWidth,
+    backgroundColor: colors.borderLight,
+    marginVertical: spacing.xs,
+  },
+  refBox: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+    marginTop: spacing.md,
+    padding: spacing.md,
+    borderRadius: radius.md,
+    backgroundColor: colors.bgSecondary,
+  },
+  refText: {
+    flex: 1,
+  },
+  refLabel: {
+    ...typography.micro,
+    color: colors.textSecondary,
+  },
+  copyBtn: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: colors.bgPrimary,
+  },
+  questIcon: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: colors.tileOrange,
+  },
+  stampRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    flexWrap: 'wrap',
+    gap: 6,
+    marginTop: 4,
+  },
+  stamp: {
+    width: 14,
+    height: 14,
+    borderRadius: 7,
+    borderWidth: 1.5,
+    borderStyle: 'dashed',
+    borderColor: naraColors.ivorySand,
+  },
+  stampOn: {
+    borderStyle: 'solid',
+    borderColor: colors.naraTileTeal,
+    backgroundColor: colors.naraTileTeal,
+  },
+  stampText: {
+    ...typography.caption,
+    color: colors.textSecondary,
+    marginLeft: 4,
+  },
+  chatLink: {
+    alignSelf: 'center',
+    paddingVertical: spacing.sm,
+    marginTop: spacing.xs,
+  },
+  chatLinkText: {
+    ...typography.bodyBold,
+    color: colors.textPrimary,
+  },
   safeArea: {
     flex: 1,
     backgroundColor: colors.bgSecondary,

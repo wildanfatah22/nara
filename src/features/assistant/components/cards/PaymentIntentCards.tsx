@@ -16,16 +16,19 @@ import {
   describeRecipientCandidate,
   describeTopupOption,
 } from '../../utils/chatAccessibility';
+import { INQUIRY_TTL_MS } from '@/features/transfer/utils/transferDraftBuilders';
 import { DraftSlip } from './DraftSlip';
 import { IntentNaraBanner, intentCardStyles as styles } from './intentCardStyles';
 
 export function TransferDraftCard({
   payload,
   intentId,
+  isDone,
   onConfirmTransfer,
 }: {
   payload: Extract<AssistantPayload, { kind: 'TRANSFER_INTENT' }>;
   intentId: string;
+  isDone?: boolean;
   onConfirmTransfer: (
     p: Extract<AssistantPayload, { kind: 'TRANSFER_INTENT' }>,
     intentId: string
@@ -35,7 +38,11 @@ export function TransferDraftCard({
   const total = payload.amount + payload.adminFee;
   return (
     <DraftSlip
-      lead="Transfer ke"
+      heading="Draf transfer siap"
+      headingNote="Cek dulu, transfer baru jalan setelah PIN."
+      doneHeading="Transfer selesai"
+      isDone={isDone}
+      expiresAt={Date.parse(payload.inquiry.expiresAt)}
       title={recipient.accountHolderName}
       subtitle={`${recipient.bankName} ${recipient.accountNumber}`}
       amount={formatIDR(payload.amount)}
@@ -53,7 +60,7 @@ export function TransferDraftCard({
           </View>
         ) : null
       }
-      ctaLabel="Lanjut ke konfirmasi"
+      ctaLabel="Lanjut ke Konfirmasi"
       onPressCta={() => onConfirmTransfer(payload, intentId)}
     />
   );
@@ -189,26 +196,36 @@ export function InsufficientBalanceCard({
 export function TopupBillCard({
   payload,
   intentId,
+  issuedAt,
+  isDone,
   onConfirmTopupBill,
 }: {
   payload: Extract<AssistantPayload, { kind: 'TOPUP_BILL_INTENT' }>;
   intentId: string;
+  /** When NARA made the draft; its token dies INQUIRY_TTL_MS later. */
+  issuedAt?: number;
+  isDone?: boolean;
   onConfirmTopupBill: (
     billPayload: Extract<AssistantPayload, { kind: 'TOPUP_BILL_INTENT' }>,
-    intentId: string
+    intentId: string,
+    issuedAt?: number
   ) => void;
 }) {
   const { option } = payload;
   const total = payload.amount + option.adminFee;
   return (
     <DraftSlip
-      lead={option.category === 'EWALLET' ? `Isi saldo ${option.providerName}` : 'Bayar tagihan'}
-      title={option.customerLabel}
-      subtitle={
+      heading={option.category === 'EWALLET' ? 'Draf top-up siap' : 'Draf pembayaran siap'}
+      headingNote={
         option.category === 'EWALLET'
-          ? `ID ${option.customerId}`
-          : `${option.providerName}, ID ${option.customerId}`
+          ? 'Cek dulu, saldo baru terisi setelah PIN.'
+          : 'Cek dulu, tagihan baru dibayar setelah PIN.'
       }
+      doneHeading={option.category === 'EWALLET' ? 'Top-up selesai' : 'Pembayaran selesai'}
+      isDone={isDone}
+      expiresAt={issuedAt === undefined ? undefined : issuedAt + INQUIRY_TTL_MS}
+      title={option.customerLabel}
+      subtitle={`${option.providerName}, ID ${option.customerId}`}
       amount={formatIDR(payload.amount)}
       rows={[
         { label: 'Dari rekening', value: payload.sourceAccount.productName },
@@ -216,8 +233,8 @@ export function TopupBillCard({
         { label: 'Total dipotong', value: formatIDR(total), emphasis: true },
       ]}
       accessibilityLabel={describeAssistantCard(payload) ?? undefined}
-      ctaLabel="Lanjut ke konfirmasi"
-      onPressCta={() => onConfirmTopupBill(payload, intentId)}
+      ctaLabel="Lanjut ke Konfirmasi"
+      onPressCta={() => onConfirmTopupBill(payload, intentId, issuedAt)}
     />
   );
 }

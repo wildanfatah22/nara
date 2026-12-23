@@ -45,6 +45,8 @@ export function CustomNumpad({
                 <Pressable
                   key={key}
                   onPress={() => (key === 'BACKSPACE' ? onBackspace() : onDigit(key))}
+                  accessibilityRole="button"
+                  accessibilityLabel={key === 'BACKSPACE' ? 'Hapus' : key}
                   style={({ pressed }) => [styles.keyCell, pressed && styles.keyPressed]}
                 >
                   {key === 'BACKSPACE' ? (

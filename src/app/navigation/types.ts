@@ -20,6 +20,8 @@ export interface TransferDraft {
   purposeLabel: string;
   note: string;
   extremeWarningText?: string;
+  /** Started from a NARA chat card: on success NARA notes it in the chat. */
+  fromChat?: boolean;
   assistantContext?: {
     intentId: string;
     kind: 'TRANSFER' | 'EWALLET' | 'BILL' | 'QRIS';
@@ -80,7 +82,13 @@ export type RootStackParamList = {
   TransferDetail: { inquiry: TransferInquiryData };
   TransferConfirm: { draft: TransferDraft };
   PinVerification: { draft: TransferDraft; idempotencyKey: string };
-  TransferSuccess: { receipt: TransferReceiptData; bankCode: string };
+  TransferSuccess: {
+    receipt: TransferReceiptData;
+    bankCode: string;
+    fromChat?: boolean;
+    /** Shown as "Biaya {label}" (the receipt itself carries no method). */
+    methodLabel?: string;
+  };
   EwalletLink: { providerCode: string; providerName?: string };
   EwalletTopup: { providerCode: string };
   TopupConfirm: { draft: TransferDraft };

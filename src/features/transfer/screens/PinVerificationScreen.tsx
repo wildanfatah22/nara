@@ -1,24 +1,15 @@
-import React, { useCallback, useState } from 'react';
+import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { RootStackParamList } from '@/app/navigation/types';
 import { BrandedLoader, CustomNumpad, MaintenanceBottomSheet, ScreenHeader } from '@/components';
 import { ENV } from '@/config/env';
-import type { TransferReceiptData } from '@/services/api/types';
-import { useAuthStore } from '@/store/authStore';
-import { useUiStore } from '@/store/uiStore';
 import { colors, radius, spacing, typography } from '@/theme';
-import { PIN_LENGTH, validatePin } from '@/utils/validators';
+import { PIN_LENGTH } from '@/utils/validators';
 import { useScreenCaptureGuard } from '@/hooks/useScreenCaptureGuard';
-import {
-  useExecuteAssistantTopupBillMutation,
-  useExecuteQrisMutation,
-  useExecuteTransferMutation,
-} from '../hooks/useTransferData';
 import { DraftExpiredSheet } from '../components/DraftExpiredSheet';
-import { isDraftExpired } from '../utils/draftExpiry';
-import { describePinError } from '../utils/pinErrorMessages';
+import { usePinSubmission } from '../hooks/usePinSubmission';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'PinVerification'>;
 
@@ -27,158 +18,28 @@ export function PinVerificationScreen({ navigation, route }: Props) {
   useScreenCaptureGuard();
 
   const { draft, idempotencyKey } = route.params;
-  const setSelectedVoucherId = useUiStore((s) => s.setSelectedVoucherId);
-  const executeTransferMutation = useExecuteTransferMutation();
-  const executeBillMutation = useExecuteAssistantTopupBillMutation();
-  const executeQrisMutation = useExecuteQrisMutation();
-  const isSubmitting =
-    executeTransferMutation.isPending ||
-    executeBillMutation.isPending ||
-    executeQrisMutation.isPending;
-
-  const [pin, setPin] = useState('');
-  const [errorMsg, setErrorMsg] = useState<string | null>(null);
-  const [lockedMessage, setLockedMessage] = useState<string | null>(null);
-  const [isExpired, setIsExpired] = useState(false);
-
-  const submitPin = useCallback(
-    (enteredPin: string) => {
-      if (!validatePin(enteredPin) || isSubmitting) return;
-      setErrorMsg(null);
-      setPin('');
-      // The server would reject it anyway; say so before the PIN leaves the device.
-      if (isDraftExpired(draft)) {
-        setIsExpired(true);
-        return;
-      }
-
-      const onSuccess = (receipt: TransferReceiptData) => {
-        navigation.replace('TransferSuccess', {
-          receipt,
-          bankCode: draft.inquiry.recipient.bankCode,
-        });
-      };
-
-      const onError = (err: unknown) => {
-        const { locked, message } = describePinError(err);
-        if (locked) {
-          setLockedMessage(message);
-        } else {
-          setErrorMsg(message);
-        }
-      };
-
-      if (
-        draft.assistantContext?.kind === 'QRIS' &&
-        draft.assistantContext.qrisPayload
-      ) {
-        const qris = draft.assistantContext.qrisPayload;
-        executeQrisMutation.mutate(
-          {
-            idempotencyKey,
-            payload: {
-              merchantName: qris.merchantName,
-              categoryCode: qris.categoryCode,
-              categoryName: qris.categoryName,
-              sourceAccountId: draft.sourceAccountId,
-              amount: qris.originalAmount,
-              voucherId: qris.voucherId,
-              pin: enteredPin,
-            },
-          },
-          {
-            onSuccess: (receipt) => {
-              if (qris.voucherId) {
-                setSelectedVoucherId(null);
-              }
-              onSuccess(receipt);
-            },
-            onError,
-          }
-        );
-        return;
-      }
-
-      if (
-        draft.assistantContext &&
-        draft.assistantContext.kind !== 'TRANSFER' &&
-        draft.assistantContext.optionId
-      ) {
-        executeBillMutation.mutate(
-          {
-            idempotencyKey,
-            payload: {
-              intentId: draft.assistantContext.intentId,
-              inquiryToken: draft.inquiry.inquiryToken,
-              optionId: draft.assistantContext.optionId,
-              sourceAccountId: draft.sourceAccountId,
-              amount: draft.amount,
-              pin: enteredPin,
-            },
-          },
-          { onSuccess, onError }
-        );
-        return;
-      }
-
-      executeTransferMutation.mutate(
-        {
-          idempotencyKey,
-          payload: {
-            inquiryToken: draft.inquiry.inquiryToken,
-            sourceAccountId: draft.sourceAccountId,
-            amount: draft.amount,
-            transferMethod: draft.transferMethod,
-            purposeCode: draft.purposeCode,
-            note: draft.note,
-            pin: enteredPin,
-          },
-        },
-        { onSuccess, onError }
-      );
-    },
-    [
-      draft,
-      executeBillMutation,
-      executeQrisMutation,
-      executeTransferMutation,
-      idempotencyKey,
-      isSubmitting,
-      navigation,
-      setSelectedVoucherId,
-    ]
-  );
-
-  const clearLocalSession = useAuthStore((s) => s.clearLocalSession);
-
-  const handleCloseLockedSheet = useCallback(() => {
-    setLockedMessage(null);
-    if (ENV.USE_MOCK_API) {
-      navigation.popToTop();
-      return;
-    }
-    // nara-services revokes every session on PIN lock, so the user must log in again.
-    void clearLocalSession();
-  }, [clearLocalSession, navigation]);
-
-  const handleDigit = (digit: string) => {
-    if (isSubmitting || lockedMessage || isExpired) return;
-    setErrorMsg(null);
-    setPin((prev) => {
-      if (prev.length >= PIN_LENGTH) return prev;
-      const next = `${prev}${digit}`.slice(0, PIN_LENGTH);
-      if (next.length === PIN_LENGTH) {
-        submitPin(next);
-      }
-      return next;
-    });
-  };
-
-  const handleBackspace = () => {
-    if (isSubmitting) return;
-    setErrorMsg(null);
-    setPin((prev) => prev.slice(0, -1));
-  };
+  const {
+    pin,
+    errorMsg,
+    lockedMessage,
+    isExpired,
+    isSubmitting,
+    handleDigit,
+    handleBackspace,
+    handleCloseLockedSheet,
+    dismissExpired,
+  } = usePinSubmission({
+    draft,
+    idempotencyKey,
+    onDone: (receipt) =>
+      navigation.replace('TransferSuccess', {
+        receipt,
+        bankCode: draft.inquiry.recipient.bankCode,
+        fromChat: draft.fromChat,
+        methodLabel: draft.transferMethodLabel,
+      }),
+    onMockLockClosed: () => navigation.popToTop(),
+  });
 
   return (
     <SafeAreaView style={styles.safeArea}>
@@ -215,11 +76,7 @@ export function PinVerificationScreen({ navigation, route }: Props) {
         ) : null}
       </View>
 
-      <CustomNumpad
-        onDigit={handleDigit}
-        onBackspace={handleBackspace}
-        showTripleZero={false}
-      />
+      <CustomNumpad onDigit={handleDigit} onBackspace={handleBackspace} showTripleZero={false} />
 
       <MaintenanceBottomSheet
         visible={lockedMessage !== null}
@@ -228,7 +85,7 @@ export function PinVerificationScreen({ navigation, route }: Props) {
         onClose={handleCloseLockedSheet}
       />
 
-      <DraftExpiredSheet visible={isExpired} onDismiss={() => setIsExpired(false)} />
+      <DraftExpiredSheet visible={isExpired} onDismiss={dismissExpired} />
 
       <BrandedLoader visible={isSubmitting} variant="overlay" />
     </SafeAreaView>

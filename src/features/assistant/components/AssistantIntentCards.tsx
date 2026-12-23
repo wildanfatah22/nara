@@ -28,6 +28,10 @@ import { MenuShortcutCard } from './cards/MenuShortcutCard';
 export interface AssistantIntentCardsProps {
   payload: AssistantPayload;
   intentId: string;
+  /** When the reply arrived (ms); top-up/bill drafts expire INQUIRY_TTL_MS after it. */
+  issuedAt?: number;
+  /** The draft in this reply was executed. */
+  isDraftDone?: boolean;
   isActionBusy?: boolean;
   onConfirmTransfer: (
     transferPayload: Extract<AssistantPayload, { kind: 'TRANSFER_INTENT' }>,
@@ -35,13 +39,18 @@ export interface AssistantIntentCardsProps {
   ) => void;
   onConfirmTopupBill: (
     billPayload: Extract<AssistantPayload, { kind: 'TOPUP_BILL_INTENT' }>,
-    intentId: string
+    intentId: string,
+    issuedAt?: number
   ) => void;
   onSelectCandidate: (candidate: AssistantRecipientCandidate, amount: number | null) => void;
   onOpenNewRecipient: () => void;
   /** NARA could not find a linked e-wallet: open the link flow for that provider. */
   onLinkEwallet: (providerCode: string, providerName?: string) => void;
-  onSwitchSourceAccount: (account: AccountItem, pendingAmount?: number, targetLabel?: string) => void;
+  onSwitchSourceAccount: (
+    account: AccountItem,
+    pendingAmount?: number,
+    targetLabel?: string
+  ) => void;
   onSelectTopupOption: (option: AssistantTopupBillOption, requestedAmount: number | null) => void;
   onPressMutationTx: (tx: CategoryTransactionItem) => void;
   onCreateSplitBill: (
@@ -63,6 +72,8 @@ export interface AssistantIntentCardsProps {
 export const AssistantIntentCards = memo(function AssistantIntentCards({
   payload,
   intentId,
+  issuedAt,
+  isDraftDone,
   isActionBusy = false,
   onConfirmTransfer,
   onConfirmTopupBill,
@@ -89,6 +100,7 @@ export const AssistantIntentCards = memo(function AssistantIntentCards({
         <TransferDraftCard
           payload={payload}
           intentId={intentId}
+          isDone={isDraftDone}
           onConfirmTransfer={onConfirmTransfer}
         />
       );
@@ -104,23 +116,20 @@ export const AssistantIntentCards = memo(function AssistantIntentCards({
       );
     case 'INSUFFICIENT_BALANCE':
       return (
-        <InsufficientBalanceCard
-          payload={payload}
-          onSwitchSourceAccount={onSwitchSourceAccount}
-        />
+        <InsufficientBalanceCard payload={payload} onSwitchSourceAccount={onSwitchSourceAccount} />
       );
     case 'TOPUP_BILL_INTENT':
       return (
         <TopupBillCard
           payload={payload}
           intentId={intentId}
+          issuedAt={issuedAt}
+          isDone={isDraftDone}
           onConfirmTopupBill={onConfirmTopupBill}
         />
       );
     case 'TOPUP_BILL_MULTI':
-      return (
-        <TopupBillMultiCard payload={payload} onSelectTopupOption={onSelectTopupOption} />
-      );
+      return <TopupBillMultiCard payload={payload} onSelectTopupOption={onSelectTopupOption} />;
     case 'MUTATION_QUERY':
       return <MutationQueryCard payload={payload} onPressMutationTx={onPressMutationTx} />;
     case 'SPLIT_BILL_INTENT':

@@ -59,14 +59,20 @@ export function draftFromAssistantTransfer(
     purposeLabel: purpose.label,
     note: options.note ?? ASSISTANT_NOTE,
     extremeWarningText: payload.extremeWarningText,
-    assistantContext: options.intentId ? { intentId: options.intentId, kind: 'TRANSFER' } : undefined,
+    assistantContext: options.intentId
+      ? { intentId: options.intentId, kind: 'TRANSFER' }
+      : undefined,
   };
 }
 
-/** Draft for an e-wallet top-up or bill payment prepared by the assistant. */
+/**
+ * Draft for an e-wallet top-up or bill payment prepared by the assistant. The payload carries no
+ * expiry, so it is counted from `issuedAt` (when NARA made the draft), not from the tap.
+ */
 export function draftFromTopupBill(
   payload: AssistantTopupBillPayload,
-  intentId: string
+  intentId: string,
+  issuedAt: number = Date.now()
 ): TransferDraft {
   const { option } = payload;
   const isEwallet = option.category === 'EWALLET';
@@ -74,7 +80,7 @@ export function draftFromTopupBill(
   return {
     inquiry: {
       inquiryToken: payload.inquiryToken,
-      expiresAt: inquiryExpiry(),
+      expiresAt: inquiryExpiry(issuedAt),
       recipient: {
         accountHolderName: option.customerLabel,
         bankCode: option.providerCode,

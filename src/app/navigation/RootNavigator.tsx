@@ -95,7 +95,11 @@ export function RootNavigator() {
               <Stack.Screen name="TransferHub" component={TransferHubScreen} />
               <Stack.Screen name="NewRecipient" component={NewRecipientScreen} />
               <Stack.Screen name="TransferDetail" component={TransferDetailScreen} />
-              <Stack.Screen name="TransferConfirm" component={TransferConfirmScreen} />
+              <Stack.Screen
+                name="TransferConfirm"
+                component={TransferConfirmScreen}
+                options={{ presentation: 'transparentModal', animation: 'fade' }}
+              />
               <Stack.Screen
                 name="PinVerification"
                 component={PinVerificationScreen}

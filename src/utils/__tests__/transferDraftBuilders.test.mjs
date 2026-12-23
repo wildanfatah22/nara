@@ -137,3 +137,28 @@ describe('draftFromManualTransfer', () => {
     assert.equal(draft.note, 'arisan');
   });
 });
+
+describe('draftFromTopupBill expiry', () => {
+  it('counts the token life from when NARA made the draft, not from the tap', () => {
+    const issuedAt = Date.parse('2026-12-22T10:00:00.000Z');
+    const draft = draftFromTopupBill(
+      {
+        inquiryToken: 'tb_2',
+        sourceAccount: account,
+        amount: 50_000,
+        option: {
+          id: 'opt_ovo',
+          category: 'EWALLET',
+          providerCode: 'OVO',
+          providerName: 'OVO',
+          customerId: '081234567890',
+          customerLabel: 'OVO Nara',
+          adminFee: 1000,
+        },
+      },
+      'intent_tb2',
+      issuedAt
+    );
+    assert.equal(Date.parse(draft.inquiry.expiresAt), issuedAt + INQUIRY_TTL_MS);
+  });
+});

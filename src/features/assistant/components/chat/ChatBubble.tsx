@@ -1,9 +1,12 @@
 import React, { memo } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { Mic, RotateCcw } from 'lucide-react-native';
+import { CheckCircle2, Mic } from 'lucide-react-native';
+import { NaraMascot } from '@/components';
 import type { QuestItem } from '@/services/api/types';
-import { colors, interaction, radius, spacing, typography } from '@/theme';
+import { colors, interaction, naraColors, radius, spacing, typography } from '@/theme';
+import { formatWIBClock } from '@/utils/formatters';
 import type { ChatMessageItem } from '../../hooks/useAssistantChat';
+import { VOICE_PLACEHOLDER_TEXT, WELCOME_MESSAGE_ID } from '../../utils/chatMessages';
 import type { AssistantCardActions } from '../../hooks/useAssistantCardActions';
 import { getFollowUpChipsForIntent, type NaraFollowUpChip } from '../../utils/naraCompanionHelpers';
 import type { AssistantSuggestions } from '../../utils/quickPrompts';
@@ -46,6 +49,32 @@ export const ChatBubble = memo(function ChatBubble({
       : [];
   const canRetry = !isUser && showFollowUps && Boolean(item.retry);
 
+  if (isUser && item.isVoice) {
+    // Voice is never stored (stateless STT), so there is nothing to play back: the pill shows
+    // that it was spoken and how long, and the transcript sits under it.
+    const isTranscribing = item.text === VOICE_PLACEHOLDER_TEXT;
+    return (
+      <View
+        style={[styles.voiceRow, isFirstInGroup && styles.groupStart]}
+        accessible
+        accessibilityLabel={describeChatMessage(item)}
+      >
+        <View style={styles.voicePill}>
+          <View style={styles.voiceIcon}>
+            <Mic size={14} color={colors.textPrimary} />
+          </View>
+          <View style={styles.wave}>
+            {WAVE_BARS.map((height, index) => (
+              <View key={index} style={[styles.waveBar, { height }]} />
+            ))}
+          </View>
+          <Text style={styles.voiceDuration}>{formatDuration(item.voiceDurationSec)}</Text>
+        </View>
+        <Text style={styles.voiceTranscript}>{isTranscribing ? item.text : `"${item.text}"`}</Text>
+      </View>
+    );
+  }
+
   if (isUser) {
     return (
       <View style={[styles.row, styles.rowUser, isFirstInGroup && styles.groupStart]}>
@@ -54,53 +83,82 @@ export const ChatBubble = memo(function ChatBubble({
           accessible
           accessibilityLabel={describeChatMessage(item)}
         >
-          {item.isVoice ? (
-            <View style={styles.voiceTag}>
-              <Mic size={12} color={USER_META_COLOR} />
-              <Text style={styles.voiceTagText}>
-                Pesan suara
-                {item.voiceDurationSec ? `, ${item.voiceDurationSec} detik` : ''}
-              </Text>
-            </View>
-          ) : null}
           <Text style={[styles.text, styles.textUser]}>{item.text}</Text>
         </View>
       </View>
     );
   }
 
+  if (item.id === WELCOME_MESSAGE_ID) {
+    return (
+      <View
+        style={styles.greeting}
+        accessible
+        accessibilityLabel={`NARA: Halo, aku NARA! ${item.text}`}
+      >
+        <NaraMascot variant="full" pose="waving" mood="happy" size={72} />
+        <View style={styles.greetingText}>
+          <Text style={styles.greetingTitle}>Halo, aku NARA!</Text>
+          <Text style={styles.greetingBody}>{item.text}</Text>
+        </View>
+      </View>
+    );
+  }
+
+  const isError = item.tone === 'error';
+  const isSuccess = item.tone === 'success';
+  const clock = item.createdAt ? formatWIBClock(new Date(item.createdAt)).replace(' WIB', '') : '';
+
   return (
     <View style={[styles.row, isFirstInGroup && styles.groupStart]}>
       <View style={styles.botColumn}>
+        {isFirstInGroup ? (
+          <Text style={styles.meta} importantForAccessibility="no">
+            {clock ? `NARA · ${clock}` : 'NARA'}
+          </Text>
+        ) : null}
         <View
-          style={[styles.bubble, styles.bubbleBot, isFirstInGroup && styles.cornerBot]}
+          style={[
+            styles.bubble,
+            styles.bubbleBot,
+            isFirstInGroup && styles.cornerBot,
+            isError && styles.bubbleError,
+            isSuccess && styles.bubbleSuccess,
+          ]}
           accessible
           accessibilityLabel={describeChatMessage(item)}
         >
-          <Text style={styles.text}>{item.text}</Text>
+          {isSuccess ? (
+            <View style={styles.successRow}>
+              <CheckCircle2 size={18} color={colors.tealInk} />
+              <Text style={[styles.text, styles.successText]}>{item.text}</Text>
+            </View>
+          ) : (
+            <Text style={styles.text}>{item.text}</Text>
+          )}
+          {canRetry ? (
+            <Pressable
+              onPress={() => onRetry(item.id)}
+              style={({ pressed }) => [styles.retryBtn, pressed && interaction.pressed]}
+              accessibilityRole="button"
+              accessibilityLabel="Coba kirim lagi pesan terakhir"
+              hitSlop={8}
+            >
+              <Text style={styles.retryText}>Coba lagi</Text>
+            </Pressable>
+          ) : null}
         </View>
 
         {payload && item.response ? (
           <AssistantIntentCards
             payload={payload}
             intentId={item.response.intentId}
+            issuedAt={item.createdAt}
+            isDraftDone={item.draftDone}
             liveQuests={liveQuests}
             isActionBusy={isActionBusy}
             {...cardActions}
           />
-        ) : null}
-
-        {canRetry ? (
-          <Pressable
-            onPress={() => onRetry(item.id)}
-            style={({ pressed }) => [styles.retryBtn, pressed && interaction.pressed]}
-            accessibilityRole="button"
-            accessibilityLabel="Kirim ulang pesan terakhir"
-            hitSlop={8}
-          >
-            <RotateCcw size={14} color={colors.tealInk} />
-            <Text style={styles.retryText}>Kirim ulang</Text>
-          </Pressable>
         ) : null}
 
         {followUpChips.length > 0 ? (
@@ -122,7 +180,15 @@ export const ChatBubble = memo(function ChatBubble({
   );
 });
 
-const USER_META_COLOR = 'rgba(255, 255, 255, 0.72)';
+/** Fixed waveform shape for the voice pill (the audio itself is never kept). */
+const WAVE_BARS = [8, 14, 20, 12, 18, 10, 16];
+
+function formatDuration(seconds?: number): string {
+  if (!seconds || seconds < 0) return '0:00';
+  const whole = Math.round(seconds);
+  return `${Math.floor(whole / 60)}:${String(whole % 60).padStart(2, '0')}`;
+}
+
 const BUBBLE_RADIUS = 18;
 const BUBBLE_CORNER = 6;
 
@@ -172,26 +238,103 @@ const styles = StyleSheet.create({
   textUser: {
     color: colors.bgPrimary,
   },
-  voiceTag: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 5,
-    marginBottom: 2,
+  meta: {
+    ...typography.micro,
+    fontWeight: '700',
+    color: colors.tealInk,
   },
-  voiceTagText: {
-    ...typography.caption,
-    color: USER_META_COLOR,
+  bubbleError: {
+    backgroundColor: colors.dangerSurface,
+  },
+  bubbleSuccess: {
+    backgroundColor: colors.tileMint,
+    borderWidth: 1,
+    borderColor: colors.tealMintLight,
+  },
+  successRow: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: spacing.sm,
+  },
+  successText: {
+    flexShrink: 1,
   },
   retryBtn: {
     alignSelf: 'flex-start',
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.xs + 2,
-    paddingVertical: spacing.xs,
+    marginTop: spacing.sm,
+    paddingHorizontal: spacing.lg,
+    paddingVertical: spacing.sm,
+    borderRadius: radius.pill,
+    borderWidth: 1,
+    borderColor: colors.expenseCoral,
+    backgroundColor: colors.bgPrimary,
   },
   retryText: {
     ...typography.bodyBold,
-    color: colors.tealInk,
+    color: colors.textPrimary,
+  },
+  voiceRow: {
+    alignItems: 'flex-end',
+    gap: spacing.xs,
+    paddingLeft: spacing.xxxl + spacing.lg,
+  },
+  voicePill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+    backgroundColor: colors.surfaceDark,
+    borderRadius: radius.pill,
+    paddingVertical: spacing.sm,
+    paddingLeft: spacing.sm,
+    paddingRight: spacing.md,
+  },
+  voiceIcon: {
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    backgroundColor: colors.naraTileTeal,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  wave: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 3,
+  },
+  waveBar: {
+    width: 3,
+    borderRadius: 2,
+    backgroundColor: colors.bgPrimary,
+  },
+  voiceDuration: {
+    ...typography.captionMedium,
+    color: colors.bgPrimary,
+  },
+  voiceTranscript: {
+    ...typography.caption,
+    color: colors.textSecondary,
+    textAlign: 'right',
+  },
+  greeting: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
+    marginTop: spacing.md,
+    padding: spacing.md,
+    borderRadius: radius.lg,
+    backgroundColor: naraColors.ivory,
+  },
+  greetingText: {
+    flex: 1,
+    gap: 2,
+  },
+  greetingTitle: {
+    ...typography.bodyBold,
+    color: colors.textPrimary,
+  },
+  greetingBody: {
+    ...typography.caption,
+    color: colors.textSecondary,
   },
   followUps: {
     flexDirection: 'row',

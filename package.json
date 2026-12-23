@@ -40,8 +40,11 @@
     "zustand": "^5.1.0"
   },
   "devDependencies": {
+    "@testing-library/react-native": "^14.1.1",
     "@types/react": "~19.3.0",
     "eslint": "^9.39.5",
+    "jest": "^30.5.2",
+    "jest-expo": "^58.0.17",
     "typescript": "~6.0.3"
   },
   "scripts": {
@@ -53,7 +56,23 @@
     "web": "expo start --web",
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",
-    "test": "node --import ./scripts/register-ts-alias.mjs --experimental-strip-types --test src/utils/__tests__/*.test.mjs src/services/mock/__tests__/*.test.mjs"
+    "test": "npm run test:unit && npm run test:jest",
+    "test:unit": "node --import ./scripts/register-ts-alias.mjs --experimental-strip-types --test src/utils/__tests__/*.test.mjs src/services/mock/__tests__/*.test.mjs",
+    "test:jest": "jest"
   },
-  "private": true
+  "private": true,
+  "jest": {
+    "preset": "jest-expo",
+    "setupFiles": [
+      "<rootDir>/jest.setup.js"
+    ],
+    "testMatch": [
+      "**/__tests__/**/*.test.tsx"
+    ],
+    "moduleNameMapper": {
+      "^@/(.*)$": "<rootDir>/src/$1",
+      "^lucide-react-native$": "<rootDir>/node_modules/lucide-react-native/dist/cjs/lucide-react-native.js",
+      "^immer$": "<rootDir>/node_modules/immer/dist/cjs/index.js"
+    }
+  }
 }

@@ -29,11 +29,20 @@ export function useNumpadAmount({ maxDigits, onInput }: UseNumpadAmountOptions) 
   }, [onInput]);
 
   const clear = useCallback(() => setRawDigits('0'), []);
+  /** Quick-amount chips: replaces the amount (whole Rupiah, within maxDigits). */
+  const setAmount = useCallback(
+    (value: number) => {
+      const digits = String(Math.max(0, Math.trunc(value)));
+      if (digits.length <= maxDigits) setRawDigits(digits);
+    },
+    [maxDigits]
+  );
 
   return {
     amount: Number(rawDigits || '0'),
     appendDigits,
     backspace,
     clear,
+    setAmount,
   };
 }
