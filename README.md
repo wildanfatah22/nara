@@ -53,17 +53,19 @@ Transfer di video sengaja berhenti di layar PIN supaya saldo database demo tidak
 - **Node.js** `>= 20` (terverifikasi pada Node `v26.x`) & **npm**
 - **Expo Go** di perangkat Android/iOS, atau **Android Emulator / iOS Simulator**
 
-**Cara tercepat (mode mock, tanpa backend):**
+**Cara tercepat (memakai backend `nara-services`):**
 
 ```bash
 git clone https://github.com/wildanfatah22/nara.git
 cd nara
 npm install
-cp .env.example .env     # default: EXPO_PUBLIC_USE_MOCK_API=true
-npm start                # scan QR dengan Expo Go
+cp .env.example .env     # default: EXPO_PUBLIC_USE_MOCK_API=false, API_BASE_URL=auto
+npx expo start -c        # scan QR dengan Expo Go (HP satu Wi-Fi dengan laptop)
 ```
 
-Login dengan `nara.demo@example.com` dan PIN `123456`. Semua data di mode ini sintetis dan disimpan di HP.
+Backend harus sudah jalan di laptop yang sama (lihat [§3B](#b-mode-live-backend-java-25--spring-boot-420--oracle-23ai--default)). Login dengan `nara.demo@example.com` dan PIN `123456`.
+
+Tanpa backend? Set `EXPO_PUBLIC_USE_MOCK_API=true` di `.env` untuk demo offline (lihat [§3A](#a-mode-mock-demo-offline-tanpa-backend)).
 
 ---
 
@@ -75,18 +77,20 @@ Salin `.env.example` menjadi `.env`:
 cp .env.example .env
 ```
 
-### A. Mode Mock (Mandiri / Offline Demo — Default)
+Default-nya mode live (B). Mode mock hanya aktif bila `EXPO_PUBLIC_USE_MOCK_API` tepat bernilai `true`; nilai lain atau `.env` yang tidak ada berarti live.
+
+### A. Mode Mock (Demo Offline, Tanpa Backend)
 ```env
 EXPO_PUBLIC_USE_MOCK_API=true
-EXPO_PUBLIC_API_BASE_URL=http://localhost:8080/api/v1
 ```
+- Hanya untuk demo tanpa laptop/backend. Data sintetis disimpan di HP, bukan dari Oracle.
 - Menggunakan stateful mock adapter (`src/services/mock/*`) yang mengikuti kontrak [../nara-services/docs/API_CONTRACT.md](../nara-services/docs/API_CONTRACT.md).
 - Kredensial demo sintetis: `nara.demo@example.com` · PIN **`123456`**.
 
-### B. Mode Live Backend (Java 25 + Spring Boot `4.2.0` + Oracle 23ai)
+### B. Mode Live Backend (Java 25 + Spring Boot `4.2.0` + Oracle 23ai) — Default
 
 1. Jalankan backend [`nara-services`](https://github.com/dwiraamadhan/nara-services) di laptop. Ikuti *Quick Start* di README-nya: `docker compose up -d`, lalu `./mvnw spring-boot:run`. Cek `http://localhost:8080/swagger-ui.html` terbuka.
-2. Ubah `.env` mobile:
+2. `.env` hasil `cp .env.example .env` sudah benar. Isinya:
    ```env
    EXPO_PUBLIC_USE_MOCK_API=false
    # "auto" = IP laptop yang menjalankan Metro + port 8080. Ikut berubah saat pindah Wi-Fi/hotspot.
@@ -103,7 +107,7 @@ Bila `auto` tidak cocok, isi URL eksplisit: `http://<IP-LAN-laptop>:8080/api/v1`
 ### C. Konten Remote via Cloud Firestore (opsional)
 Banner promo (layar pra-login dan tab Transaksi) serta ikon menu cepat bisa diganti dari Firebase tanpa rilis ulang dan tanpa menyentuh backend. Firestore hanya menyimpan konten pemasaran; saldo, transaksi, dan data nasabah tetap di backend/Oracle.
 
-Tanpa variabel `EXPO_PUBLIC_FIREBASE_*`, app memakai banner dari mock/backend seperti biasa.
+Tanpa variabel `EXPO_PUBLIC_FIREBASE_*`, app memakai banner dari backend (atau mock di mode offline) seperti biasa.
 
 **Setup sekali di Firebase Console (paket Spark gratis):**
 1. Buat project, tambahkan **Web app**, lalu salin config-nya ke `.env` (lihat `.env.example`).
@@ -196,8 +200,8 @@ src/
   | Profil | Hasil | Catatan |
   |---|---|---|
   | `development` | Development client (internal) | Untuk `npx expo start --dev-client` |
-  | `preview` | APK Android (internal) | Mode live (`EXPO_PUBLIC_USE_MOCK_API=false`) |
-  | `production` | Build rilis | Nomor build naik otomatis |
+  | `preview` | APK Android (internal) | Mode live |
+  | `production` | Build rilis | Mode live, nomor build naik otomatis |
 
   File `.env` tidak ikut ter-upload ke EAS. APK tidak punya Metro, jadi `auto` tidak bisa dipakai: daftarkan URL backend yang bisa diakses HP (sebaiknya https) dengan `npx eas env:create --name EXPO_PUBLIC_API_BASE_URL --value https://<server>/api/v1`, atau tambahkan ke `env` profil `preview`.
 
