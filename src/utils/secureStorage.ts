@@ -143,10 +143,10 @@ export const secureStorage = {
 const lastWritten = new Map<string, string>();
 
 /**
- * Zustand `persist` storage on SecureStore (encrypted, never AsyncStorage for auth state).
+ * Zustand `persist` adapter on SecureStore, named as in Sesi 4 (encrypted, never AsyncStorage).
  * `persist` writes on every `set`; identical values are skipped so activity pings cost nothing.
  */
-export const secureStateStorage: StateStorage = {
+export const expoSecureAdapter: StateStorage = {
   getItem: async (name) => {
     const value = await getItem(name);
     if (value !== null) lastWritten.set(name, value);

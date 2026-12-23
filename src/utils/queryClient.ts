@@ -42,6 +42,7 @@ export const queryClient = new QueryClient({
   mutationCache,
   defaultOptions: {
     queries: {
+      gcTime: 60 * 1000,
       staleTime: 30 * 1000,
       retry: shouldRetryQuery,
     },

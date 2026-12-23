@@ -1,11 +1,12 @@
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
+import { immer } from 'zustand/middleware/immer';
 import { ENV } from '@/config/env';
 import { apiService } from '@/services';
 import { registerApiTokenProvider } from '@/services/api/client';
 import type { AuthSessionData, UserProfile } from '@/services/api/types';
 import { queryClient } from '@/utils/queryClient';
-import { secureStateStorage, secureStorage } from '@/utils/secureStorage';
+import { expoSecureAdapter, secureStorage } from '@/utils/secureStorage';
 import { canRestoreSession } from '@/utils/sessionIdle';
 import { clearWidgetSnapshot } from '@/widget/widgetStore';
 import { clearAssistantChat } from './assistantChatStore';
@@ -19,6 +20,7 @@ interface AuthState {
   leftAppAt: number | null;
   /** False until the persisted session is read back from SecureStore (see HydrationGate). */
   hasHydrated: boolean;
+  setHasHydrated: (value: boolean) => void;
   setLeftAppAt: (at: number | null) => void;
   setSession: (session: AuthSessionData) => Promise<void>;
   clearLocalSession: () => Promise<void>;
@@ -26,28 +28,37 @@ interface AuthState {
   touchActivity: () => void;
 }
 
+// Same middleware stack as Sesi 4: persist(immer(...)) on an encrypted SecureStore adapter.
 export const useAuthStore = create<AuthState>()(
   persist(
-    (set, get) => ({
+    immer((set, get) => ({
       isAuthenticated: false,
       user: null,
       lastActivityAt: Date.now(),
       leftAppAt: null,
       hasHydrated: false,
 
+      setHasHydrated: (value) => {
+        set((s) => {
+          s.hasHydrated = value;
+        });
+      },
+
       setLeftAppAt: (at) => {
-        set({ leftAppAt: at });
+        set((s) => {
+          s.leftAppAt = at;
+        });
       },
 
       setSession: async (session: AuthSessionData) => {
         await secureStorage.setTokens(session.accessToken, session.refreshToken);
         // Every login starts with balances and portfolio masked.
         useUiStore.getState().resetPrivacyMasks();
-        set({
-          isAuthenticated: true,
-          user: session.user,
-          lastActivityAt: Date.now(),
-          leftAppAt: null,
+        set((s) => {
+          s.isAuthenticated = true;
+          s.user = session.user;
+          s.lastActivityAt = Date.now();
+          s.leftAppAt = null;
         });
       },
 
@@ -58,11 +69,11 @@ export const useAuthStore = create<AuthState>()(
         useUiStore.getState().resetUserScopedState();
         // The home-screen widget goes to its locked state: nobody is logged in any more.
         void clearWidgetSnapshot();
-        set({
-          isAuthenticated: false,
-          user: null,
-          lastActivityAt: Date.now(),
-          leftAppAt: null,
+        set((s) => {
+          s.isAuthenticated = false;
+          s.user = null;
+          s.lastActivityAt = Date.now();
+          s.leftAppAt = null;
         });
       },
 
@@ -78,13 +89,16 @@ export const useAuthStore = create<AuthState>()(
       },
 
       touchActivity: () => {
-        set({ lastActivityAt: Date.now() });
+        set((s) => {
+          s.lastActivityAt = Date.now();
+        });
       },
-    }),
+    })),
     {
       name: 'wondr_auth_session',
-      storage: createJSONStorage(() => secureStateStorage),
-      // Tokens already live in their own SecureStore keys; only the session shell is persisted.
+      storage: createJSONStorage(() => expoSecureAdapter),
+      // Unlike the Sesi 4 slide, tokens stay in their own SecureStore keys (setTokens): two JWTs
+      // plus the profile could pass SecureStore's ~2 KB limit, and state dumps never show them.
       partialize: (s) => ({
         isAuthenticated: s.isAuthenticated,
         user: s.user,
@@ -112,7 +126,7 @@ async function finishColdBoot(): Promise<void> {
       await useAuthStore.getState().clearLocalSession();
     }
   } finally {
-    useAuthStore.setState({ hasHydrated: true });
+    useAuthStore.getState().setHasHydrated(true);
   }
 }
 

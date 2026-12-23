@@ -1,4 +1,6 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { create } from 'zustand';
+import { createJSONStorage, persist } from 'zustand/middleware';
 import { immer } from 'zustand/middleware/immer';
 import { ENV } from '@/config/env';
 import type { TransactionHistoryFilter } from '@/services/api/types';
@@ -71,85 +73,99 @@ interface UiState {
   resetUserScopedState: () => void;
 }
 
-// immer: setters may write `state.x = y` on a draft; plain `set({ ... })` still works.
+// persist(immer(...)), as in Sesi 4: setters may write `state.x = y` on a draft.
 export const useUiStore = create<UiState>()(
-  immer((set) => ({
-    hasSeenSplash: false,
-    activeDashboardTab: 'transaksi',
-    isBalanceHidden: true,
-    isPortfolioHidden: true,
-    shouldShowDashboardSkeleton: false,
-    isAppBackgrounded: false,
-    isBiometricPromptActive: false,
-    isBiometricOfferPending: false,
-    toast: {
-      visible: false,
-      message: '',
-      tone: 'success',
-    },
-    comingSoonTitle: null,
-    selectedInsightAccountIds: [],
-    selectedInsightPeriod: INITIAL_PERIOD,
-    transactionHistoryFilter: DEFAULT_HISTORY_FILTER,
-    shouldShowHistorySkeleton: false,
-    selectedVoucherId: null,
-    hasSeenProfileHint: false,
-    hasViewedWrapped: false,
-    hasDismissedDockNudge: false,
+  persist(
+    immer((set) => ({
+      hasSeenSplash: false,
+      activeDashboardTab: 'transaksi',
+      isBalanceHidden: true,
+      isPortfolioHidden: true,
+      shouldShowDashboardSkeleton: false,
+      isAppBackgrounded: false,
+      isBiometricPromptActive: false,
+      isBiometricOfferPending: false,
+      toast: {
+        visible: false,
+        message: '',
+        tone: 'success',
+      },
+      comingSoonTitle: null,
+      selectedInsightAccountIds: [],
+      selectedInsightPeriod: INITIAL_PERIOD,
+      transactionHistoryFilter: DEFAULT_HISTORY_FILTER,
+      shouldShowHistorySkeleton: false,
+      selectedVoucherId: null,
+      hasSeenProfileHint: false,
+      hasViewedWrapped: false,
+      hasDismissedDockNudge: false,
 
-    setHasSeenSplash: () => set({ hasSeenSplash: true }),
-    setActiveDashboardTab: (tab) => set({ activeDashboardTab: tab }),
-    toggleBalanceHidden: () =>
-      set((state) => {
-        state.isBalanceHidden = !state.isBalanceHidden;
+      setHasSeenSplash: () => set({ hasSeenSplash: true }),
+      setActiveDashboardTab: (tab) => set({ activeDashboardTab: tab }),
+      toggleBalanceHidden: () =>
+        set((state) => {
+          state.isBalanceHidden = !state.isBalanceHidden;
+        }),
+      togglePortfolioHidden: () =>
+        set((state) => {
+          state.isPortfolioHidden = !state.isPortfolioHidden;
+        }),
+      setShouldShowDashboardSkeleton: (value) => set({ shouldShowDashboardSkeleton: value }),
+      setIsAppBackgrounded: (value) => set({ isAppBackgrounded: value }),
+      setIsBiometricPromptActive: (value) => set({ isBiometricPromptActive: value }),
+      setBiometricOfferPending: (value) => set({ isBiometricOfferPending: value }),
+      showToast: (message, tone = 'success') => set({ toast: { visible: true, message, tone } }),
+      hideToast: () =>
+        set((state) => {
+          state.toast.visible = false;
+        }),
+      openComingSoon: (featureName) => set({ comingSoonTitle: featureName }),
+      closeComingSoon: () => set({ comingSoonTitle: null }),
+      setSelectedInsightAccountIds: (ids) => set({ selectedInsightAccountIds: ids }),
+      setSelectedInsightPeriod: (period) => set({ selectedInsightPeriod: period }),
+      setTransactionHistoryFilter: (filter) => set({ transactionHistoryFilter: filter }),
+      resetTransactionHistoryFilter: () =>
+        set({ transactionHistoryFilter: DEFAULT_HISTORY_FILTER }),
+      setShouldShowHistorySkeleton: (value) => set({ shouldShowHistorySkeleton: value }),
+      setSelectedVoucherId: (id) => set({ selectedVoucherId: id }),
+      dismissProfileHint: () => set({ hasSeenProfileHint: true }),
+      markWrappedViewed: () => set({ hasViewedWrapped: true }),
+      dismissDockNudge: () => set({ hasDismissedDockNudge: true }),
+      resetPrivacyMasks: () =>
+        set({
+          isBalanceHidden: true,
+          isPortfolioHidden: true,
+          activeDashboardTab: 'transaksi',
+        }),
+      resetUserScopedState: () => {
+        // Re-read the period so a session that spans a month change starts on the current month.
+        const period = getDefaultActivePeriod(ENV.USE_MOCK_API);
+        set({
+          isBalanceHidden: true,
+          isPortfolioHidden: true,
+          activeDashboardTab: 'transaksi',
+          selectedInsightAccountIds: [],
+          selectedInsightPeriod: period,
+          transactionHistoryFilter: { ...DEFAULT_HISTORY_FILTER, monthKey: period },
+          selectedVoucherId: null,
+          hasSeenProfileHint: false,
+          hasViewedWrapped: false,
+          hasDismissedDockNudge: false,
+          comingSoonTitle: null,
+          isBiometricOfferPending: false,
+        });
+      },
+    })),
+    {
+      name: 'wondr_ui_prefs',
+      // Non-sensitive UI flags only, so AsyncStorage (not SecureStore) is the right place.
+      storage: createJSONStorage(() => AsyncStorage),
+      // Balance masks, filters and selections are left out on purpose: every login starts clean.
+      partialize: (s) => ({
+        hasSeenProfileHint: s.hasSeenProfileHint,
+        hasDismissedDockNudge: s.hasDismissedDockNudge,
+        hasViewedWrapped: s.hasViewedWrapped,
       }),
-    togglePortfolioHidden: () =>
-      set((state) => {
-        state.isPortfolioHidden = !state.isPortfolioHidden;
-      }),
-    setShouldShowDashboardSkeleton: (value) => set({ shouldShowDashboardSkeleton: value }),
-    setIsAppBackgrounded: (value) => set({ isAppBackgrounded: value }),
-    setIsBiometricPromptActive: (value) => set({ isBiometricPromptActive: value }),
-    setBiometricOfferPending: (value) => set({ isBiometricOfferPending: value }),
-    showToast: (message, tone = 'success') => set({ toast: { visible: true, message, tone } }),
-    hideToast: () =>
-      set((state) => {
-        state.toast.visible = false;
-      }),
-    openComingSoon: (featureName) => set({ comingSoonTitle: featureName }),
-    closeComingSoon: () => set({ comingSoonTitle: null }),
-    setSelectedInsightAccountIds: (ids) => set({ selectedInsightAccountIds: ids }),
-    setSelectedInsightPeriod: (period) => set({ selectedInsightPeriod: period }),
-    setTransactionHistoryFilter: (filter) => set({ transactionHistoryFilter: filter }),
-    resetTransactionHistoryFilter: () => set({ transactionHistoryFilter: DEFAULT_HISTORY_FILTER }),
-    setShouldShowHistorySkeleton: (value) => set({ shouldShowHistorySkeleton: value }),
-    setSelectedVoucherId: (id) => set({ selectedVoucherId: id }),
-    dismissProfileHint: () => set({ hasSeenProfileHint: true }),
-    markWrappedViewed: () => set({ hasViewedWrapped: true }),
-    dismissDockNudge: () => set({ hasDismissedDockNudge: true }),
-    resetPrivacyMasks: () =>
-      set({
-        isBalanceHidden: true,
-        isPortfolioHidden: true,
-        activeDashboardTab: 'transaksi',
-      }),
-    resetUserScopedState: () => {
-      // Re-read the period so a session that spans a month change starts on the current month.
-      const period = getDefaultActivePeriod(ENV.USE_MOCK_API);
-      set({
-        isBalanceHidden: true,
-        isPortfolioHidden: true,
-        activeDashboardTab: 'transaksi',
-        selectedInsightAccountIds: [],
-        selectedInsightPeriod: period,
-        transactionHistoryFilter: { ...DEFAULT_HISTORY_FILTER, monthKey: period },
-        selectedVoucherId: null,
-        hasSeenProfileHint: false,
-        hasViewedWrapped: false,
-        hasDismissedDockNudge: false,
-        comingSoonTitle: null,
-        isBiometricOfferPending: false,
-      });
-    },
-  }))
+    }
+  )
 );
