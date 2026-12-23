@@ -2,8 +2,8 @@ import * as SecureStore from 'expo-secure-store';
 import { Platform } from 'react-native';
 import type { StateStorage } from 'zustand/middleware';
 
-const ACCESS_TOKEN_KEY = 'wondr_access_token';
-const REFRESH_TOKEN_KEY = 'wondr_refresh_token';
+const LEGACY_ACCESS_TOKEN_KEY = 'wondr_access_token';
+const LEGACY_REFRESH_TOKEN_KEY = 'wondr_refresh_token';
 /**
  * v3: the token sits behind a Keystore/Keychain key that only a fingerprint/face unlocks, so the
  * read itself is the biometric prompt. Read it once per login, never just to check existence
@@ -17,8 +17,6 @@ const DEVICE_ID_KEY = 'wondr_device_id';
 const LAST_IDENTIFIER_KEY = 'wondr_last_identifier';
 
 // In-memory cache avoids repeated native Keychain/Keystore IPC on every HTTP request
-let accessTokenCache: string | null | undefined;
-let refreshTokenCache: string | null | undefined;
 let deviceIdCache: string | null | undefined;
 let lastIdentifierCache: string | null | undefined;
 
@@ -56,34 +54,12 @@ async function deleteItem(key: string): Promise<void> {
 }
 
 export const secureStorage = {
-  setTokens: async (accessToken: string, refreshToken: string) => {
-    accessTokenCache = accessToken;
-    refreshTokenCache = refreshToken;
-    await Promise.all([
-      setItem(ACCESS_TOKEN_KEY, accessToken),
-      setItem(REFRESH_TOKEN_KEY, refreshToken),
-    ]);
-  },
-  getAccessToken: async () => {
-    if (accessTokenCache !== undefined) {
-      return accessTokenCache;
-    }
-    const stored = await getItem(ACCESS_TOKEN_KEY);
-    accessTokenCache = stored;
-    return stored;
-  },
-  getRefreshToken: async () => {
-    if (refreshTokenCache !== undefined) {
-      return refreshTokenCache;
-    }
-    const stored = await getItem(REFRESH_TOKEN_KEY);
-    refreshTokenCache = stored;
-    return stored;
-  },
-  clearTokens: async () => {
-    accessTokenCache = null;
-    refreshTokenCache = null;
-    await Promise.all([deleteItem(ACCESS_TOKEN_KEY), deleteItem(REFRESH_TOKEN_KEY)]);
+  /**
+   * Session tokens now live in useAuthStore (persisted through expoSecureAdapter, Sesi 4). This only
+   * deletes the keys older builds wrote, so an upgraded phone keeps no orphan JWT.
+   */
+  dropLegacySessionTokens: async () => {
+    await Promise.all([deleteItem(LEGACY_ACCESS_TOKEN_KEY), deleteItem(LEGACY_REFRESH_TOKEN_KEY)]);
   },
   /** No prompt: whether biometric login was activated on this device. */
   hasBiometricToken: async () => (await getItem(BIOMETRIC_FLAG_KEY)) === '1',

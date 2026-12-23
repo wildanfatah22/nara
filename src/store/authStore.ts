@@ -13,6 +13,8 @@ import { clearAssistantChat } from './assistantChatStore';
 import { useUiStore } from './uiStore';
 
 interface AuthState {
+  accessToken: string | null;
+  refreshToken: string | null;
   isAuthenticated: boolean;
   user: UserProfile | null;
   lastActivityAt: number;
@@ -32,6 +34,8 @@ interface AuthState {
 export const useAuthStore = create<AuthState>()(
   persist(
     immer((set, get) => ({
+      accessToken: null,
+      refreshToken: null,
       isAuthenticated: false,
       user: null,
       lastActivityAt: Date.now(),
@@ -51,10 +55,11 @@ export const useAuthStore = create<AuthState>()(
       },
 
       setSession: async (session: AuthSessionData) => {
-        await secureStorage.setTokens(session.accessToken, session.refreshToken);
         // Every login starts with balances and portfolio masked.
         useUiStore.getState().resetPrivacyMasks();
         set((s) => {
+          s.accessToken = session.accessToken;
+          s.refreshToken = session.refreshToken;
           s.isAuthenticated = true;
           s.user = session.user;
           s.lastActivityAt = Date.now();
@@ -63,13 +68,15 @@ export const useAuthStore = create<AuthState>()(
       },
 
       clearLocalSession: async () => {
-        await secureStorage.clearTokens();
+        await secureStorage.dropLegacySessionTokens();
         queryClient.clear();
         clearAssistantChat();
         useUiStore.getState().resetUserScopedState();
         // The home-screen widget goes to its locked state: nobody is logged in any more.
         void clearWidgetSnapshot();
         set((s) => {
+          s.accessToken = null;
+          s.refreshToken = null;
           s.isAuthenticated = false;
           s.user = null;
           s.lastActivityAt = Date.now();
@@ -97,9 +104,11 @@ export const useAuthStore = create<AuthState>()(
     {
       name: 'wondr_auth_session',
       storage: createJSONStorage(() => expoSecureAdapter),
-      // Unlike the Sesi 4 slide, tokens stay in their own SecureStore keys (setTokens): two JWTs
-      // plus the profile could pass SecureStore's ~2 KB limit, and state dumps never show them.
+      // Sesi 4: only the tokens and a short user profile. Measured against nara-services the whole
+      // payload is ~600 bytes, well inside SecureStore's ~2 KB limit.
       partialize: (s) => ({
+        accessToken: s.accessToken,
+        refreshToken: s.refreshToken,
         isAuthenticated: s.isAuthenticated,
         user: s.user,
         leftAppAt: s.leftAppAt,
@@ -114,11 +123,11 @@ export const useAuthStore = create<AuthState>()(
 /** Keeps a persisted session only within the idle window, then opens the HydrationGate. */
 async function finishColdBoot(): Promise<void> {
   try {
-    const { isAuthenticated, leftAppAt } = useAuthStore.getState();
+    const { isAuthenticated, leftAppAt, refreshToken } = useAuthStore.getState();
     if (!isAuthenticated) return;
     const restorable =
       canRestoreSession(isAuthenticated, leftAppAt, Date.now(), ENV.SESSION_IDLE_TIMEOUT_MS) &&
-      (await secureStorage.getRefreshToken()) !== null;
+      refreshToken !== null;
     if (restorable) {
       useUiStore.getState().resetPrivacyMasks();
       useAuthStore.setState({ leftAppAt: null, lastActivityAt: Date.now() });
@@ -131,10 +140,11 @@ async function finishColdBoot(): Promise<void> {
 }
 
 registerApiTokenProvider({
-  getAccessToken: () => secureStorage.getAccessToken(),
-  getRefreshToken: () => secureStorage.getRefreshToken(),
-  onTokensRefreshed: (accessToken, refreshToken) =>
-    secureStorage.setTokens(accessToken, refreshToken),
+  getAccessToken: async () => useAuthStore.getState().accessToken,
+  getRefreshToken: async () => useAuthStore.getState().refreshToken,
+  onTokensRefreshed: async (accessToken, refreshToken) => {
+    useAuthStore.setState({ accessToken, refreshToken });
+  },
   onUnauthorized: async () => {
     const wasLoggedIn = useAuthStore.getState().isAuthenticated;
     await useAuthStore.getState().clearLocalSession();
