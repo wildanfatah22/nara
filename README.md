@@ -6,10 +6,42 @@ Aplikasi mobile **NARA (*Sahabat Wondr*)** berbasis **React Native + TypeScript 
 
 ---
 
+## Pengumpulan & Demo
+
+| Item | Tautan |
+|---|---|
+| Source code | [github.com/wildanfatah22/nara](https://github.com/wildanfatah22/nara) |
+| APK Android | _menyusul (EAS Build profil `preview`)_ |
+| Video demo (4 menit 38 detik) | _menyusul (tautan Google Drive / YouTube)_ |
+
+Video merekam aplikasi di HP Android sungguhan yang tersambung ke backend live (Spring Boot + Oracle 23ai). Isinya:
+
+| # | Alur | Bukti integrasi API |
+|---|---|---|
+| 1 | Beranda | Saldo, rekening, promo, top-up, tab Insight dan Growth dari REST API |
+| 2 | Bukti transaksi | Riwayat per bulan dan detail transaksi dari endpoint mutasi |
+| 3 | Transfer manual | Inquiry penerima, biaya BI-FAST / Online dari backend, ganti rekening, geser, layar PIN |
+| 4 | Transfer lewat chat NARA | AI menyiapkan draf (`inquiryToken`), user tetap konfirmasi + PIN |
+| 5 | Navigasi cepat lewat chat | "kartu kreditku di mana" membuka menu, "lihat riwayat transaksi" dihitung SQL, "buka misi" |
+| 6 | wondr Wrapped | Angka bulanan dihitung backend |
+
+Transfer di video sengaja berhenti di layar PIN supaya saldo database demo tidak terpotong.
+
+| Beranda | Bukti transaksi | Isi nominal |
+|---|---|---|
+| <img src="screenshots/01-beranda.jpg" width="220"> | <img src="screenshots/02-bukti-transaksi.jpg" width="220"> | <img src="screenshots/03-isi-nominal.jpg" width="220"> |
+| **Konfirmasi transfer** | **Draf transfer dari chat** | **wondr Wrapped** |
+| <img src="screenshots/04-konfirmasi-transfer.jpg" width="220"> | <img src="screenshots/05-chat-draf-transfer.jpg" width="220"> | <img src="screenshots/06-wrapped.jpg" width="220"> |
+
+**Cara memasang APK:** buka tautan APK di HP Android, unduh, lalu izinkan "Instal aplikasi tidak dikenal" untuk browser saat diminta. Tidak perlu kabel atau USB debugging. Login dengan `nara.demo@example.com` dan PIN `123456`.
+
+---
+
 ## 1. Fitur Utama (`v1.6.2`)
 
 - **Auth & Keamanan Perangkat:** Login PIN 6-digit & Biometrik (`expo-local-authentication`), penyimpanan token terenkripsi (`expo-secure-store`), anti-screenshot (`FLAG_SECURE` via `expo-screen-capture`), `PrivacyOverlay` saat background, auto-logout idle `5 menit`, dan tutup saldo default `Rp********`.
 - **Fondasi Perbankan (`wondr`):** Beranda 3 Tab (`Insight | Transaksi | Growth`), daftar rekening & portofolio aset, grafik donat *Rekap Keuanganmu* + drill-down kategori, *Bukti Transaksi* + filter multi-dimensi, alur Transfer End-to-End dengan `CustomNumpad` + `Idempotency-Key`, serta e-wallet (`GoPay`, `OVO`, `LinkAja!`): sambungkan, putuskan sambungan (tekan lama kartu), dan form *Top-up* + *Konfirmasi top-up* yang sama untuk semua provider.
+- **Peta Lokasi BNI (`ATM & Cabang`):** peta OpenStreetMap + Leaflet di `react-native-webview` (tanpa API key), data Cabang/ATM/Agen46 dari Firestore, izin GPS `expo-location` dengan penjelasan UU PDP sebelum dialog OS, fallback Jakarta Pusat saat izin ditolak, filter kategori, jarak Haversine, dan tombol Buka Rute ke Google Maps. Lokasi user tidak pernah dikirim ke server.
 - **Pilar 1 — NARA Assistance (`Chat & Voice + HITL`):** Transfer & Top-Up E-Wallet (`GoPay`, `OVO`, `LinkAja!`) via chat dan perintah suara (`expo-audio`, Two-Step Voice), lengkap dengan **4 pengaman** (`DISAMBIGUATION`, `NOT_FOUND`, `INSUFFICIENT_BALANCE`, peringatan nominal `> 5×`) serta wajib Konfirmasi + PIN.
 - **Pilar 2 — Pengawas Keuangan & `wondr Wrapped`:** Tanya mutasi deterministik (`Rp0` jika kosong), deteksi anomali pengeluaran `>= 20%`, dan **6-slide `wondr Wrapped`** dengan **Mode Aman Bagikan** (nominal & partner tersembunyi default).
 - **Pilar 3 — RPG Profile, 3 Badge Showcase, Dual-Track Quest & UU PDP Privacy Vault:** Profil level & *Healthy XP* (`0 XP` dari besar nominal belanja), rak pajangan 3 lencana di beranda, dompet Quest/Badge/Voucher, serta kontrol izin AI (*UU PDP No. 27/2022*).
@@ -21,17 +53,19 @@ Aplikasi mobile **NARA (*Sahabat Wondr*)** berbasis **React Native + TypeScript 
 - **Node.js** `>= 20` (terverifikasi pada Node `v26.x`) & **npm**
 - **Expo Go** di perangkat Android/iOS, atau **Android Emulator / iOS Simulator**
 
-**Cara tercepat (mode mock, tanpa backend):**
+**Cara tercepat (memakai backend `nara-services`):**
 
 ```bash
 git clone https://github.com/wildanfatah22/nara.git
 cd nara
 npm install
-cp .env.example .env     # default: EXPO_PUBLIC_USE_MOCK_API=true
-npm start                # scan QR dengan Expo Go
+cp .env.example .env     # default: EXPO_PUBLIC_USE_MOCK_API=false, API_BASE_URL=auto
+npx expo start -c        # scan QR dengan Expo Go (HP satu Wi-Fi dengan laptop)
 ```
 
-Login dengan `nara.demo@example.com` dan PIN `123456`. Semua data di mode ini sintetis dan disimpan di HP.
+Backend harus sudah jalan di laptop yang sama (lihat [§3B](#b-mode-live-backend-java-25--spring-boot-420--oracle-23ai--default)). Login dengan `nara.demo@example.com` dan PIN `123456`.
+
+Tanpa backend? Set `EXPO_PUBLIC_USE_MOCK_API=true` di `.env` untuk demo offline (lihat [§3A](#a-mode-mock-demo-offline-tanpa-backend)).
 
 ---
 
@@ -43,18 +77,20 @@ Salin `.env.example` menjadi `.env`:
 cp .env.example .env
 ```
 
-### A. Mode Mock (Mandiri / Offline Demo — Default)
+Default-nya mode live (B). Mode mock hanya aktif bila `EXPO_PUBLIC_USE_MOCK_API` tepat bernilai `true`; nilai lain atau `.env` yang tidak ada berarti live.
+
+### A. Mode Mock (Demo Offline, Tanpa Backend)
 ```env
 EXPO_PUBLIC_USE_MOCK_API=true
-EXPO_PUBLIC_API_BASE_URL=http://localhost:8080/api/v1
 ```
+- Hanya untuk demo tanpa laptop/backend. Data sintetis disimpan di HP, bukan dari Oracle.
 - Menggunakan stateful mock adapter (`src/services/mock/*`) yang mengikuti kontrak [../nara-services/docs/API_CONTRACT.md](../nara-services/docs/API_CONTRACT.md).
 - Kredensial demo sintetis: `nara.demo@example.com` · PIN **`123456`**.
 
-### B. Mode Live Backend (Java 25 + Spring Boot `4.2.0` + Oracle 23ai)
+### B. Mode Live Backend (Java 25 + Spring Boot `4.2.0` + Oracle 23ai) — Default
 
 1. Jalankan backend [`nara-services`](https://github.com/dwiraamadhan/nara-services) di laptop. Ikuti *Quick Start* di README-nya: `docker compose up -d`, lalu `./mvnw spring-boot:run`. Cek `http://localhost:8080/swagger-ui.html` terbuka.
-2. Ubah `.env` mobile:
+2. `.env` hasil `cp .env.example .env` sudah benar. Isinya:
    ```env
    EXPO_PUBLIC_USE_MOCK_API=false
    # "auto" = IP laptop yang menjalankan Metro + port 8080. Ikut berubah saat pindah Wi-Fi/hotspot.
@@ -71,7 +107,7 @@ Bila `auto` tidak cocok, isi URL eksplisit: `http://<IP-LAN-laptop>:8080/api/v1`
 ### C. Konten Remote via Cloud Firestore (opsional)
 Banner promo (layar pra-login dan tab Transaksi) serta ikon menu cepat bisa diganti dari Firebase tanpa rilis ulang dan tanpa menyentuh backend. Firestore hanya menyimpan konten pemasaran; saldo, transaksi, dan data nasabah tetap di backend/Oracle.
 
-Tanpa variabel `EXPO_PUBLIC_FIREBASE_*`, app memakai banner dari mock/backend seperti biasa.
+Tanpa variabel `EXPO_PUBLIC_FIREBASE_*`, app memakai banner dari backend (atau mock di mode offline) seperti biasa.
 
 **Setup sekali di Firebase Console (paket Spark gratis):**
 1. Buat project, tambahkan **Web app**, lalu salin config-nya ke `.env` (lihat `.env.example`).
@@ -86,7 +122,16 @@ Tanpa variabel `EXPO_PUBLIC_FIREBASE_*`, app memakai banner dari mock/backend se
 |---|---|
 | `app_banners/{autoId}` | `placement` (`prelogin`/`dashboard`), `title`, `subtitle`, `tag`, `periodLabel`, `bgColor` (`#RRGGBB`), `imageUrl` (https atau `null`), `order`, `active`, `createdAt`, `updatedAt` |
 | `app_menu_icons/{key}` | ID = key menu (`Transfer`, `E-Wallet`, `Virtual Account`, …), field `label`, `iconUrl` (PNG/WebP https), `tileColor`, `order`, `visible`. Diatur lewat Console |
+| `branch_locations/{slug}` | Titik sintetis Cabang/ATM/Agen46 untuk layar **ATM & Cabang**: `name`, `type` (`BRANCH`/`ATM`/`AGEN46`), `address`, `lat`, `lng`, `hours`, `active`, `updatedAt` |
 | `content_admins/{uid}` | Penanda akun admin konten. Hanya dibuat lewat Console |
+
+**Isi data lokasi (sekali, setelah rules terbaru di-publish):**
+
+```bash
+NARA_ADMIN_EMAIL=<email admin> NARA_ADMIN_PASSWORD=<sandi> node --env-file=.env scripts/seed-branch-locations.mjs
+```
+
+Script ini login sebagai admin konten lalu menulis 10 titik sintetis di Jakarta. ID dokumennya tetap, jadi aman dijalankan ulang.
 
 **Kelola Konten (CRUD banner dari HP):** tekan lama nomor versi app di layar pra-login, masuk dengan akun admin, lalu tambah, ubah, nonaktifkan, atau hapus banner. Perubahan langsung muncul di app lewat `onSnapshot`.
 
@@ -110,7 +155,7 @@ npm run typecheck
 # Lint (ESLint, wajib 0 error)
 npm run lint
 
-# Semua test: unit node (`test:unit`, 154 test) lalu komponen & layar jest-expo (`test:jest`, 14 test)
+# Semua test: unit node (`test:unit`, 164 test) lalu komponen & layar jest-expo (`test:jest`, 17 suite, 61 test)
 npm test
 npm run test:unit        # hanya utils & mock (node --test)
 npm run test:jest        # hanya komponen (jest-expo + Testing Library)
@@ -142,7 +187,8 @@ src/
 
 ## 6. Build & Demo (Checkpoint 4)
 
-- **Demo Cepat (Expo Go):** Jalankan `npx expo start --tunnel` bila perangkat uji berada di jaringan berbeda.
+- **Demo Cepat (Expo Go):** Jalankan `npx expo start --tunnel` bila perangkat uji berada di jaringan berbeda. Penguji perlu memasang Expo Go, dan tautan hanya hidup selama laptop dan Metro menyala.
+- **APK vs Expo Go:** APK berdiri sendiri: cukup diunduh dan dipasang, tanpa Expo Go, laptop, atau USB debugging. USB debugging hanya dipakai untuk development build (`npm run android:dev`).
 - **Build APK Android (EAS Build):**
   ```bash
   npx eas login
@@ -154,8 +200,8 @@ src/
   | Profil | Hasil | Catatan |
   |---|---|---|
   | `development` | Development client (internal) | Untuk `npx expo start --dev-client` |
-  | `preview` | APK Android (internal) | Mode live (`EXPO_PUBLIC_USE_MOCK_API=false`) |
-  | `production` | Build rilis | Nomor build naik otomatis |
+  | `preview` | APK Android (internal) | Mode live |
+  | `production` | Build rilis | Mode live, nomor build naik otomatis |
 
   File `.env` tidak ikut ter-upload ke EAS. APK tidak punya Metro, jadi `auto` tidak bisa dipakai: daftarkan URL backend yang bisa diakses HP (sebaiknya https) dengan `npx eas env:create --name EXPO_PUBLIC_API_BASE_URL --value https://<server>/api/v1`, atau tambahkan ke `env` profil `preview`.
 

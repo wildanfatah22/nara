@@ -19,11 +19,16 @@ import {
   type BannerWrite,
   type MenuIconOverride,
 } from '@/features/content/utils/remoteContent';
+import {
+  parseBranchDoc,
+  type BranchLocation,
+} from '@/features/location/utils/branchLocations';
 import { firebaseAuth, firestore } from './firebaseApp';
 
 const BANNERS = 'app_banners';
 const MENU_ICONS = 'app_menu_icons';
 const CONTENT_ADMINS = 'content_admins';
+const BRANCH_LOCATIONS = 'branch_locations';
 
 export interface BannerSnapshot {
   /** Valid banners for the placement, active or not. */
@@ -59,6 +64,23 @@ export function subscribeMenuIcons(
   return onSnapshot(
     collection(firestore(), MENU_ICONS),
     (snapshot) => onData(snapshot.docs.map((item) => parseMenuIconDoc(item.id, item.data()))),
+    onError
+  );
+}
+
+/** Live, active BNI branch / ATM / Agen46 points. Returns the unsubscribe function. */
+export function subscribeBranchLocations(
+  onData: (locations: BranchLocation[]) => void,
+  onError: (error: unknown) => void
+): () => void {
+  return onSnapshot(
+    collection(firestore(), BRANCH_LOCATIONS),
+    (snapshot) =>
+      onData(
+        snapshot.docs
+          .map((item) => parseBranchDoc(item.id, item.data()))
+          .filter((item): item is BranchLocation => item !== null)
+      ),
     onError
   );
 }

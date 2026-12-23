@@ -1,6 +1,12 @@
-import { describe, expect, it, jest } from '@jest/globals';
-import { fireEvent, render, screen } from '@testing-library/react-native';
+import { beforeEach, describe, expect, it, jest } from '@jest/globals';
+import { render, screen, userEvent } from '@testing-library/react-native';
 import { QueryErrorState } from '@/components/molecules/QueryErrorState';
+
+// A fresh userEvent per test, as in RNTL v14: presses go through the full press-in/press-out cycle.
+let user: ReturnType<typeof userEvent.setup>;
+beforeEach(() => {
+  user = userEvent.setup();
+});
 
 describe('QueryErrorState', () => {
   it('names what failed and retries on "Coba lagi"', async () => {
@@ -8,7 +14,7 @@ describe('QueryErrorState', () => {
     await render(<QueryErrorState subject="riwayat transaksi" onRetry={onRetry} />);
 
     expect(screen.getByText('Gagal memuat riwayat transaksi')).toBeTruthy();
-    await fireEvent.press(screen.getByText('Coba lagi'));
+    await user.press(screen.getByText('Coba lagi'));
     expect(onRetry).toHaveBeenCalledTimes(1);
   });
 
@@ -16,7 +22,7 @@ describe('QueryErrorState', () => {
     const onRetry = jest.fn();
     await render(<QueryErrorState subject="saldo" onRetry={onRetry} isRetrying />);
 
-    await fireEvent.press(screen.getByText('Memuat...'));
+    await user.press(screen.getByText('Memuat...'));
     expect(onRetry).not.toHaveBeenCalled();
   });
 });

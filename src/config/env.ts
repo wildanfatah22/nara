@@ -70,9 +70,10 @@ export function resolveRuntimeApiBaseUrl(): string {
 export const ENV = {
   API_BASE_URL: resolveRuntimeApiBaseUrl(),
   /**
-   * Defaults to true until the backend is ready; EXPO_PUBLIC_USE_MOCK_API=false hits the live API.
+   * Live backend by default; mock data only with EXPO_PUBLIC_USE_MOCK_API=true, so a missing .env
+   * or an EAS build without the variable never silently ships mock data.
    */
-  USE_MOCK_API: process.env.EXPO_PUBLIC_USE_MOCK_API !== 'false',
+  USE_MOCK_API: process.env.EXPO_PUBLIC_USE_MOCK_API === 'true',
   DEFAULT_LOGIN_IDENTIFIER:
     process.env.EXPO_PUBLIC_LOGIN_IDENTIFIER?.trim() || 'nara.demo@example.com',
   APP_VERSION: '1.6.2',

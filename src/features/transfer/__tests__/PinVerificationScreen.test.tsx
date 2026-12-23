@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, jest } from '@jest/globals';
-import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import { act, render, screen, userEvent } from '@testing-library/react-native';
 import { PinVerificationScreen } from '@/features/transfer/screens/PinVerificationScreen';
 import { ApiClientError } from '@/services/api/types';
 import { useAssistantChatStore } from '@/store/assistantChatStore';
@@ -34,9 +34,15 @@ function setup(draft = makeDraft()) {
 
 async function typePin(pin: string) {
   for (const digit of pin) {
-    await fireEvent.press(screen.getByText(digit));
+    await user.press(screen.getByText(digit));
   }
 }
+
+// A fresh userEvent per test, as in RNTL v14: presses go through the full press-in/press-out cycle.
+let user: ReturnType<typeof userEvent.setup>;
+beforeEach(() => {
+  user = userEvent.setup();
+});
 
 describe('PinVerificationScreen', () => {
   beforeEach(() => {

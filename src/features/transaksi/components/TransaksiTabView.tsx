@@ -27,6 +27,7 @@ const CAROUSEL_GAP = spacing.md;
 
 interface TransaksiTabViewProps {
   onPressTransfer: () => void;
+  onPressBranchLocator: () => void;
   onPressTopUpEwallet: (providerCode: string) => void;
   onPressLinkEwallet: (providerCode: string) => void;
   onUnlinkEwallet: (provider: EwalletSummaryItem) => void;
@@ -41,6 +42,7 @@ interface TransaksiTabViewProps {
 
 export function TransaksiTabView({
   onPressTransfer,
+  onPressBranchLocator,
   onPressTopUpEwallet,
   onPressLinkEwallet,
   onUnlinkEwallet,
@@ -75,6 +77,10 @@ export function TransaksiTabView({
   const handleFeatureSelect = (featureKey: string) => {
     if (featureKey === 'Transfer') {
       onPressTransfer();
+      return;
+    }
+    if (featureKey === 'Lokasi BNI') {
+      onPressBranchLocator();
       return;
     }
     openComingSoon(featureKey);

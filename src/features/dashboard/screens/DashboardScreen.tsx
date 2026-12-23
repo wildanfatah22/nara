@@ -135,6 +135,7 @@ export function DashboardScreen({ navigation }: Props) {
         return (
           <TransaksiTabView
             onPressTransfer={() => navigation.navigate('TransferHub')}
+            onPressBranchLocator={() => navigation.navigate('BranchLocator')}
             onPressTopUpEwallet={(providerCode) =>
               navigation.navigate('EwalletTopup', { providerCode })
             }

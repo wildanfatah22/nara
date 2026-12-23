@@ -3,9 +3,9 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import {
   Earth,
   LayoutGrid,
+  MapPin,
   ReceiptText,
   Send,
-  ShoppingBag,
   WalletMinimal,
 } from 'lucide-react-native';
 import { RemoteImage } from '@/features/content/components/RemoteImage';
@@ -81,10 +81,10 @@ const FEATURES: readonly QuickFeatureItem[] = [
     icon: <Earth size={ICON_SIZE} color={ICON_COLOR} strokeWidth={ICON_STROKE} />,
   },
   {
-    key: 'Lifestyle',
-    label: 'Lifestyle',
+    key: 'Lokasi BNI',
+    label: 'ATM & Cabang',
     tileColor: colors.brandLavender,
-    icon: <ShoppingBag size={ICON_SIZE} color={ICON_COLOR} strokeWidth={ICON_STROKE} />,
+    icon: <MapPin size={ICON_SIZE} color={ICON_COLOR} strokeWidth={ICON_STROKE} />,
   },
   {
     key: 'Lihat Semua',

@@ -1,5 +1,5 @@
-import { afterEach, describe, expect, it, jest } from '@jest/globals';
-import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals';
+import { act, render, screen, userEvent } from '@testing-library/react-native';
 import { DraftSlip } from '@/features/assistant/components/cards/DraftSlip';
 
 jest.mock('@/components', () => jest.requireActual('../../transfer/__tests__/componentsMock'));
@@ -23,6 +23,12 @@ async function renderSlip(props: { isDone?: boolean; expiresAt?: number }) {
   return { onPressCta };
 }
 
+// A fresh userEvent per test, as in RNTL v14: presses go through the full press-in/press-out cycle.
+let user: ReturnType<typeof userEvent.setup>;
+beforeEach(() => {
+  user = userEvent.setup();
+});
+
 describe('DraftSlip', () => {
   afterEach(() => {
     jest.useRealTimers();
@@ -31,7 +37,7 @@ describe('DraftSlip', () => {
   it('opens the confirmation while the draft is still valid', async () => {
     const { onPressCta } = await renderSlip({ expiresAt: Date.now() + 60_000 });
     expect(screen.getByText('Butuh PIN')).toBeTruthy();
-    await fireEvent.press(screen.getByText('Lanjut ke Konfirmasi'));
+    await user.press(screen.getByText('Lanjut ke Konfirmasi'));
     expect(onPressCta).toHaveBeenCalledTimes(1);
   });
 
