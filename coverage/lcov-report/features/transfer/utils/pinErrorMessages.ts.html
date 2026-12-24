@@ -23,16 +23,16 @@
         <div class='clearfix'>
             
             <div class='fl pad1y space-right2'>
-                <span class="strong">50% </span>
+                <span class="strong">83.33% </span>
                 <span class="quiet">Statements</span>
-                <span class='fraction'>6/12</span>
+                <span class='fraction'>10/12</span>
             </div>
         
             
             <div class='fl pad1y space-right2'>
-                <span class="strong">25% </span>
+                <span class="strong">50% </span>
                 <span class="quiet">Branches</span>
-                <span class='fraction'>4/16</span>
+                <span class='fraction'>8/16</span>
             </div>
         
             
@@ -44,9 +44,9 @@
         
             
             <div class='fl pad1y space-right2'>
-                <span class="strong">50% </span>
+                <span class="strong">83.33% </span>
                 <span class="quiet">Lines</span>
-                <span class='fraction'>6/12</span>
+                <span class='fraction'>10/12</span>
             </div>
         
             
@@ -61,7 +61,7 @@
             </div>
         </template>
     </div>
-    <div class='status-line medium'></div>
+    <div class='status-line high'></div>
     <pre><table class="coverage">
 <tr><td class="line-count quiet"><a name='L1'></a><a href='#L1'>1</a>
 <a name='L2'></a><a href='#L2'>2</a>
@@ -116,23 +116,23 @@
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-yes">1x</span>
+<span class="cline-any cline-yes">2x</span>
 <span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">2x</span>
+<span class="cline-any cline-yes">1x</span>
+<span class="cline-any cline-yes">1x</span>
+<span class="cline-any cline-yes">1x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-yes">1x</span>
 <span class="cline-any cline-yes">1x</span>
 <span class="cline-any cline-yes">1x</span>
 <span class="cline-any cline-yes">1x</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-no">&nbsp;</span>
-<span class="cline-any cline-no">&nbsp;</span>
-<span class="cline-any cline-no">&nbsp;</span>
-<span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -160,7 +160,7 @@ export function describePinError(err: unknown): PinErrorDescription {
 <span class="cstat-no" title="statement not covered" >    return { locked: false, message: GENERIC_FAILURE };</span>
   }
 &nbsp;
-  <span class="missing-if-branch" title="else path not taken" >E</span>if (err.code === 'PIN_LOCKED') {
+  if (err.code === 'PIN_LOCKED') {
     const lockedUntil = err.details?.lockedUntil;
     const clock = typeof lockedUntil === 'string' ? <span class="branch-0 cbranch-no" title="branch not covered" >formatWIBClock(lockedUntil) </span>: '';
     return {
@@ -169,14 +169,14 @@ export function describePinError(err: unknown): PinErrorDescription {
     };
   }
 &nbsp;
-<span class="cstat-no" title="statement not covered" >  if (err.code === 'INVALID_PIN') {</span>
-    const remaining = <span class="cstat-no" title="statement not covered" >err.details?.remainingAttempts;</span>
-    const alreadyMentioned = <span class="cstat-no" title="statement not covered" >/percobaan/i.test(err.message);</span>
-<span class="cstat-no" title="statement not covered" >    return {</span>
+  <span class="missing-if-branch" title="else path not taken" >E</span>if (err.code === 'INVALID_PIN') {
+    const remaining = err.details?.remainingAttempts;
+    const alreadyMentioned = /percobaan/i.test(err.message);
+    return {
       locked: false,
       message:
-        typeof remaining === 'number' &amp;&amp; !alreadyMentioned
-          ? `${err.message} Sisa ${remaining} percobaan.`
+        typeof remaining === 'number' &amp;&amp; <span class="branch-1 cbranch-no" title="branch not covered" >!alreadyMentioned</span>
+          ? <span class="branch-0 cbranch-no" title="branch not covered" >`${err.message} Sisa ${remaining} percobaan.`</span>
           : err.message,
     };
   }
@@ -190,7 +190,7 @@ export function describePinError(err: unknown): PinErrorDescription {
             <div class='footer quiet pad2 space-top1 center small'>
                 Code coverage generated by
                 <a href="https://istanbul.js.org/" target="_blank" rel="noopener noreferrer">istanbul</a>
-                at 2026-12-23T15:01:38.303Z
+                at 2026-12-24T06:34:20.067Z
             </div>
         <script src="../../../prettify.js"></script>
         <script>

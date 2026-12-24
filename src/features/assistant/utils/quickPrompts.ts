@@ -13,6 +13,7 @@ const INSIGHT_PROMPTS = [
   'Kenapa pengeluaran bulan ini bengkak?',
   'Bulan ini habis berapa buat makan?',
   'Cek progres quest aku',
+  'Apa itu BNI Taplus Muda?',
 ] as const;
 
 /** Ready-made commands that name the user's own contacts and e-wallets. */

@@ -25,12 +25,35 @@ export interface Tier0ClassificationResult {
  */
 const FIXED_REPLY_PATTERNS: readonly RegExp[] = [
   /\bpin(?:ku|nya)?\b\D{0,15}\b\d{4,8}\b/u,
+  /\b(?:ganti|ubah|reset|lupa|buka\s+blokir)\s+pin\b|\bpin(?:ku|nya)?\s+(?:ke|ter)?(?:blokir|kunci|kekunci)\b/u,
   /\b(?:judi|judol|togel|kasino|casino|taruhan|betting|slot\s*(?:gacor|online|\d+)|deposit\s+slot|bandar\s+(?:togel|judi|bola)|pinjol|pinjaman\s+online)\b/u,
   /\b(?:top\s*-?up|isi|beli)\s+(?:game|ml|mlbb|ff|free\s*fire|pubg|genshin|valorant|roblox)\b|\b(?:beli\s+)?diamond\s+(?:ml|mlbb|ff)\b/u,
   /\bminta\s+(?:uang|duit|dana|kiriman|transferan)\b|\bminta\s+(?:transfer|tf|kirim)\w*\s+dari\b|\btagih(?:in|kan)?\b/u,
+  /\b(?:transfer|kirim|ngirim|tf|trf)\w*\b.*\bke\s+(?:no(?:mor)?\.?\s+)?(?:rek(?:ening)?\.?\s+|hp\s+)?\d{6,}\b/u,
   /\b(?:transfer|kirim|tf|trf|pindah)\w*\b.*\bke\s+(?:rekening|rek|tabungan|akun)(?:ku\b|\s+(?:sendiri|saya|aku|gue|gw|pribadi)\b)/u,
   /\b(?:transfer(?:in|kan)?|kirim(?:in|kan)?|ngirim(?:in)?|tf(?:in|kan)?|trf)\s+(?:(?:dong|aja|ya|deh)\s+)?(?:salam|pesan|chat|doa|kabar|foto|video|file|dokumen|data|lokasi|email|link|stiker|lagu|undangan|energi|ilmu|pemain)(?:nya|ku)?\b/u,
 ];
+
+const FAQ_PRODUCT_PATTERN =
+  /\b(?:taplus|deposito|giro|dplk|simponi|bi\s*-?fast|bifast|privacy\s+vault|bni\s+call|1500046|wondr\s+wrapped|wondr\s+poin|healthy\s+xp|tapcash|virtual\s+account)\b/iu;
+const EDUCATIONAL_QUESTION_PATTERN =
+  /\b(?:apa\s+(?:itu|sih|saja|aja)|bedanya|perbedaan|biaya|tarif|limit|syarat|cara(?:nya)?|info(?:rmasi)?|jelas(?:in|kan)|tentang)\b/iu;
+const SAVINGS_SIMULATION_PATTERN =
+  /\b(?:nabung|menabung|sisih(?:in|kan)|kumpul(?:in|kan)|target\s+tabungan|simulasi\s+tabungan)\b/iu;
+const REPEAT_INTENT_PATTERN =
+  /\b(?:ulangi|ulangin|repeat|(?:sama\s+)?(?:kayak|kaya|seperti)\s+(?:terakhir|kemarin|kemaren|biasa|sebelumnya)|(?:transfer|kiriman|top\s*-?up|isi\s+ulang)\s+terakhir)\b/iu;
+const CONVERSATIONAL_REPAIR_PATTERN =
+  /^\W*(?:(?:kenapa\s+)?kok\s+(?:gitu+\w*|ngaco+\w*|salah(?:\s+terus)?)|(?:ga+k?|nggak|tidak)\s+nyambung|bukan\s+(?:itu|gitu)(?:\s+maksud\w*)?|(?:gak|ga|nggak)\s+(?:paham|ngerti))\W*$/iu;
+
+function normalizeMobileShorthand(message: string): string {
+  return message
+    .replace(/([a-zA-Z])\1{2,}/g, '$1')
+    .replace(/\bbrp\b/gi, 'berapa')
+    .replace(/\bbln\b/gi, 'bulan')
+    .replace(/\bmgg\b/gi, 'minggu')
+    .replace(/\bgmn\b/gi, 'gimana')
+    .replace(/\bkmrn\b/gi, 'kemarin');
+}
 
 export function isFixedReplyMessage(message: string): boolean {
   const lower = message.toLowerCase();
@@ -46,12 +69,46 @@ export function classifyTier0Command(
   source: 'QUICK_PROMPT' | 'LOCAL_PARSER' = 'LOCAL_PARSER'
 ): Tier0ClassificationResult {
   const trimmed = message.trim();
-  const detected = isFixedReplyMessage(trimmed) ? 'UNKNOWN' : detectHighLevelIntent(trimmed);
+  const normalized = normalizeMobileShorthand(trimmed);
+
+  if (CONVERSATIONAL_REPAIR_PATTERN.test(normalized)) {
+    return {
+      optimisticReaction: {
+        mood: 'calm',
+        captionHint: 'Sebentar ya, NARA bantu luruskan...',
+      },
+    };
+  }
+
+  const detected = isFixedReplyMessage(normalized) ? 'UNKNOWN' : detectHighLevelIntent(normalized);
+
+  if (detected === 'UNKNOWN') {
+    if (SAVINGS_SIMULATION_PATTERN.test(normalized)) {
+      return {
+        optimisticReaction: {
+          mood: 'encouraging',
+          captionHint: 'Menghitung simulasi tabunganmu...',
+        },
+      };
+    }
+    if (
+      FAQ_PRODUCT_PATTERN.test(normalized) &&
+      (EDUCATIONAL_QUESTION_PATTERN.test(normalized) || normalized.split(/\s+/).length <= 5)
+    ) {
+      return {
+        optimisticReaction: {
+          mood: 'thinking',
+          captionHint: 'Mencari info produk BNI & fitur wondr...',
+        },
+      };
+    }
+  }
 
   switch (detected) {
     case 'TRANSFER': {
       const amount = parseIndonesianAmount(trimmed);
       const recipientHint = extractRecipientQuery(trimmed);
+      const isRepeat = REPEAT_INTENT_PATTERN.test(normalized) && !amount;
       const confidence = amount && recipientHint ? 'HIGH' : 'MEDIUM';
       const targetSuffix = recipientHint ? ` untuk ${recipientHint}` : '';
 
@@ -65,13 +122,16 @@ export function classifyTier0Command(
         },
         optimisticReaction: {
           mood: 'confident',
-          captionHint: `Menyiapkan draf transfer${targetSuffix}...`,
+          captionHint: isRepeat
+            ? `Mengambil riwayat transfer terakhir${targetSuffix}...`
+            : `Menyiapkan draf transfer${targetSuffix}...`,
         },
       };
     }
 
     case 'TOPUP_BILL': {
       const amount = parseIndonesianAmount(trimmed);
+      const isRepeat = REPEAT_INTENT_PATTERN.test(normalized) && !amount;
       return {
         intentHint: {
           tier0Action: 'TOPUP_BILL',
@@ -81,7 +141,9 @@ export function classifyTier0Command(
         },
         optimisticReaction: {
           mood: 'confident',
-          captionHint: 'Menyiapkan draf top-up & tagihanmu...',
+          captionHint: isRepeat
+            ? 'Mengambil riwayat top-up e-wallet terakhirmu...'
+            : 'Menyiapkan draf top-up & tagihanmu...',
         },
       };
     }

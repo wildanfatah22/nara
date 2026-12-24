@@ -195,20 +195,30 @@ export function getFollowUpChipsForIntent(
     case 'MUTATION_QUERY':
       return [
         {
+          id: 'fu_prev_month',
+          label: 'Kalau bulan lalu?',
+          prompt: 'Kalau bulan lalu?',
+        },
+        {
+          id: 'fu_top_spend',
+          label: 'Pos terbesar bulan ini',
+          prompt: 'Pos pengeluaran terbesar bulan ini apa aja?',
+        },
+        {
           id: 'fu_anom',
           label: 'Cek kebocoran bulan ini',
           prompt: 'Kenapa pengeluaran bulan ini bengkak?',
-        },
-        {
-          id: 'fu_wrapped',
-          label: 'Buka wondr Wrapped',
-          target: 'WRAPPED',
         },
         MENU_CHIP,
       ];
 
     case 'SPENDING_ANOMALY':
       return [
+        {
+          id: 'fu_top_spend_anom',
+          label: 'Pos terbesar bulan ini',
+          prompt: 'Pos pengeluaran terbesar bulan ini apa aja?',
+        },
         {
           id: 'fu_rewards',
           label: 'Lihat semua Misi Hemat',
@@ -225,14 +235,14 @@ export function getFollowUpChipsForIntent(
     case 'QUEST_PROGRESS':
       return [
         {
+          id: 'fu_quest_coach',
+          label: 'Quest terdekat & sisa XP',
+          prompt: 'Quest mana yang paling dekat selesai dan kurang berapa XP lagi?',
+        },
+        {
           id: 'fu_wallet',
           label: 'Buka Quest & Reward',
           target: 'REWARDS',
-        },
-        {
-          id: 'fu_anom_q',
-          label: 'Cek pengeluaran bengkak',
-          prompt: 'Kenapa pengeluaran bulan ini bengkak?',
         },
         MENU_CHIP,
       ];
@@ -240,7 +250,16 @@ export function getFollowUpChipsForIntent(
     case 'OUT_OF_SCOPE':
     case 'GENERAL_HELP':
     case 'CLARIFICATION':
-      return [...actionChips(suggestions), QUEST_CHIP, MENU_CHIP];
+      return [
+        ...actionChips(suggestions),
+        {
+          id: 'fu_faq_nara',
+          label: 'Info fitur wondr & BNI',
+          prompt: 'Apa saja fitur NARA?',
+        },
+        QUEST_CHIP,
+        MENU_CHIP,
+      ];
 
     case 'NAVIGATION': {
       // Under the full menu list the menu chip would point at itself.
@@ -248,7 +267,15 @@ export function getFollowUpChipsForIntent(
         payload?.kind === 'NAVIGATION' && payload.shortcuts.length > MENU_SHORTCUT_REPLY_LIMIT;
       return isFullList
         ? [...actionChips(suggestions), QUEST_CHIP]
-        : [...actionChips(suggestions), MENU_CHIP];
+        : [
+            ...actionChips(suggestions),
+            {
+              id: 'fu_faq_bifast',
+              label: 'Biaya transfer BI-FAST?',
+              prompt: 'Biaya transfer BI-FAST di wondr berapa?',
+            },
+            MENU_CHIP,
+          ];
     }
 
     case 'TRANSFER_INTENT':
