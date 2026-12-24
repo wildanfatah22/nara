@@ -53,9 +53,9 @@ export function usePinSubmission({
     (enteredPin: string) => {
       if (!validatePin(enteredPin) || isSubmitting) return;
       setErrorMsg(null);
-      setPin('');
       // The server would reject it anyway; say so before the PIN leaves the device.
       if (isDraftExpired(draft)) {
+        setPin('');
         setIsExpired(true);
         return;
       }
@@ -70,6 +70,8 @@ export function usePinSubmission({
       };
 
       const onError = (err: unknown) => {
+        // Wrong PIN or server error: empty the dots so the user can type again right away.
+        setPin('');
         const { locked, message } = describePinError(err);
         if (locked) {
           setLockedMessage(message);
@@ -169,16 +171,12 @@ export function usePinSubmission({
   }, [clearLocalSession, onMockLockClosed]);
 
   const handleDigit = (digit: string) => {
-    if (isSubmitting || lockedMessage || isExpired) return;
+    if (isSubmitting || lockedMessage || isExpired || pin.length >= PIN_LENGTH) return;
     setErrorMsg(null);
-    setPin((prev) => {
-      if (prev.length >= PIN_LENGTH) return prev;
-      const next = `${prev}${digit}`.slice(0, PIN_LENGTH);
-      if (next.length === PIN_LENGTH) {
-        submitPin(next);
-      }
-      return next;
-    });
+    const next = `${pin}${digit}`;
+    setPin(next);
+    // Sent from the tap itself, never from a state updater; the dots stay filled while sending.
+    if (next.length === PIN_LENGTH) submitPin(next);
   };
 
   const handleBackspace = () => {

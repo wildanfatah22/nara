@@ -2,10 +2,10 @@ import React, { useCallback, useEffect, useEffectEvent, useMemo, useRef, useStat
 import {
   AccessibilityInfo,
   FlatList,
-  KeyboardAvoidingView,
   Platform,
   StyleSheet,
 } from 'react-native';
+import { KeyboardAvoidingView } from 'react-native-keyboard-controller';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { RootStackParamList } from '@/app/navigation/types';

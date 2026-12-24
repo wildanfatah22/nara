@@ -4,6 +4,7 @@ import { StatusBar } from 'expo-status-bar';
 import NetInfo from '@react-native-community/netinfo';
 import { focusManager, onlineManager, QueryClientProvider } from '@tanstack/react-query';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
+import { KeyboardProvider } from 'react-native-keyboard-controller';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { RootNavigator } from '@/app/navigation/RootNavigator';
 import {
@@ -80,16 +81,18 @@ export default function App() {
   return (
     <GestureHandlerRootView style={styles.root}>
       <SafeAreaProvider>
-        <QueryClientProvider client={queryClient}>
-          <StatusBar style="auto" />
-          <AppErrorBoundary>
-            <RootNavigator />
-          </AppErrorBoundary>
-          <ComingSoonModal />
-          <OfflineBanner />
-          <TopToast />
-          <AppPrivacyCover />
-        </QueryClientProvider>
+        <KeyboardProvider>
+          <QueryClientProvider client={queryClient}>
+            <StatusBar style="auto" />
+            <AppErrorBoundary>
+              <RootNavigator />
+            </AppErrorBoundary>
+            <ComingSoonModal />
+            <OfflineBanner />
+            <TopToast />
+            <AppPrivacyCover />
+          </QueryClientProvider>
+        </KeyboardProvider>
       </SafeAreaProvider>
     </GestureHandlerRootView>
   );

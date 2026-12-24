@@ -25,7 +25,7 @@ Aplikasi mobile **NARA (*Sahabat Wondr*)** berbasis **React Native + TypeScript 
 | Alur bisnis inti | Transfer end-to-end: pilih penerima, inquiry, isi nominal, konfirmasi, geser, PIN 6 digit, bukti transaksi. Top-up e-wallet dengan alur yang sama. Chat NARA hanya menyiapkan draf; user tetap konfirmasi dan memasukkan PIN. |
 | Integrasi REST API, login, fitur utama | Axios + interceptor JWT dan refresh token ([`src/services/api/client.ts`](./src/services/api/client.ts)), endpoint di [`endpoints.ts`](./src/services/api/endpoints.ts). Login email + PIN atau biometrik (`/auth/login`, `/auth/biometric`). Data server lewat TanStack Query, sesi lewat Zustand `persist(immer)` di SecureStore. |
 | Konsisten dengan versi web | Mobile dan web admin memakai backend dan database yang sama. Bank tujuan transfer, provider e-wallet, quest, dan badge yang diatur admin di web dibaca aplikasi dari backend. Contohnya, provider e-wallet baru dari web langsung muncul di menu E-Wallet aplikasi. |
-| Uji di emulator/perangkat | Diuji di HP Android fisik (APK dan development build) dan iPhone lewat Expo Go. Test otomatis: 164 unit test node dan 21 suite / 71 test komponen (jest-expo). |
+| Uji di emulator/perangkat | Diuji di HP Android fisik (APK dan development build) dan iPhone lewat Expo Go. Test otomatis: 164 unit test node dan 21 suite / 72 test komponen (jest-expo). |
 | Build atau demo | APK Android dari EAS Build profil `preview` (mengarah ke backend publik), atau Expo Go untuk demo dari source. |
 | Screenshot / rekaman | Folder [`screenshots/`](./screenshots) (tabel di bawah) dan video demo di tabel atas. |
 
@@ -174,7 +174,7 @@ npm run typecheck
 # Lint (ESLint, wajib 0 error)
 npm run lint
 
-# Semua test: unit node (`test:unit`, 164 test) lalu komponen & layar jest-expo (`test:jest`, 21 suite, 71 test)
+# Semua test: unit node (`test:unit`, 164 test) lalu komponen & layar jest-expo (`test:jest`, 21 suite, 72 test)
 npm test
 npm run test:unit        # hanya utils & mock (node --test)
 npm run test:jest        # hanya komponen (jest-expo + Testing Library)
