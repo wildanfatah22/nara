@@ -19,14 +19,14 @@ export type WidgetState =
 function hasLinkedWidgetModule(): boolean {
   if (Platform.OS !== 'android') return false;
   if (Constants.executionEnvironment === ExecutionEnvironment.StoreClient) return false;
-  const turbo = TurboModuleRegistry?.get?.('RNAndroidWidget');
-  const legacy = (NativeModules as Record<string, unknown> | undefined)?.RNAndroidWidget;
+  const turbo = TurboModuleRegistry?.get?.('AndroidWidget');
+  const legacy = (NativeModules as Record<string, unknown> | undefined)?.AndroidWidget;
   return Boolean(turbo || legacy);
 }
 
 let widgetModuleAvailable: boolean | null = null;
 
-function isWidgetRuntimeSupported(): boolean {
+export function isWidgetRuntimeSupported(): boolean {
   if (widgetModuleAvailable === null) {
     widgetModuleAvailable = hasLinkedWidgetModule();
   }

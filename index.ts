@@ -1,18 +1,14 @@
-import { Platform } from 'react-native';
 import { registerRootComponent } from 'expo';
-import Constants, { ExecutionEnvironment } from 'expo-constants';
 
 import App from './App';
+import { isWidgetRuntimeSupported } from './src/widget/widgetStore';
 
 // Calls AppRegistry.registerComponent('main', () => App) and sets up the environment for both
 // Expo Go and native builds.
 registerRootComponent(App);
 
 // Android-only, and Expo Go has no widget native module: the widget exists only in our own build.
-if (
-  Platform.OS === 'android' &&
-  Constants.executionEnvironment !== ExecutionEnvironment.StoreClient
-) {
+if (isWidgetRuntimeSupported()) {
   // Synchronous require: the handler must be registered before Android asks for a redraw.
   /* eslint-disable @typescript-eslint/no-require-imports */
   const { registerWidgetTaskHandler } = require('react-native-android-widget');
