@@ -110,7 +110,9 @@ export function DashboardHeader({
                   ))}
                 </View>
               ) : null}
-              <Text style={styles.profilePillLabel}>Profil & Wrapped</Text>
+              <Text style={styles.profilePillLabel} numberOfLines={1}>
+                Profil & Wrapped
+              </Text>
               <ChevronRight size={13} color={colors.textPrimary} />
             </View>
           </View>
@@ -204,11 +206,13 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+    gap: spacing.sm,
   },
   userLeft: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.sm + 2,
+    flexShrink: 1,
   },
   avatar: {
     width: 40,
@@ -256,10 +260,13 @@ const styles = StyleSheet.create({
   },
   greetingStack: {
     gap: 4,
+    flexShrink: 1,
   },
   profilePill: {
     flexDirection: 'row',
     alignItems: 'center',
+    alignSelf: 'flex-start',
+    maxWidth: '100%',
     gap: 5,
     paddingHorizontal: spacing.sm,
     paddingVertical: 4,
@@ -270,6 +277,7 @@ const styles = StyleSheet.create({
     ...typography.micro,
     color: colors.textPrimary,
     fontWeight: '700',
+    flexShrink: 1,
   },
   pinnedBadgesRow: {
     flexDirection: 'row',
@@ -317,7 +325,8 @@ const styles = StyleSheet.create({
   iconActions: {
     flexDirection: 'row',
     alignItems: 'flex-start',
-    gap: spacing.lg,
+    gap: spacing.md,
+    flexShrink: 0,
   },
   iconBtn: {
     alignItems: 'center',
