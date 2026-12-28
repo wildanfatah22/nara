@@ -248,7 +248,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.bgPrimary,
   },
   tealHeader: {
-    backgroundColor: '#5CC9BE',
+    backgroundColor: colors.rekapHeaderTeal,
   },
   appBar: {
     flexDirection: 'row',

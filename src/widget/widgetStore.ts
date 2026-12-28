@@ -1,4 +1,4 @@
-import { Platform } from 'react-native';
+import { NativeModules, Platform, TurboModuleRegistry } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import Constants, { ExecutionEnvironment } from 'expo-constants';
 import { parseWidgetSnapshot, type WidgetSnapshot } from './snapshot';
@@ -11,9 +11,27 @@ export type WidgetState =
   | { kind: 'error' }
   | { kind: 'ready'; snapshot: WidgetSnapshot };
 
-/** Android-only, and Expo Go has no widget native module (same guard as index.ts). */
-const HAS_WIDGETS =
-  Platform.OS === 'android' && Constants.executionEnvironment !== ExecutionEnvironment.StoreClient;
+/**
+ * Android-only, and Expo Go has no linked `react-native-android-widget` native module.
+ * Check both Expo's execution environment and whether the native module is actually linked,
+ * so Expo Go never logs noisy `[widget] save/clear failed` warnings.
+ */
+function hasLinkedWidgetModule(): boolean {
+  if (Platform.OS !== 'android') return false;
+  if (Constants.executionEnvironment === ExecutionEnvironment.StoreClient) return false;
+  const turbo = TurboModuleRegistry?.get?.('AndroidWidget');
+  const legacy = (NativeModules as Record<string, unknown> | undefined)?.AndroidWidget;
+  return Boolean(turbo || legacy);
+}
+
+let widgetModuleAvailable: boolean | null = null;
+
+export function isWidgetRuntimeSupported(): boolean {
+  if (widgetModuleAvailable === null) {
+    widgetModuleAvailable = hasLinkedWidgetModule();
+  }
+  return widgetModuleAvailable;
+}
 
 /** No snapshot means nobody is logged in on this device: the widget shows its locked state. */
 export async function loadWidgetState(): Promise<WidgetState> {
@@ -27,7 +45,7 @@ export async function loadWidgetState(): Promise<WidgetState> {
 
 /** Redraws every placed NARA widget with `state`. */
 async function redrawWidgets(state: WidgetState): Promise<void> {
-  if (!HAS_WIDGETS) return;
+  if (!isWidgetRuntimeSupported()) return;
   /* eslint-disable @typescript-eslint/no-require-imports */
   const { requestWidgetUpdate } = require('react-native-android-widget');
   const { NARA_WIDGET_NAMES, renderNaraWidget } = require('./NaraWidget');

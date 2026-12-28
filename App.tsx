@@ -63,14 +63,12 @@ export default function App() {
         const backgroundedAt = backgroundedAtRef.current;
         backgroundedAtRef.current = null;
         useAuthStore.getState().setLeftAppAt(null);
-        const { isAuthenticated, logout, touchActivity } = useAuthStore.getState();
+        const { isAuthenticated, logout } = useAuthStore.getState();
         if (
           isAuthenticated &&
           shouldLogoutOnResume(backgroundedAt, Date.now(), ENV.SESSION_IDLE_TIMEOUT_MS)
         ) {
           void logout();
-        } else {
-          touchActivity();
         }
       }
     });

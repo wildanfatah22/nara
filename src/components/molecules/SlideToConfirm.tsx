@@ -35,7 +35,7 @@ export function SlideToConfirm({ label, onConfirm, disabled = false }: SlideToCo
   const translateX = useSharedValue(0);
 
   const handleLayout = (event: LayoutChangeEvent) => {
-    maxX.value = Math.max(0, event.nativeEvent.layout.width - THUMB_SIZE - TRACK_PADDING * 2);
+    maxX.set(Math.max(0, event.nativeEvent.layout.width - THUMB_SIZE - TRACK_PADDING * 2));
   };
 
   const pan = usePanGesture({
@@ -43,26 +43,29 @@ export function SlideToConfirm({ label, onConfirm, disabled = false }: SlideToCo
     activeOffsetX: [-8, 8],
     onUpdate: (event) => {
       'worklet';
-      translateX.value = Math.min(Math.max(event.translationX, 0), maxX.value);
+      translateX.set(Math.min(Math.max(event.translationX, 0), maxX.get()));
     },
     onDeactivate: () => {
       'worklet';
-      if (maxX.value > 0 && translateX.value >= maxX.value * CONFIRM_AT) {
-        translateX.value = withSpring(maxX.value, undefined, () => {
-          translateX.value = withDelay(RESET_DELAY_MS, withTiming(0));
-        });
+      const limit = maxX.get();
+      if (limit > 0 && translateX.get() >= limit * CONFIRM_AT) {
+        translateX.set(
+          withSpring(limit, undefined, () => {
+            translateX.set(withDelay(RESET_DELAY_MS, withTiming(0)));
+          })
+        );
         scheduleOnRN(onConfirm);
       } else {
-        translateX.value = withSpring(0);
+        translateX.set(withSpring(0));
       }
     },
   });
 
   const thumbStyle = useAnimatedStyle(() => ({
-    transform: [{ translateX: translateX.value }],
+    transform: [{ translateX: translateX.get() }],
   }));
   const labelStyle = useAnimatedStyle(() => ({
-    opacity: interpolate(translateX.value, [0, Math.max(maxX.value, 1) * 0.6], [1, 0], 'clamp'),
+    opacity: interpolate(translateX.get(), [0, Math.max(maxX.get(), 1) * 0.6], [1, 0], 'clamp'),
   }));
 
   return (

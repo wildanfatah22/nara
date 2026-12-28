@@ -22,11 +22,11 @@ export function renderCategoryIcon(iconKey: string, size = 18, colorOverride?: s
     case 'topup':
       return <Smartphone size={size} color={colorOverride ?? colors.brandTealPressed} />;
     case 'shopping':
-      return <ShoppingBag size={size} color={colorOverride ?? '#4B8BFF'} />;
+      return <ShoppingBag size={size} color={colorOverride ?? colors.categoryBlue} />;
     case 'health':
       return <HeartPulse size={size} color={colorOverride ?? colors.incomeGreen} />;
     case 'loan':
-      return <CreditCard size={size} color={colorOverride ?? '#64748B'} />;
+      return <CreditCard size={size} color={colorOverride ?? colors.categorySlate} />;
     case 'fee':
       return <Receipt size={size} color={colorOverride ?? colors.expenseCoral} />;
     case 'salary':

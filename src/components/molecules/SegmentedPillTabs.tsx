@@ -74,7 +74,7 @@ const styles = StyleSheet.create({
   },
   activeWhite: {
     backgroundColor: colors.bgPrimary,
-    shadowColor: '#000',
+    shadowColor: colors.shadow,
     shadowOffset: { width: 0, height: 1 },
     shadowOpacity: 0.06,
     shadowRadius: 3,

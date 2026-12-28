@@ -27,7 +27,7 @@ function getProductVisual(code: string) {
     case 'OBLIGASI_SUKUK':
       return { bg: colors.tileMint, icon: <ShieldCheck size={24} color={colors.brandTealPressed} /> };
     default:
-      return { bg: '#FDE69A', icon: <Coins size={24} color={colors.warningAmber} /> };
+      return { bg: colors.tileGold, icon: <Coins size={24} color={colors.warningAmber} /> };
   }
 }
 

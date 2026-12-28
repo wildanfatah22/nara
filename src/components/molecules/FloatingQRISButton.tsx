@@ -28,7 +28,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surfaceDark,
     alignItems: 'center',
     justifyContent: 'center',
-    shadowColor: '#000',
+    shadowColor: colors.shadow,
     shadowOffset: { width: 0, height: 6 },
     shadowOpacity: 0.22,
     shadowRadius: 10,

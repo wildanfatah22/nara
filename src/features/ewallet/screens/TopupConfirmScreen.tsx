@@ -13,12 +13,9 @@ import { useAuthStore } from '@/store/authStore';
 import { colors, radius, spacing, typography } from '@/theme';
 import { maskHolderName, maskPhoneTail } from '@/utils/ewalletLink';
 import { formatIDR } from '@/utils/formatters';
+import { createIdempotencyKey } from '@/utils/idempotency';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'TopupConfirm'>;
-
-function createIdempotencyKey(): string {
-  return `idem-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
-}
 
 /** Konfirmasi top-up for e-wallets, from the top-up form and from NARA chat alike. */
 export function TopupConfirmScreen({ navigation, route }: Props) {
@@ -163,7 +160,7 @@ const styles = StyleSheet.create({
     paddingTop: spacing.lg,
     gap: spacing.lg,
     backgroundColor: colors.bgPrimary,
-    shadowColor: '#000',
+    shadowColor: colors.shadow,
     shadowOpacity: 0.06,
     shadowRadius: 12,
     shadowOffset: { width: 0, height: -4 },

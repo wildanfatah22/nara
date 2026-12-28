@@ -66,4 +66,18 @@ describe('tier0PreClassifier', () => {
     assert.equal(unknown.intentHint, undefined);
     assert.equal(unknown.optimisticReaction.mood, 'thinking');
   });
+
+  it('uses calm reaction with no intentHint for bot frustration, profanity, or venting without banking intent', () => {
+    for (const text of ['lu bego banget', 'anjing lu', 'apasi gajelas', 'kesel banget gue']) {
+      const res = classifyTier0Command(text);
+      assert.equal(res.intentHint, undefined, text);
+      assert.equal(res.optimisticReaction.mood, 'calm', text);
+    }
+    // Real banking intent with harsh words still gets classified normally.
+    assert.equal(
+      classifyTier0Command('bego banget gue kok pengeluaran bulan ini bengkak').intentHint
+        ?.tier0Action,
+      'SPENDING_ANOMALY'
+    );
+  });
 });

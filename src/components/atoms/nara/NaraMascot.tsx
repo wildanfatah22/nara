@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import Animated, {
+  cancelAnimation,
   Easing,
   useAnimatedStyle,
   useReducedMotion,
@@ -45,7 +46,7 @@ const DEFAULT_POKE_LINES = [
 
 const BACKDROP_BG: Record<Exclude<NaraBackdrop, 'none'>, string> = {
   ivory: naraColors.ivory,
-  white: '#FFFFFF',
+  white: colors.bgPrimary,
   mist: naraColors.turquoiseMist,
 };
 
@@ -97,38 +98,51 @@ export const NaraMascot = React.memo(function NaraMascot({
 
   useEffect(() => {
     if (!animated || reducedMotion) {
-      floatY.value = 0;
-      pulseScale.value = 1;
+      cancelAnimation(floatY);
+      cancelAnimation(pulseScale);
+      floatY.set(0);
+      pulseScale.set(1);
       return;
     }
 
     if (resolved.variant === 'full') {
-      floatY.value = withRepeat(
-        withSequence(
-          withTiming(-2.5, { duration: 1200, easing: Easing.inOut(Easing.sin) }),
-          withTiming(2.5, { duration: 1200, easing: Easing.inOut(Easing.sin) })
-        ),
-        -1,
-        false
+      floatY.set(
+        withRepeat(
+          withSequence(
+            withTiming(-2.5, { duration: 1200, easing: Easing.inOut(Easing.sin) }),
+            withTiming(2.5, { duration: 1200, easing: Easing.inOut(Easing.sin) })
+          ),
+          -1,
+          false
+        )
       );
-      pulseScale.value = 1;
+      cancelAnimation(pulseScale);
+      pulseScale.set(1);
     } else {
-      floatY.value = 0;
-      pulseScale.value = withRepeat(
-        withSequence(
-          withTiming(1.04, { duration: 1100, easing: Easing.inOut(Easing.sin) }),
-          withTiming(1, { duration: 1100, easing: Easing.inOut(Easing.sin) })
-        ),
-        -1,
-        false
+      cancelAnimation(floatY);
+      floatY.set(0);
+      pulseScale.set(
+        withRepeat(
+          withSequence(
+            withTiming(1.04, { duration: 1100, easing: Easing.inOut(Easing.sin) }),
+            withTiming(1, { duration: 1100, easing: Easing.inOut(Easing.sin) })
+          ),
+          -1,
+          false
+        )
       );
     }
+
+    return () => {
+      cancelAnimation(floatY);
+      cancelAnimation(pulseScale);
+    };
   }, [animated, floatY, pulseScale, reducedMotion, resolved.variant]);
 
   const animatedStyle = useAnimatedStyle(() => ({
     transform: [
-      { translateY: floatY.value },
-      { scale: pulseScale.value * tapScale.value },
+      { translateY: floatY.get() },
+      { scale: pulseScale.get() * tapScale.get() },
     ],
   }));
 
@@ -270,7 +284,7 @@ const styles = StyleSheet.create({
     paddingVertical: spacing.xs + 2,
     borderRadius: radius.md,
     zIndex: 30,
-    shadowColor: '#000',
+    shadowColor: colors.shadow,
     shadowOffset: { width: 0, height: 3 },
     shadowOpacity: 0.18,
     shadowRadius: 5,

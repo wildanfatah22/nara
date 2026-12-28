@@ -177,7 +177,7 @@ export function QrisScannerScreen({ navigation }: Props) {
         style={({ pressed }) => [styles.crossBorderBanner, pressed && styles.pressed]}
       >
         <View style={styles.bannerLeft}>
-          <Globe size={18} color="#0D7D72" />
+          <Globe size={18} color={colors.tealInkDeep} />
           <Text style={styles.bannerText} numberOfLines={1}>
             <Text style={styles.bannerBold}>Baru:</Text> scan QR juga bisa di
             negara-negara ini.
@@ -257,7 +257,7 @@ export function QrisScannerScreen({ navigation }: Props) {
 const styles = StyleSheet.create({
   root: {
     flex: 1,
-    backgroundColor: '#161D22',
+    backgroundColor: colors.scannerBg,
   },
   cameraArea: {
     flex: 1,

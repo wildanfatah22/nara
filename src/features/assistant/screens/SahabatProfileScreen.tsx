@@ -1,41 +1,21 @@
 import React, { useMemo, useState } from 'react';
-import {
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  View,
-} from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import {
-  Check,
-  Flame,
-  Plus,
-  ShieldCheck,
-  Trophy,
-} from 'lucide-react-native';
+import { Trophy } from 'lucide-react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { RootStackParamList } from '@/app/navigation/types';
-import {
-  BottomSheetModal,
-  NaraMascot,
-  PrimaryButton,
-  QueryErrorState,
-  ScreenHeader,
-  SheetHandle,
-  SkeletonShimmer,
-} from '@/components';
+import { PrimaryButton, QueryErrorState, ScreenHeader, SkeletonShimmer } from '@/components';
+import { FEATURES } from '@/config/features';
 import type { BadgeCategory, BadgeItem } from '@/services/api/types';
 import { useAuthStore } from '@/store/authStore';
 import { useUiStore } from '@/store/uiStore';
-import { colors, naraColors, radius, spacing, typography } from '@/theme';
+import { colors, radius, spacing, typography } from '@/theme';
 import { formatPeriodMonthYear } from '@/utils/periodUtils';
-import { ENV } from '@/config/env';
-import { FEATURES } from '@/config/features';
 import { BADGE_TIER_LABEL, BadgeIcon } from '../components/BadgeIcon';
+import { BadgeShowcaseCard } from '../components/profile/BadgeShowcaseCard';
+import { BadgeSlotPickerSheet } from '../components/profile/BadgeSlotPickerSheet';
+import { RpgHeroCard } from '../components/profile/RpgHeroCard';
 import { useRewardsActions, useRewardsWallet } from '../hooks/useRewards';
-import { resolveAssistantCapabilities } from '../utils/assistantCapabilities';
-import { getNaraReactionForScreen } from '../utils/naraStateMapper';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'SahabatProfile'>;
 type CategoryFilter = 'ALL' | BadgeCategory;
@@ -47,7 +27,6 @@ const CATEGORY_FILTERS: { key: CategoryFilter; label: string }[] = [
   { key: 'GROWTH', label: 'Growth' },
   { key: 'SOSIAL', label: 'Sosial' },
 ];
-
 
 export function SahabatProfileScreen({ navigation }: Props) {
   const user = useAuthStore((s) => s.user);
@@ -66,10 +45,7 @@ export function SahabatProfileScreen({ navigation }: Props) {
 
   const profile = rewardsWallet?.profile;
   const badges = useMemo(() => rewardsWallet?.badges ?? [], [rewardsWallet?.badges]);
-  const unlockedBadges = useMemo(
-    () => badges.filter((b) => b.unlocked),
-    [badges]
-  );
+  const unlockedBadges = useMemo(() => badges.filter((b) => b.unlocked), [badges]);
 
   const pinnedSlots = useMemo<(BadgeItem | null)[]>(() => {
     const ids = profile?.pinnedBadgeIds ?? [];
@@ -81,15 +57,9 @@ export function SahabatProfileScreen({ navigation }: Props) {
 
   const filteredBadges = useMemo(
     () =>
-      categoryFilter === 'ALL'
-        ? badges
-        : badges.filter((b) => b.category === categoryFilter),
+      categoryFilter === 'ALL' ? badges : badges.filter((b) => b.category === categoryFilter),
     [badges, categoryFilter]
   );
-
-  const xpRatio = profile
-    ? Math.min(1, profile.xp / Math.max(1, profile.nextLevelXp))
-    : 0;
 
   const handleAssignSlot = (slotIdx: number, badgeId: string | null) => {
     if (!profile) return;
@@ -148,133 +118,22 @@ export function SahabatProfileScreen({ navigation }: Props) {
           </View>
         ) : (
           <>
-            {/* RPG Character Sheet Card */}
-            <View style={styles.heroCard}>
-              <View style={styles.heroTopRow}>
-                <View style={styles.avatarRing}>
-                  <View style={styles.avatarInner}>
-                    <Text style={styles.avatarInitials}>
-                      {user?.initials ?? 'NP'}
-                    </Text>
-                  </View>
-                  <View style={styles.levelBadge}>
-                    <Text style={styles.levelBadgeText}>Lv.{profile.level}</Text>
-                  </View>
-                </View>
+            <RpgHeroCard
+              profile={profile}
+              fullName={user?.fullName ?? '-'}
+              initials={user?.initials ?? 'NP'}
+            />
 
-                <View style={styles.heroIdentity}>
-                  <Text style={styles.userName}>{user?.fullName ?? '-'}</Text>
-                  <View style={styles.classPill}>
-                    <NaraMascot variant="head" size={20} backdrop="ivory" />
-                    <Text style={styles.classTitle}>{profile.financialClass.title}</Text>
-                  </View>
-                  <Text style={styles.classDesc}>{profile.financialClass.description}</Text>
-                </View>
-              </View>
+            <BadgeShowcaseCard
+              pinnedSlots={pinnedSlots}
+              disabled={isBadgeUpdatePending}
+              onSelectSlot={setActiveSlotIdx}
+            />
 
-              {/* XP Progress Bar */}
-              <View style={styles.xpWrap}>
-                <View style={styles.xpLabelRow}>
-                  <Text style={styles.xpText}>
-                    XP Kebiasaan Sehat: {profile.xp} / {profile.nextLevelXp} XP
-                  </Text>
-                  <View style={styles.streakChip}>
-                    <Flame size={13} color={colors.brandOrangeDark} />
-                    <Text style={styles.streakText}>{profile.streakDays} hari streak</Text>
-                  </View>
-                </View>
-
-                <View style={styles.xpTrack}>
-                  <View
-                    style={[
-                      styles.xpFill,
-                      { width: `${Math.max(8, Math.round(xpRatio * 100))}%` },
-                    ]}
-                  />
-                </View>
-
-                <View style={styles.healthyNoteRow}>
-                  <ShieldCheck size={14} color={colors.incomeGreen} />
-                  <Text style={styles.healthyNoteText}>
-                    {resolveAssistantCapabilities(ENV.USE_MOCK_API).splitBill
-                      ? 'XP naik dari quest, Split Bill, Jadwal Rutin & voucher, bukan dari besar belanja'
-                      : 'XP naik dari quest, badge & kebiasaan sehat, bukan dari besar belanja'}
-                  </Text>
-                </View>
-
-                <View style={styles.naraCompanionRow}>
-                  <NaraMascot
-                    variant="full"
-                    mood={getNaraReactionForScreen('profile_rpg').mood}
-                    pose={getNaraReactionForScreen('profile_rpg').pose}
-                    size={96}
-                    backdrop="ivory"
-                    animated
-                    interactive
-                    accessibilityLabel="Karakter NARA interaktif di Profil RPG"
-                  />
-                  <View style={styles.naraCompanionTextWrap}>
-                    <Text style={styles.naraCompanionTitle}>Pendamping Perjalanan RPG</Text>
-                    <Text style={styles.naraCompanionSub}>
-                      {getNaraReactionForScreen('profile_rpg').captionHint} bersama NARA!
-                    </Text>
-                  </View>
-                </View>
-              </View>
-            </View>
-
-            {/* 3-Slot Pinned Showcase */}
-            <View style={styles.sectionCard}>
-              <View style={styles.sectionHeader}>
-                <View>
-                  <Text style={styles.sectionTitle}>Rak Pajangan Badge (3 Slot)</Text>
-                  <Text style={styles.sectionSub}>
-                    Ketuk slot untuk mengganti badge yang tampil di beranda
-                  </Text>
-                </View>
-              </View>
-
-              <View style={styles.slotsRow}>
-                {pinnedSlots.map((badge, idx) => (
-                  <Pressable
-                    key={`slot-${idx}`}
-                    onPress={() => setActiveSlotIdx(idx)}
-                    disabled={isBadgeUpdatePending}
-                    style={({ pressed }) => [styles.slotBox, pressed && styles.pressed]}
-                  >
-                    {badge ? (
-                      <>
-                        <BadgeIcon
-                          iconKey={badge.iconKey}
-                          tier={badge.tier}
-                          unlocked
-                          size="lg"
-                        />
-                        <Text style={styles.slotBadgeTitle} numberOfLines={2}>
-                          {badge.title}
-                        </Text>
-                        <Text style={styles.slotTier}>{BADGE_TIER_LABEL[badge.tier]}</Text>
-                      </>
-                    ) : (
-                      <>
-                        <View style={styles.emptySlotCircle}>
-                          <Plus size={20} color={colors.textMuted} />
-                        </View>
-                        <Text style={styles.emptySlotLabel}>Pilih Badge</Text>
-                      </>
-                    )}
-                  </Pressable>
-                ))}
-              </View>
-            </View>
-
-            {/* Badge Collection with Category Filter & Locked Silhouettes */}
             <View style={styles.collectionSection}>
-              <View style={styles.collectionHeader}>
-                <Text style={styles.sectionTitle}>
-                  Koleksi Pencapaian ({unlockedBadges.length}/{badges.length})
-                </Text>
-              </View>
+              <Text style={styles.sectionTitle}>
+                Koleksi Pencapaian ({unlockedBadges.length}/{badges.length})
+              </Text>
 
               <ScrollView
                 horizontal
@@ -287,10 +146,7 @@ export function SahabatProfileScreen({ navigation }: Props) {
                     <Pressable
                       key={cat.key}
                       onPress={() => setCategoryFilter(cat.key)}
-                      style={[
-                        styles.filterChip,
-                        selected && styles.filterChipActive,
-                      ]}
+                      style={[styles.filterChip, selected && styles.filterChipActive]}
                     >
                       <Text
                         style={[
@@ -393,59 +249,13 @@ export function SahabatProfileScreen({ navigation }: Props) {
         )}
       </ScrollView>
 
-      {/* Slot Badge Picker Modal */}
-      <BottomSheetModal
-        visible={activeSlotIdx !== null}
+      <BadgeSlotPickerSheet
+        activeSlotIdx={activeSlotIdx}
+        currentSlotBadge={activeSlotIdx !== null ? pinnedSlots[activeSlotIdx] ?? null : null}
+        unlockedBadges={unlockedBadges}
+        onAssign={handleAssignSlot}
         onClose={() => setActiveSlotIdx(null)}
-        sheetStyle={styles.modalSheet}
-        extraBottomPadding={0}
-      >
-        <SheetHandle />
-        <Text style={styles.modalTitle}>
-          Pilih Badge untuk Slot {(activeSlotIdx ?? 0) + 1}
-        </Text>
-
-        <ScrollView contentContainerStyle={styles.modalList}>
-          {activeSlotIdx !== null && pinnedSlots[activeSlotIdx] ? (
-            <Pressable
-              onPress={() => handleAssignSlot(activeSlotIdx, null)}
-              style={styles.pickerRow}
-            >
-              <Text style={styles.clearSlotText}>Kosongkan Slot Ini</Text>
-            </Pressable>
-          ) : null}
-
-          {unlockedBadges.map((bdg) => {
-            const isSelectedInSlot =
-              activeSlotIdx !== null && pinnedSlots[activeSlotIdx]?.id === bdg.id;
-            return (
-              <Pressable
-                key={bdg.id}
-                onPress={() =>
-                  activeSlotIdx !== null && handleAssignSlot(activeSlotIdx, bdg.id)
-                }
-                style={styles.pickerRow}
-              >
-                <BadgeIcon
-                  iconKey={bdg.iconKey}
-                  tier={bdg.tier}
-                  unlocked
-                  size="md"
-                />
-                <View style={styles.pickerInfo}>
-                  <Text style={styles.badgeTitle}>{bdg.title}</Text>
-                  <Text style={styles.badgeDesc} numberOfLines={1}>
-                    {BADGE_TIER_LABEL[bdg.tier]}: {bdg.description}
-                  </Text>
-                </View>
-                {isSelectedInSlot ? (
-                  <Check size={18} color={colors.brandTealPressed} />
-                ) : null}
-              </Pressable>
-            );
-          })}
-        </ScrollView>
-      </BottomSheetModal>
+      />
     </SafeAreaView>
   );
 }
@@ -481,206 +291,12 @@ const styles = StyleSheet.create({
   skeletonWrap: {
     gap: spacing.md,
   },
-  heroCard: {
-    borderRadius: radius.lg,
-    padding: spacing.lg,
-    backgroundColor: colors.bgPrimary,
-    borderWidth: 1,
-    borderColor: colors.borderLight,
-    gap: spacing.md,
-  },
-  heroTopRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.md,
-  },
-  avatarRing: {
-    width: 68,
-    height: 68,
-    borderRadius: 34,
-    borderWidth: 2.5,
-    borderColor: colors.brandTeal,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: colors.infoMint,
-    position: 'relative',
-  },
-  avatarInner: {
-    width: 56,
-    height: 56,
-    borderRadius: 28,
-    backgroundColor: colors.bgPrimary,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  avatarInitials: {
-    ...typography.h2,
-    color: colors.textPrimary,
-  },
-  levelBadge: {
-    position: 'absolute',
-    bottom: -6,
-    paddingHorizontal: 8,
-    paddingVertical: 1,
-    borderRadius: radius.pill,
-    backgroundColor: colors.brandLime,
-    borderWidth: 1,
-    borderColor: colors.bgPrimary,
-  },
-  levelBadgeText: {
-    ...typography.micro,
-    fontWeight: '800',
-    color: colors.textPrimary,
-  },
-  heroIdentity: {
-    flex: 1,
-    gap: 4,
-  },
-  userName: {
-    ...typography.h3,
-    color: colors.textPrimary,
-  },
-  classPill: {
-    alignSelf: 'flex-start',
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-    paddingHorizontal: spacing.sm + 2,
-    paddingVertical: 2,
-    borderRadius: radius.pill,
-    backgroundColor: colors.brandLime,
-  },
-  classTitle: {
-    ...typography.micro,
-    fontWeight: '700',
-    color: colors.textPrimary,
-  },
-  classDesc: {
-    ...typography.caption,
-    color: colors.textSecondary,
-  },
-  xpWrap: {
-    gap: spacing.xs + 2,
-    paddingTop: spacing.xs,
-    borderTopWidth: 1,
-    borderTopColor: colors.bgSecondary,
-  },
-  xpLabelRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: spacing.sm,
-  },
-  xpText: {
-    ...typography.captionMedium,
-    color: colors.textPrimary,
-    fontWeight: '700',
-  },
-  streakChip: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 3,
-    paddingHorizontal: spacing.sm,
-    paddingVertical: 2,
-    borderRadius: radius.pill,
-    backgroundColor: colors.tileOrange,
-  },
-  streakText: {
-    ...typography.micro,
-    color: colors.brandOrangeDark,
-    fontWeight: '700',
-  },
-  xpTrack: {
-    height: 9,
-    borderRadius: 4.5,
-    backgroundColor: colors.surfaceMuted,
-    overflow: 'hidden',
-  },
-  xpFill: {
-    height: '100%',
-    borderRadius: 4.5,
-    backgroundColor: colors.brandTealPressed,
-  },
-  healthyNoteRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 5,
-  },
-  healthyNoteText: {
-    ...typography.micro,
-    color: colors.textSecondary,
-    flex: 1,
-  },
-  sectionCard: {
-    borderRadius: radius.lg,
-    padding: spacing.lg,
-    backgroundColor: colors.bgPrimary,
-    borderWidth: 1,
-    borderColor: colors.borderLight,
-    gap: spacing.md,
-  },
-  sectionHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-  },
   sectionTitle: {
     ...typography.bodyBold,
     color: colors.textPrimary,
   },
-  sectionSub: {
-    ...typography.caption,
-    color: colors.textSecondary,
-    marginTop: 2,
-  },
-  slotsRow: {
-    flexDirection: 'row',
-    gap: spacing.sm,
-  },
-  slotBox: {
-    flex: 1,
-    borderRadius: radius.md,
-    borderWidth: 1,
-    borderColor: colors.borderLight,
-    backgroundColor: colors.bgSecondary,
-    paddingVertical: spacing.md,
-    paddingHorizontal: spacing.xs + 2,
-    alignItems: 'center',
-    gap: spacing.xs,
-    minHeight: 118,
-    justifyContent: 'center',
-  },
-  slotBadgeTitle: {
-    ...typography.micro,
-    color: colors.textPrimary,
-    fontWeight: '700',
-    textAlign: 'center',
-  },
-  slotTier: {
-    ...typography.micro,
-    color: colors.textSecondary,
-  },
-  emptySlotCircle: {
-    width: 54,
-    height: 54,
-    borderRadius: 27,
-    borderWidth: 1.5,
-    borderStyle: 'dashed',
-    borderColor: colors.textMuted,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  emptySlotLabel: {
-    ...typography.micro,
-    color: colors.textMuted,
-  },
   collectionSection: {
     gap: spacing.md,
-  },
-  collectionHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
   },
   filterRow: {
     gap: spacing.xs + 2,
@@ -789,61 +405,6 @@ const styles = StyleSheet.create({
     ...typography.micro,
     color: colors.textSecondary,
     fontWeight: '700',
-  },
-  modalSheet: {
-    maxHeight: '68%',
-    paddingHorizontal: spacing.lg,
-    paddingTop: spacing.sm,
-    gap: spacing.md,
-  },
-  modalTitle: {
-    ...typography.h3,
-    color: colors.textPrimary,
-  },
-  modalList: {
-    gap: spacing.sm,
-    paddingBottom: spacing.md,
-  },
-  pickerRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.md,
-    paddingVertical: spacing.sm,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.bgSecondary,
-  },
-  pickerInfo: {
-    flex: 1,
-    gap: 2,
-  },
-  clearSlotText: {
-    ...typography.bodyMedium,
-    color: colors.expenseCoral,
-  },
-  naraCompanionRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.md,
-    marginTop: spacing.xs,
-    padding: spacing.sm + 2,
-    borderRadius: radius.md,
-    backgroundColor: naraColors.ivory,
-    borderWidth: 1,
-    borderColor: naraColors.ivorySand,
-  },
-  naraCompanionTextWrap: {
-    flex: 1,
-    gap: 2,
-  },
-  naraCompanionTitle: {
-    ...typography.captionMedium,
-    color: naraColors.navy,
-    fontWeight: '700',
-  },
-  naraCompanionSub: {
-    ...typography.caption,
-    color: colors.textSecondary,
-    lineHeight: 17,
   },
   pressed: {
     opacity: 0.78,

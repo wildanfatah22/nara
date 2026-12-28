@@ -9,6 +9,7 @@ import {
   type ViewStyle,
 } from 'react-native';
 import Animated, {
+  cancelAnimation,
   Easing,
   useAnimatedStyle,
   useSharedValue,
@@ -36,15 +37,21 @@ export function RevealBlock({ show, delayMs = 0, style, children }: RevealBlockP
   const progress = useSharedValue(0);
 
   useEffect(() => {
-    progress.value = show
-      ? withDelay(delayMs, withTiming(1, { duration: 420, easing: Easing.out(Easing.cubic) }))
-      : withTiming(0, { duration: 160 });
+    progress.set(
+      show
+        ? withDelay(delayMs, withTiming(1, { duration: 420, easing: Easing.out(Easing.cubic) }))
+        : withTiming(0, { duration: 160 })
+    );
+    return () => cancelAnimation(progress);
   }, [delayMs, progress, show]);
 
-  const animatedStyle = useAnimatedStyle(() => ({
-    opacity: progress.value,
-    transform: [{ translateY: (1 - progress.value) * 18 }],
-  }));
+  const animatedStyle = useAnimatedStyle(() => {
+    const value = progress.get();
+    return {
+      opacity: value,
+      transform: [{ translateY: (1 - value) * 18 }],
+    };
+  });
 
   return (
     <Animated.View pointerEvents={show ? 'auto' : 'none'} style={[animatedStyle, style]}>
@@ -64,14 +71,17 @@ export function QuestionText({ text, beat, color }: QuestionTextProps) {
   const offset = useSharedValue(QUESTION_START_OFFSET);
 
   useEffect(() => {
-    offset.value = withTiming(beat >= 1 ? 0 : QUESTION_START_OFFSET, {
-      duration: 520,
-      easing: Easing.out(Easing.cubic),
-    });
+    offset.set(
+      withTiming(beat >= 1 ? 0 : QUESTION_START_OFFSET, {
+        duration: 520,
+        easing: Easing.out(Easing.cubic),
+      })
+    );
+    return () => cancelAnimation(offset);
   }, [beat, offset]);
 
   const animatedStyle = useAnimatedStyle(() => ({
-    transform: [{ translateY: offset.value }],
+    transform: [{ translateY: offset.get() }],
   }));
 
   return (

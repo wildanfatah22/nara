@@ -78,22 +78,25 @@ export function SplashScreen({ navigation }: Props) {
   ]);
 
   const accentStyle = useAnimatedStyle(() => ({
-    opacity: accentOpacity.value,
-    transform: [{ scale: accentScale.value }],
+    opacity: accentOpacity.get(),
+    transform: [{ scale: accentScale.get() }],
   }));
 
-  const naraStyle = useAnimatedStyle(() => ({
-    opacity: naraOpacity.value,
-    transform: [
-      { translateY: naraLift.value },
-      { scaleY: naraSquash.value },
-      { scaleX: 2 - naraSquash.value },
-    ],
-  }));
+  const naraStyle = useAnimatedStyle(() => {
+    const squash = naraSquash.get();
+    return {
+      opacity: naraOpacity.get(),
+      transform: [
+        { translateY: naraLift.get() },
+        { scaleY: squash },
+        { scaleX: 2 - squash },
+      ],
+    };
+  });
 
   const shadowStyle = useAnimatedStyle(() => ({
-    opacity: naraOpacity.value * 0.55,
-    transform: [{ scaleX: 1 - naraLift.value / 120 }],
+    opacity: naraOpacity.get() * 0.55,
+    transform: [{ scaleX: 1 - naraLift.get() / 120 }],
   }));
 
   return (

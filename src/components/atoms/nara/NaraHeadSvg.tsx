@@ -1,5 +1,6 @@
 import React, { useEffect, useId } from 'react';
 import Animated, {
+  cancelAnimation,
   useAnimatedProps,
   useSharedValue,
   withDelay,
@@ -89,22 +90,26 @@ function NaraHeadGroup({
 
   useEffect(() => {
     if (!animated || mood === 'calm') {
-      blinkScaleY.value = 1;
+      cancelAnimation(blinkScaleY);
+      blinkScaleY.set(1);
       return;
     }
 
-    blinkScaleY.value = withRepeat(
-      withSequence(
-        withDelay(3400, withTiming(0.08, { duration: 75 })),
-        withTiming(1, { duration: 95 })
-      ),
-      -1,
-      false
+    blinkScaleY.set(
+      withRepeat(
+        withSequence(
+          withDelay(3400, withTiming(0.08, { duration: 75 })),
+          withTiming(1, { duration: 95 })
+        ),
+        -1,
+        false
+      )
     );
+    return () => cancelAnimation(blinkScaleY);
   }, [animated, blinkScaleY, mood]);
 
   const eyesAnimatedProps = useAnimatedProps(() => ({
-    transform: [{ translateY: 72.5 * (1 - blinkScaleY.value) }, { scaleY: blinkScaleY.value }],
+    transform: [{ translateY: 72.5 * (1 - blinkScaleY.get()) }, { scaleY: blinkScaleY.get() }],
   }));
   const renderBrows = () => {
     switch (mood) {

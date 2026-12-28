@@ -193,7 +193,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     padding: spacing.lg,
-    backgroundColor: '#C5F1E9',
+    backgroundColor: colors.portfolioMint,
   },
   summaryTextWrap: {
     gap: 4,
