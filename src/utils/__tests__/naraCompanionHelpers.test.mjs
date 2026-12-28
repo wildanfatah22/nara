@@ -193,8 +193,8 @@ describe('naraCompanionHelpers', () => {
   });
 
   it('returns contextual follow-up chips for supported assistant intents', () => {
-    assert.equal(getFollowUpChipsForIntent('MUTATION_QUERY').length, 3);
-    assert.equal(getFollowUpChipsForIntent('SPENDING_ANOMALY')[0].target, 'REWARDS');
+    assert.equal(getFollowUpChipsForIntent('MUTATION_QUERY').length, 4);
+    assert.ok(getFollowUpChipsForIntent('SPENDING_ANOMALY').some((chip) => chip.target === 'REWARDS'));
     assert.equal(getFollowUpChipsForIntent('DISAMBIGUATION').length, 0);
   });
 
@@ -205,14 +205,20 @@ describe('naraCompanionHelpers', () => {
     });
     assert.deepEqual(
       withSuggestions.map((chip) => chip.prompt),
-      ['Transfer ke Budi 200rb', 'Isi OVO 100rb', 'Cek progres quest aku', 'Menu']
+      [
+        'Transfer ke Budi 200rb',
+        'Isi OVO 100rb',
+        'Apa saja fitur NARA?',
+        'Cek progres quest aku',
+        'Menu',
+      ]
     );
 
     const noContacts = getFollowUpChipsForIntent('OUT_OF_SCOPE', {
       transferPrompts: [],
       topupPrompt: null,
     });
-    assert.deepEqual(noContacts.map((chip) => chip.id), ['fu_quest', 'fu_menu']);
+    assert.deepEqual(noContacts.map((chip) => chip.id), ['fu_faq_nara', 'fu_quest', 'fu_menu']);
   });
 
   it('always leaves a next step: the menu chip, except under the full menu list', () => {
@@ -220,7 +226,7 @@ describe('naraCompanionHelpers', () => {
     const oneMenu = { kind: 'NAVIGATION', shortcuts: [{ id: 'CREDIT_CARD', label: 'Kartu Kredit' }] };
     assert.deepEqual(
       getFollowUpChipsForIntent('NAVIGATION', suggestions, oneMenu).map((chip) => chip.id),
-      ['fu_trf', 'fu_menu']
+      ['fu_trf', 'fu_faq_bifast', 'fu_menu']
     );
 
     const fullList = {

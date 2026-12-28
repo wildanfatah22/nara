@@ -68,5 +68,14 @@ describe('voiceErrorMapper', () => {
     const netFeedback = formatVoiceErrorFeedback(netErr);
     assert.equal(netFeedback.userBubbleText, 'Koneksi pesan suara terputus');
     assert.match(netFeedback.assistantReplyText, /jaringan/i);
+
+    const tooLarge = new ApiClientError(
+      'Ukuran rekaman suara terlalu besar (maksimal 5 MB). Coba rekam lebih singkat, ya.',
+      400,
+      'AUDIO_TOO_LARGE'
+    );
+    const largeFeedback = formatVoiceErrorFeedback(tooLarge);
+    assert.equal(largeFeedback.userBubbleText, 'Rekaman suara terlalu besar');
+    assert.match(largeFeedback.assistantReplyText, /5 MB/);
   });
 });

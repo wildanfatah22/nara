@@ -52,6 +52,13 @@ export function formatVoiceErrorFeedback(
             err.message ||
             'Layanan transkripsi suara belum aktif di server. Kamu tetap bisa mengetik perintah langsung di chat.',
         };
+      case 'AUDIO_TOO_LARGE':
+        return {
+          userBubbleText: sim || 'Rekaman suara terlalu besar',
+          assistantReplyText:
+            err.message ||
+            'Ukuran rekaman suara terlalu besar (maksimal 5 MB). Coba rekam lebih singkat, ya.',
+        };
       case 'VALIDATION_ERROR':
         return {
           userBubbleText: sim || 'Audio suara tidak terbaca',

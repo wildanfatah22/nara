@@ -1,6 +1,8 @@
 import React from 'react';
 import { Text, View } from 'react-native';
+import { ENV } from '@/config/env';
 import { formatIDR } from '@/utils/formatters';
+import { resolveAssistantCapabilities } from '../../../utils/assistantCapabilities';
 import { CountUpNumber, GlassCard, QuestionText, RevealBlock, WrappedCtaButton } from '../primitives';
 import { WRAPPED_TEXT_SUB, wrappedLayout, wrappedText } from '../wrappedTheme';
 import type { WrappedSlideProps } from './types';
@@ -34,7 +36,9 @@ export function PartnerSlide({
       <RevealBlock show={beat >= 2} style={wrappedLayout.answerBlock}>
         <GlassCard>
           <Text style={{ fontSize: 12, lineHeight: 18, textAlign: 'center', color: WRAPPED_TEXT_SUB }}>
-            Cocok banget buat fitur Transfer Cepat atau Split Bill lewat Sahabat Wondr!
+            {resolveAssistantCapabilities(ENV.USE_MOCK_API).splitBill
+              ? 'Cocok banget buat fitur Transfer Cepat atau Split Bill lewat Sahabat Wondr!'
+              : 'Cocok banget buat fitur Transfer Cepat lewat Sahabat Wondr!'}
           </Text>
         </GlassCard>
         <WrappedCtaButton
