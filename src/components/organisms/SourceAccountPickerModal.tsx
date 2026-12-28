@@ -163,13 +163,7 @@ export function SourceAccountPickerModal({
             <View style={[styles.accountCard, styles.accountCardDisabled]}>
               <View style={styles.accountInfo}>
                 <Text style={[styles.productName, styles.mutedText]}>
-                  BNI Visa Platinum
-                </Text>
-                <Text style={[styles.accountNumber, styles.mutedText]}>
-                  4000 12** **** 9999
-                </Text>
-                <Text style={[styles.balancePrefix, styles.mutedText]}>
-                  Tidak tersedia untuk jenis transaksi ini
+                  Belum ada kartu kredit
                 </Text>
               </View>
             </View>

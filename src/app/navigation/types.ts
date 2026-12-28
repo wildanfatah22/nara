@@ -89,6 +89,8 @@ export type RootStackParamList = {
     fromChat?: boolean;
     /** Shown as "Biaya {label}" (the receipt itself carries no method). */
     methodLabel?: string;
+    /** Non-transfer debits (top-up, bill, QRIS) reuse this receipt; absent = plain transfer. */
+    kind?: NonNullable<TransferDraft['assistantContext']>['kind'];
   };
   EwalletList: undefined;
   EwalletLink: { providerCode: string; providerName?: string };

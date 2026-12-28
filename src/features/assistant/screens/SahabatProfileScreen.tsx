@@ -30,9 +30,11 @@ import { useAuthStore } from '@/store/authStore';
 import { useUiStore } from '@/store/uiStore';
 import { colors, naraColors, radius, spacing, typography } from '@/theme';
 import { formatPeriodMonthYear } from '@/utils/periodUtils';
+import { ENV } from '@/config/env';
 import { FEATURES } from '@/config/features';
 import { BADGE_TIER_LABEL, BadgeIcon } from '../components/BadgeIcon';
 import { useRewardsActions, useRewardsWallet } from '../hooks/useRewards';
+import { resolveAssistantCapabilities } from '../utils/assistantCapabilities';
 import { getNaraReactionForScreen } from '../utils/naraStateMapper';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'SahabatProfile'>;
@@ -194,7 +196,9 @@ export function SahabatProfileScreen({ navigation }: Props) {
                 <View style={styles.healthyNoteRow}>
                   <ShieldCheck size={14} color={colors.incomeGreen} />
                   <Text style={styles.healthyNoteText}>
-                    XP naik dari Quest hemat, Split Bill, Jadwal Rutin & Voucher (bukan boros)
+                    {resolveAssistantCapabilities(ENV.USE_MOCK_API).splitBill
+                      ? 'XP naik dari quest, Split Bill, Jadwal Rutin & voucher, bukan dari besar belanja'
+                      : 'XP naik dari quest, badge & kebiasaan sehat, bukan dari besar belanja'}
                   </Text>
                 </View>
 

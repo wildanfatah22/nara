@@ -55,7 +55,9 @@ export function TopUpSection({ ewallets, onPressProvider, onLongPressLinked }: T
               <View style={styles.linkedBottom}>
                 <Text style={styles.providerTitle}>{item.providerName}</Text>
                 <Text style={styles.subLabel}>Saldo:</Text>
-                <Text style={styles.balanceText}>{formatIDR(item.balance ?? 0)}</Text>
+                <Text style={styles.balanceText} numberOfLines={1} adjustsFontSizeToFit>
+                  {formatIDR(item.balance ?? 0)}
+                </Text>
               </View>
             </Pressable>
           );

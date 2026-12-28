@@ -103,11 +103,10 @@ export function NotificationsSheet({
               <AlertTriangle size={18} color={colors.expenseCoral} />
             </View>
             <View style={styles.itemBody}>
-              <Text style={styles.itemTitle}>
-                Peringatan Pengeluaran Makanan & Minuman
-              </Text>
+              {/* Not computed here: the chat runs the real baseline check after the tap. */}
+              <Text style={styles.itemTitle}>Cek pengeluaran bulan ini</Text>
               <Text style={styles.itemSub}>
-                Bulan ini naik signifikan dibanding baseline. Tap untuk analisis Sahabat Wondr.
+                Tap supaya NARA cek kategori yang naik dibanding biasanya.
               </Text>
             </View>
             <ChevronRight size={18} color={colors.textSecondary} />
@@ -153,11 +152,11 @@ export function NotificationsSheet({
             </View>
             <View style={styles.itemBody}>
               <Text style={styles.itemTitle}>
-                {activeOrOfferedQuests.length} Quest Hemat &{' '}
+                {activeOrOfferedQuests.length} Quest &{' '}
                 {availableVouchers.length} Voucher Aktif
               </Text>
               <Text style={styles.itemSub}>
-                Pantau batas pengeluaran quest dan tukarkan voucher saat bayar QRIS.
+                Lihat progres quest dan voucher yang bisa kamu klaim.
               </Text>
             </View>
             <ChevronRight size={18} color={colors.textSecondary} />

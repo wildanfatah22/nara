@@ -91,4 +91,36 @@ describe('TransferSuccessScreen', () => {
     expect(screen.getByText('Stempel quest bertambah')).toBeTruthy();
     expect(screen.getByText('2 lagi untuk klaim voucher')).toBeTruthy();
   });
+
+  it('points to the voucher when the action quest is done but not claimed', async () => {
+    mockRewards.data = {
+      quests: [
+        { id: 'q1', questType: 'ACTION_COUNT', status: 'COMPLETED', targetCount: 3, currentCount: 4 },
+      ],
+    };
+    await renderSuccess();
+    expect(screen.getByText('Quest selesai')).toBeTruthy();
+    expect(screen.getByText('Voucher siap diklaim')).toBeTruthy();
+  });
+
+  it('names a top-up as a top-up and has no recipient to save', async () => {
+    await renderSuccess({ kind: 'EWALLET' });
+    expect(screen.getByText('Isi saldo berhasil')).toBeTruthy();
+    expect(screen.queryByText('Simpan penerima')).toBeNull();
+
+    await renderSuccess();
+    expect(screen.getByText('Transfer berhasil')).toBeTruthy();
+    expect(screen.getByText('Simpan penerima')).toBeTruthy();
+  });
+
+  it('does not promise a stamp when no action quest is running', async () => {
+    mockRewards.data = {
+      quests: [
+        { id: 'q1', questType: 'ACTION_COUNT', status: 'CLAIMED', targetCount: 3, currentCount: 4 },
+      ],
+    };
+    await renderSuccess();
+    expect(screen.queryByText(/stempel quest/i)).toBeNull();
+    expect(screen.getByText('Lihat quest dan reward')).toBeTruthy();
+  });
 });

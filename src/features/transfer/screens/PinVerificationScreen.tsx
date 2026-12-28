@@ -37,6 +37,7 @@ export function PinVerificationScreen({ navigation, route }: Props) {
         bankCode: draft.inquiry.recipient.bankCode,
         fromChat: draft.fromChat,
         methodLabel: draft.transferMethodLabel,
+        kind: draft.assistantContext?.kind,
       }),
     onMockLockClosed: () => navigation.popToTop(),
   });

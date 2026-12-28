@@ -193,11 +193,13 @@ export function useVoiceRecorder({ visible, onClose, onSubmitVoice }: UseVoiceRe
   const autoStop = useEffectEvent(() => {
     void stopAndSend();
   });
+  // step stays RECORDING after send/cancel closes the modal, so gate on visible too or the timer
+  // fires later and re-sends (or sends a cancelled) recording.
   useEffect(() => {
-    if (step !== 'RECORDING') return;
+    if (!visible || step !== 'RECORDING') return;
     const timer = setTimeout(autoStop, MAX_VOICE_DURATION_SEC * 1000);
     return () => clearTimeout(timer);
-  }, [step]);
+  }, [step, visible]);
 
   const liveSeconds = Math.floor(
     (recorderState.durationMillis || audioRecorder.currentTime * 1000) / 1000

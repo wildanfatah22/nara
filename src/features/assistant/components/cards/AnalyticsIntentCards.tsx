@@ -1,6 +1,6 @@
 import React from 'react';
 import { Pressable, Text, View } from 'react-native';
-import { CalendarClock, ChevronRight, Share2, TrendingUp } from 'lucide-react-native';
+import { CalendarClock, ChevronRight, Share2, TrendingDown, TrendingUp } from 'lucide-react-native';
 import { PrimaryButton } from '@/components';
 import type {
   AssistantPayload,
@@ -189,6 +189,7 @@ export function SpendingAnomalyCardList({
   const questsToRender = (payload.suggestedQuests ?? []).map(
     (sq) => liveQuests?.find((lq) => lq.id === sq.id) ?? sq
   );
+  const totalRose = payload.overallIncreasePct >= 0;
   return (
     <View style={styles.multiList}>
       <View style={styles.intentCard}>
@@ -199,9 +200,19 @@ export function SpendingAnomalyCardList({
           accessibilityLabel={describeAssistantCard(payload) ?? undefined}
         >
           <View style={styles.eyebrowRow}>
-            <TrendingUp size={14} color={colors.expenseCoral} />
-            <Text style={[styles.cardEyebrow, { color: colors.expenseCoral }]}>
-              Pengeluaran naik
+            {/* Categories can spike while the month's total is still below the baseline. */}
+            {totalRose ? (
+              <TrendingUp size={14} color={colors.expenseCoral} />
+            ) : (
+              <TrendingDown size={14} color={colors.incomeGreen} />
+            )}
+            <Text
+              style={[
+                styles.cardEyebrow,
+                { color: totalRose ? colors.expenseCoral : colors.incomeGreen },
+              ]}
+            >
+              {totalRose ? 'Total pengeluaran naik' : 'Total pengeluaran turun'}
             </Text>
           </View>
 
@@ -211,7 +222,8 @@ export function SpendingAnomalyCardList({
             </Text>
             <View style={styles.spikeBadge}>
               <Text style={styles.spikeBadgeText}>
-                +{formatPercentage(payload.overallIncreasePct)}
+                {totalRose ? '+' : ''}
+                {formatPercentage(payload.overallIncreasePct)}
               </Text>
             </View>
           </View>

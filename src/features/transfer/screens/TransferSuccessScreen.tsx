@@ -19,7 +19,8 @@ import { SaveRecipientSheet, type SaveRecipientTarget } from '../components/Save
 type Props = NativeStackScreenProps<RootStackParamList, 'TransferSuccess'>;
 
 export function TransferSuccessScreen({ navigation, route }: Props) {
-  const { receipt, bankCode, fromChat, methodLabel } = route.params;
+  const { receipt, bankCode, fromChat, methodLabel, kind } = route.params;
+  const isTransfer = (kind ?? 'TRANSFER') === 'TRANSFER';
   const insets = useSafeAreaInsets();
   const showToast = useUiStore((s) => s.showToast);
   const setActiveDashboardTab = useUiStore((s) => s.setActiveDashboardTab);
@@ -45,7 +46,7 @@ export function TransferSuccessScreen({ navigation, route }: Props) {
     try {
       await Share.share({
         message: [
-          'Bukti Transfer wondr by BNI',
+          isTransfer ? 'Bukti Transfer wondr by BNI' : 'Bukti Transaksi wondr by BNI',
           `Nominal: ${formatIDR(receipt.amount)}`,
           `Penerima: ${receipt.recipient.accountHolderName} (${receipt.recipient.bankName} · ${receipt.recipient.accountNumber})`,
           `Sumber Dana: ${receipt.sourceAccount.productName} · ${receipt.sourceAccount.maskedAccountNumber}`,
@@ -126,7 +127,7 @@ export function TransferSuccessScreen({ navigation, route }: Props) {
               <View style={styles.checkDot}>
                 <Check size={12} color={colors.bgPrimary} strokeWidth={3} />
               </View>
-              <Text style={styles.statusTitle}>Transfer berhasil</Text>
+              <Text style={styles.statusTitle}>{SUCCESS_TITLE[kind ?? 'TRANSFER']}</Text>
             </View>
             <Text style={styles.amountText}>{formatIDR(receipt.amount)}</Text>
             <Text style={styles.metaText}>{receipt.formattedTimestamp}</Text>
@@ -167,9 +168,11 @@ export function TransferSuccessScreen({ navigation, route }: Props) {
         </View>
 
         <View style={styles.actionsRow}>
-          <ReceiptAction label="Simpan penerima" onPress={handleSaveRecipient}>
-            <Bookmark size={18} color={colors.textPrimary} />
-          </ReceiptAction>
+          {isTransfer && (
+            <ReceiptAction label="Simpan penerima" onPress={handleSaveRecipient}>
+              <Bookmark size={18} color={colors.textPrimary} />
+            </ReceiptAction>
+          )}
           <ReceiptAction label="Bagikan bukti" onPress={() => void handleShare()}>
             <Share2 size={18} color={colors.textPrimary} />
           </ReceiptAction>
@@ -187,8 +190,8 @@ export function TransferSuccessScreen({ navigation, route }: Props) {
           accessibilityRole="button"
           accessibilityLabel={
             stampQuest
-              ? `Stempel quest bertambah. ${stampLine(stampQuest)}. Buka quest dan reward`
-              : 'Transfer ini dapat satu stempel quest. Buka quest dan reward'
+              ? `${stampTitle(stampQuest)}. ${stampLine(stampQuest)}. Buka quest dan reward`
+              : 'Buka quest dan reward. Ambil quest untuk mengumpulkan stempel dari transfer'
           }
         >
           <View style={styles.questIcon}>
@@ -196,7 +199,7 @@ export function TransferSuccessScreen({ navigation, route }: Props) {
           </View>
           {stampQuest ? (
             <View style={styles.questCopy}>
-              <Text style={styles.questTitle}>Stempel quest bertambah</Text>
+              <Text style={styles.questTitle}>{stampTitle(stampQuest)}</Text>
               <View style={styles.stampRow}>
                 {Array.from({ length: Math.min(stampQuest.targetCount ?? 0, MAX_STAMPS) }).map(
                   (_, idx) => (
@@ -211,8 +214,9 @@ export function TransferSuccessScreen({ navigation, route }: Props) {
             </View>
           ) : (
             <View style={styles.questCopy}>
-              <Text style={styles.questTitle}>Transfer ini dapat satu stempel quest</Text>
-              <Text style={styles.questSub}>Lihat kartu stempelmu dan klaim hadiahnya</Text>
+              {/* No running stamp quest: this transfer earned nothing, so don't claim it did. */}
+              <Text style={styles.questTitle}>Lihat quest dan reward</Text>
+              <Text style={styles.questSub}>Ambil quest untuk mengumpulkan stempel dari transfer</Text>
             </View>
           )}
           <ChevronRight size={18} color={naraColors.navy} />
@@ -299,10 +303,25 @@ function ReceiptAction({
 const MAX_STAMPS = 10;
 
 /** The running ACTION_COUNT quest whose stamps this debit adds to, if any. */
+const SUCCESS_TITLE = {
+  TRANSFER: 'Transfer berhasil',
+  EWALLET: 'Isi saldo berhasil',
+  BILL: 'Pembayaran berhasil',
+  QRIS: 'Pembayaran berhasil',
+} as const;
+
+// COMPLETED = target reached but not claimed yet, so the stamp card still applies.
 function pickStampQuest(quests: QuestItem[] | undefined): QuestItem | undefined {
   return quests?.find(
-    (q) => q.questType === 'ACTION_COUNT' && q.status === 'ACTIVE' && (q.targetCount ?? 0) > 0
+    (q) =>
+      q.questType === 'ACTION_COUNT' &&
+      (q.status === 'ACTIVE' || q.status === 'COMPLETED') &&
+      (q.targetCount ?? 0) > 0
   );
+}
+
+function stampTitle(quest: QuestItem): string {
+  return quest.status === 'COMPLETED' ? 'Quest selesai' : 'Stempel quest bertambah';
 }
 
 function stampLine(quest: QuestItem): string {

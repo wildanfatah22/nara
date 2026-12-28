@@ -88,7 +88,7 @@ export function RewardsWalletScreen({ navigation }: Props) {
                   {getNaraReactionForScreen('rewards_celebrate').captionHint}
                 </Text>
                 <Text style={styles.naraQuestSub}>
-                  Selesaikan Misi Hemat &amp; Misi Harian untuk klaim Badge dan Voucher reward.
+                  Selesaikan quest untuk klaim badge dan voucher.
                 </Text>
               </View>
             </View>

@@ -429,7 +429,7 @@ export function processAssistantChat(
       intentType: 'SPENDING_ANOMALY',
       replyText:
         anomalies.length > 0
-          ? `Pengeluaran November 2026 terdeteksi naik ${overallIncreasePct}% dibanding rata-rata 4 periode sebelumnya. Ini ${anomalies.length} kategori yang melonjak ≥20% beserta tawaran Quest hematnya:`
+          ? `Pengeluaran November 2026 terdeteksi naik ${overallIncreasePct}% dibanding rata-rata 4 periode sebelumnya. Ini ${anomalies.length} kategori yang melonjak ≥20% beserta tawaran quest batas belanjanya:`
           : 'Pengeluaran kamu masih stabil dan tidak ada kategori yang melonjak ≥20% dibanding rata-rata.',
       payload: {
         kind: 'SPENDING_ANOMALY',

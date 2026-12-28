@@ -10,13 +10,15 @@ import { ApiClientError } from '@/services/api/types';
 import { describePinError } from '@/features/transfer/utils/pinErrorMessages';
 
 describe('toApiErrorCode', () => {
-  it('maps every nara-services code from NARA-4000 to NARA-4018 plus 5000/5001', () => {
-    for (let n = 4000; n <= 4018; n += 1) {
+  it('maps every nara-services code from NARA-4000 to NARA-4024 plus 5000/5001', () => {
+    for (let n = 4000; n <= 4024; n += 1) {
       assert.ok(BACKEND_ERROR_CODE_MAP[`NARA-${n}`], `missing NARA-${n}`);
     }
     assert.equal(toApiErrorCode('NARA-4003'), 'INVALID_PIN');
     assert.equal(toApiErrorCode('NARA-4008'), 'PIN_LOCKED');
     assert.equal(toApiErrorCode('NARA-4017'), 'SESSION_INVALID');
+    assert.equal(toApiErrorCode('NARA-4023'), 'AUDIO_TOO_LARGE');
+    assert.equal(toApiErrorCode('NARA-4024'), 'DUPLICATE_RESOURCE');
     assert.equal(toApiErrorCode('NARA-5001'), 'FEATURE_MAINTENANCE');
   });
 
@@ -89,6 +91,20 @@ describe('parseApiErrorBody', () => {
       error: { errorCode: 'NARA-4006', message: 'Voucher ini sudah pernah digunakan.' },
     });
     assert.equal(custom.message, 'Voucher ini sudah pernah digunakan.');
+
+    const audioTooLarge = parseApiErrorBody({
+      success: false,
+      error: { errorCode: 'NARA-4023', message: 'Uploaded audio file exceeds the maximum limit of 5MB.' },
+    });
+    assert.equal(audioTooLarge.code, 'AUDIO_TOO_LARGE');
+    assert.match(audioTooLarge.message, /5 MB/);
+
+    const duplicateAlias = parseApiErrorBody({
+      success: false,
+      error: { errorCode: 'NARA-4024', message: 'Code or alias is already in use.' },
+    });
+    assert.equal(duplicateAlias.code, 'DUPLICATE_RESOURCE');
+    assert.match(duplicateAlias.message, /sudah digunakan/);
 
     // Unknown backend code with an English message: generic Indonesian copy.
     const unknown = parseApiErrorBody({

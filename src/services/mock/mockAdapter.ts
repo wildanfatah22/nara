@@ -1158,7 +1158,7 @@ export class MockApiService implements WondrApiService {
       throw new ApiClientError(
         quest.currentSpend > quest.targetLimit
           ? 'Pengeluaran masih melebihi batas target quest.'
-          : 'Quest hemat baru bisa diklaim setelah periodenya berakhir.',
+          : 'Quest batas belanja baru bisa diklaim setelah periodenya berakhir.',
         422,
         'VALIDATION_ERROR'
       );
@@ -1421,7 +1421,7 @@ export class MockApiService implements WondrApiService {
         pinnedBadgesCount: this.db.rpgProfile.pinnedBadgeIds.length,
         totalVoucherSaved,
       },
-      personalityTagline: `${this.db.rpgProfile.financialClass.title} · Kebiasaan sehatmu makin konsisten bulan ini!`,
+      personalityTagline: `${this.db.rpgProfile.financialClass.title} · Begini pola transaksimu bulan ini.`,
     };
   }
 

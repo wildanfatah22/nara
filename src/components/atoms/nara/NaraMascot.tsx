@@ -39,7 +39,7 @@ const BLINK_HOLD_MS = 140;
 const DEFAULT_POKE_LINES = [
   'Sebut "cepek" atau "200rb" juga aku paham!',
   'Tahan tombol Sahabat buat langsung ngomong!',
-  '0 XP dari boros — misi hemat bikin level cepat naik!',
+  '0 XP dari besar belanja. Quest bikin level cepat naik!',
   'Cek mode aman sebelum bagikan wondr Wrapped-mu!',
 ] as const;
 
