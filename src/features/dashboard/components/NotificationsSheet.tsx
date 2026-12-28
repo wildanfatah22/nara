@@ -103,11 +103,10 @@ export function NotificationsSheet({
               <AlertTriangle size={18} color={colors.expenseCoral} />
             </View>
             <View style={styles.itemBody}>
-              <Text style={styles.itemTitle}>
-                Peringatan Pengeluaran Makanan & Minuman
-              </Text>
+              {/* Not computed here: the chat runs the real baseline check after the tap. */}
+              <Text style={styles.itemTitle}>Cek pengeluaran bulan ini</Text>
               <Text style={styles.itemSub}>
-                Bulan ini naik signifikan dibanding baseline. Tap untuk analisis Sahabat Wondr.
+                Tap supaya NARA cek kategori yang naik dibanding biasanya.
               </Text>
             </View>
             <ChevronRight size={18} color={colors.textSecondary} />

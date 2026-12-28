@@ -91,4 +91,15 @@ describe('TransferSuccessScreen', () => {
     expect(screen.getByText('Stempel quest bertambah')).toBeTruthy();
     expect(screen.getByText('2 lagi untuk klaim voucher')).toBeTruthy();
   });
+
+  it('does not promise a stamp when no action quest is running', async () => {
+    mockRewards.data = {
+      quests: [
+        { id: 'q1', questType: 'ACTION_COUNT', status: 'COMPLETED', targetCount: 3, currentCount: 4 },
+      ],
+    };
+    await renderSuccess();
+    expect(screen.queryByText(/stempel quest/i)).toBeNull();
+    expect(screen.getByText('Lihat quest dan reward')).toBeTruthy();
+  });
 });

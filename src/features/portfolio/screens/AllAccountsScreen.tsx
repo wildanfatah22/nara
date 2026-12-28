@@ -108,34 +108,10 @@ export function AllAccountsScreen({ navigation, route }: Props) {
             ) : null}
           </>
         ) : (
-          <View style={styles.creditSection}>
-            <Text style={styles.groupTitle}>Aktif</Text>
-
-            <Pressable
-              onPress={() => openComingSoon('Detail Kartu Kredit')}
-              style={({ pressed }) => [styles.creditCard, pressed && styles.pressed]}
-            >
-              <View style={styles.creditBlueStrip} />
-              <View style={styles.creditPatternArc} />
-              <View style={styles.creditPatternArcInner} />
-
-              <View style={styles.creditBody}>
-                <Text style={styles.creditTitle}>BNI Visa Platinum</Text>
-                <Text style={styles.creditPan}>4000 12** **** 9999</Text>
-
-                <View style={styles.creditFooter}>
-                  <View>
-                    <Text style={styles.creditLimitLabel}>Sisa limit</Text>
-                    <Text style={styles.creditLimitVal}>Rp10.000.000</Text>
-                  </View>
-
-                  <View style={styles.visaBadge}>
-                    <Text style={styles.visaText}>VISA</Text>
-                    <Text style={styles.platinumText}>Platinum</Text>
-                  </View>
-                </View>
-              </View>
-            </Pressable>
+          <View style={styles.creditEmpty}>
+            {/* No credit card data exists in the backend, so never show a sample card. */}
+            <Text style={styles.groupTitle}>Belum ada kartu kredit</Text>
+            <Text style={styles.creditEmptySub}>Kartu kredit BNI-mu akan muncul di sini.</Text>
           </View>
         )}
       </ScrollView>
@@ -260,86 +236,15 @@ const styles = StyleSheet.create({
     ...typography.bodyBold,
     color: colors.textPrimary,
   },
-  creditSection: {
-    gap: spacing.md,
+  creditEmpty: {
+    alignItems: 'center',
+    gap: spacing.xs,
+    paddingVertical: spacing.xl,
   },
-  creditCard: {
-    borderRadius: radius.lg,
-    borderWidth: 1,
-    borderColor: '#A7B8F8',
-    backgroundColor: colors.bgPrimary,
-    overflow: 'hidden',
-    minHeight: 148,
-    flexDirection: 'row',
-  },
-  creditBlueStrip: {
-    width: 8,
-    backgroundColor: '#3B63D6',
-  },
-  creditPatternArc: {
-    position: 'absolute',
-    right: -45,
-    top: -30,
-    width: 190,
-    height: 220,
-    borderRadius: 110,
-    backgroundColor: '#374151',
-    opacity: 0.9,
-  },
-  creditPatternArcInner: {
-    position: 'absolute',
-    right: -65,
-    top: 10,
-    width: 150,
-    height: 180,
-    borderRadius: 90,
-    backgroundColor: '#6B7280',
-    opacity: 0.45,
-  },
-  creditBody: {
-    flex: 1,
-    padding: spacing.lg,
-    justifyContent: 'space-between',
-    gap: spacing.lg,
-  },
-  creditTitle: {
+  creditEmptySub: {
     ...typography.caption,
     color: colors.textSecondary,
-  },
-  creditPan: {
-    ...typography.bodyBold,
-    color: colors.textPrimary,
-    marginTop: 2,
-  },
-  creditFooter: {
-    flexDirection: 'row',
-    alignItems: 'flex-end',
-    justifyContent: 'space-between',
-  },
-  creditLimitLabel: {
-    ...typography.caption,
-    color: colors.textSecondary,
-  },
-  creditLimitVal: {
-    ...typography.h2,
-    color: colors.textPrimary,
-  },
-  visaBadge: {
-    backgroundColor: colors.bgPrimary,
-    borderRadius: 4,
-    paddingHorizontal: 6,
-    paddingVertical: 3,
-    alignItems: 'flex-end',
-  },
-  visaText: {
-    fontSize: 12,
-    fontWeight: '800',
-    color: '#1D4ED8',
-    fontStyle: 'italic',
-  },
-  platinumText: {
-    fontSize: 8,
-    color: colors.textSecondary,
+    textAlign: 'center',
   },
   footer: {
     paddingHorizontal: spacing.lg,

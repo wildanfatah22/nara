@@ -188,7 +188,7 @@ export function TransferSuccessScreen({ navigation, route }: Props) {
           accessibilityLabel={
             stampQuest
               ? `Stempel quest bertambah. ${stampLine(stampQuest)}. Buka quest dan reward`
-              : 'Transfer ini dapat satu stempel quest. Buka quest dan reward'
+              : 'Buka quest dan reward. Ambil quest untuk mengumpulkan stempel dari transfer'
           }
         >
           <View style={styles.questIcon}>
@@ -211,8 +211,9 @@ export function TransferSuccessScreen({ navigation, route }: Props) {
             </View>
           ) : (
             <View style={styles.questCopy}>
-              <Text style={styles.questTitle}>Transfer ini dapat satu stempel quest</Text>
-              <Text style={styles.questSub}>Lihat kartu stempelmu dan klaim hadiahnya</Text>
+              {/* No running stamp quest: this transfer earned nothing, so don't claim it did. */}
+              <Text style={styles.questTitle}>Lihat quest dan reward</Text>
+              <Text style={styles.questSub}>Ambil quest untuk mengumpulkan stempel dari transfer</Text>
             </View>
           )}
           <ChevronRight size={18} color={naraColors.navy} />

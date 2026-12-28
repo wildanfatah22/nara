@@ -1421,7 +1421,7 @@ export class MockApiService implements WondrApiService {
         pinnedBadgesCount: this.db.rpgProfile.pinnedBadgeIds.length,
         totalVoucherSaved,
       },
-      personalityTagline: `${this.db.rpgProfile.financialClass.title} · Kebiasaan sehatmu makin konsisten bulan ini!`,
+      personalityTagline: `${this.db.rpgProfile.financialClass.title} · Begini pola transaksimu bulan ini.`,
     };
   }
 
