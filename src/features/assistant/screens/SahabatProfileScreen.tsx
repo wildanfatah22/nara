@@ -194,7 +194,7 @@ export function SahabatProfileScreen({ navigation }: Props) {
                 <View style={styles.healthyNoteRow}>
                   <ShieldCheck size={14} color={colors.incomeGreen} />
                   <Text style={styles.healthyNoteText}>
-                    XP naik dari Quest hemat, Split Bill, Jadwal Rutin & Voucher (bukan boros)
+                    XP naik dari quest, Split Bill, Jadwal Rutin & voucher, bukan dari besar belanja
                   </Text>
                 </View>
 

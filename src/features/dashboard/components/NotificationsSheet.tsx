@@ -152,11 +152,11 @@ export function NotificationsSheet({
             </View>
             <View style={styles.itemBody}>
               <Text style={styles.itemTitle}>
-                {activeOrOfferedQuests.length} Quest Hemat &{' '}
+                {activeOrOfferedQuests.length} Quest &{' '}
                 {availableVouchers.length} Voucher Aktif
               </Text>
               <Text style={styles.itemSub}>
-                Pantau batas pengeluaran quest dan tukarkan voucher saat bayar QRIS.
+                Lihat progres quest dan voucher yang bisa kamu klaim.
               </Text>
             </View>
             <ChevronRight size={18} color={colors.textSecondary} />

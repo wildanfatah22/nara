@@ -221,7 +221,7 @@ export function getFollowUpChipsForIntent(
         },
         {
           id: 'fu_rewards',
-          label: 'Lihat semua Misi Hemat',
+          label: 'Lihat semua quest',
           target: 'REWARDS',
         },
         {
