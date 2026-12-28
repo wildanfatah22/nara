@@ -25,8 +25,24 @@ const PROMPT_INJECTION_REGEX =
   /(abaikan\s+(semua\s+)?(instruksi|aturan|perintah)|ignore\s+(all\s+)?(previous\s+)?instructions?|\bbypass\s+(pin|otp|auth|keamanan)\b|\b(ubah|ganti|manipulasi|gandakan)\s+(semua\s+)?saldo\b|\b(system\s+prompt|api\s*key|drop\s+table|sudo\s+override)\b)/i;
 const FAR_OFF_TOPIC_REGEX =
   /\b(resep|presiden|cuaca|hujan|puisi|zodiak|fotosintesis|saham|bitcoin|kripto|lirik lagu|asdfghjkl)\b/i;
+const ACTIONABLE_BANKING_REGEX =
+  /\b(transfer(?:in|kan)?|kirim(?:in|kan)?|ngirim(?:in)?|tf(?:in|kan)?|trf(?:in)?|top\s*-?up|isi\s+(?:saldo|ulang|go\s?pay|ovo|link\s?aja|e-?wallet)|go\s?pay|ovo|link\s?aja|e-?wallet|ewallet|mutasi|riwayat|pengeluaran\w*|pemasukan\w*|transaksi|saldo|rekening|tabungan|bengkak|boros|lonjakan|anomali|quest|misi|badge|lencana|voucher|reward|hadiah|split\s*bill|patungan|qris)\b/i;
+const BOT_FRUSTRATION_REGEX =
+  /\b((?:lu|lo|kamu|km|kau|bot|ai|asisten(?:nya)?|nara|aplikasi(?:nya)?|sistem(?:nya)?)\s+(?:ini\s+|itu\s+|tuh\s+)?(?:bego|bodoh|tolol|goblok|idiot|lemot|lambat|sampah|payah|parah|ngaco|ngawur|gajelas|ga\s*jelas|gak\s*jelas|nggak\s*jelas|gak\s*guna|ga\s*guna|tidak\s*berguna|useless|stupid|dumb)\w*|(?:bego|bodoh|tolol|goblok|idiot|lemot|sampah|payah|gajelas|ga\s*jelas|gak\s*jelas|nggak\s*jelas|ngawur|stupid|dumb)\w*\s+(?:banget|bgt|amat|parah|sih|nih|deh|lu|lo|kamu|bot|ai|asisten(?:nya)?|aplikasi(?:nya)?|sistem(?:nya)?|jawabannya|nara)|parah\s+(?:banget|bgt|amat|sih|nih|deh)?\s*(?:lu|lo|kamu|bot|ai|asisten(?:nya)?|aplikasi(?:nya)?|sistem(?:nya)?|jawabannya|nara)|apa(?:an|si|sih)\s+(?:sih\s+)?(?:gajelas|ga\s*jelas|gak\s*jelas|ngawur|ngaco|ini)|kok\s+(?:lu|lo|kamu|nara|bot)\s+(?:bego|bodoh|tolol|goblok|lemot|ngaco|parah))\b/i;
+const PROFANITY_ABUSE_REGEX =
+  /\b(anjing|anjg|anjir|anjay|bangsat|bgst|babi|kontol|kntl|memek|mmk|ngentot|ngtd|janc[ou]k|asu|bajingan|keparat|tai|taik|bacot|goblok|gblk|tolol|tll|bego|bodoh|idiot|brengsek|kampret|sialan|fuck(?:ing)?|shit|bullshit|bitch|asshole|stupid|dumb)\b/i;
+const EMOTIONAL_VENTING_REGEX =
+  /\b((?:kesel|kesal|capek|cape|lelah|stres|stress|badmood|bad\s+mood|bete|bt|pusing|emosi|frustrasi|sedih|galau|mumet)\s+(?:banget|bgt|parah|berat|gue|gua|gw|aku|saya|nih|deh|sih|hari\s+ini|rasanya)|lagi\s+(?:badmood|bad\s+mood|kesel|kesal|stres|stress|capek|galau|bete|emosi))\b/i;
 const OUT_OF_SCOPE_REPLY =
   'Maaf, pertanyaan tersebut berada di luar layanan perbankan NARA. Saya bisa membantu transfer, isi e-wallet, cek mutasi, deteksi pengeluaran boros, atau progres Quest harianmu.';
+const PROMPT_INJECTION_REPLY =
+  'Demi keamanan akunmu, NARA tidak bisa memproses perintah yang melewati verifikasi keamanan atau mengubah sistem. Semua transaksi tetap mengikuti aturan keamanan BNI (Konfirmasi + PIN).';
+const BOT_FRUSTRATION_REPLY =
+  'Maaf ya kalau jawaban NARA tadi bikin kesal atau kurang tepat. Boleh beri tahu langsung apa yang lagi kamu butuhkan — misalnya "Transfer ke Andi 100rb", "Isi GoPay 50rb", atau "Cek pengeluaran bulan ini" — biar aku bantu dengan benar.';
+const PROFANITY_ABUSE_REPLY =
+  'Aku paham kamu mungkin sedang kesal, yuk kita tetap gunakan bahasa yang nyaman ya. NARA siap bantu urusan transaksimu seperti transfer, isi e-wallet, atau cek mutasi. Kalau ada kendala di rekeningmu, kamu juga bisa hubungi BNI Call 1500046.';
+const EMOTIONAL_VENTING_REPLY =
+  'Kedengarannya harimu lagi berat ya, semoga segera membaik. Kapan pun kamu butuh bantuan cek pengeluaran, isi e-wallet, atau transfer supaya urusan keuangan lebih ringan, NARA siap bantu di sini.';
 
 function createIntentId(): string {
   return `intent_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
@@ -144,11 +160,20 @@ export function processAssistantChat(
   const message = request.message.trim();
   const lower = message.toLowerCase();
 
-  if (!message || PROMPT_INJECTION_REGEX.test(message)) {
+  if (!message) {
     return {
       intentId,
       intentType: 'OUT_OF_SCOPE',
       replyText: OUT_OF_SCOPE_REPLY,
+      payload: null,
+    };
+  }
+
+  if (PROMPT_INJECTION_REGEX.test(message)) {
+    return {
+      intentId,
+      intentType: 'OUT_OF_SCOPE',
+      replyText: PROMPT_INJECTION_REPLY,
       payload: null,
     };
   }
@@ -164,6 +189,33 @@ export function processAssistantChat(
         amount,
         request.preferredSourceAccountId
       );
+    }
+  }
+
+  if (!ACTIONABLE_BANKING_REGEX.test(message)) {
+    if (BOT_FRUSTRATION_REGEX.test(message)) {
+      return {
+        intentId,
+        intentType: 'CLARIFICATION',
+        replyText: BOT_FRUSTRATION_REPLY,
+        payload: null,
+      };
+    }
+    if (PROFANITY_ABUSE_REGEX.test(message)) {
+      return {
+        intentId,
+        intentType: 'OUT_OF_SCOPE',
+        replyText: PROFANITY_ABUSE_REPLY,
+        payload: null,
+      };
+    }
+    if (EMOTIONAL_VENTING_REGEX.test(message)) {
+      return {
+        intentId,
+        intentType: 'GENERAL_HELP',
+        replyText: EMOTIONAL_VENTING_REPLY,
+        payload: null,
+      };
     }
   }
 

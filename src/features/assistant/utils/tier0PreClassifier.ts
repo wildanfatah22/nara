@@ -44,6 +44,10 @@ const REPEAT_INTENT_PATTERN =
   /\b(?:ulangi|ulangin|repeat|(?:sama\s+)?(?:kayak|kaya|seperti)\s+(?:terakhir|kemarin|kemaren|biasa|sebelumnya)|(?:transfer|kiriman|top\s*-?up|isi\s+ulang)\s+terakhir)\b/iu;
 const CONVERSATIONAL_REPAIR_PATTERN =
   /^\W*(?:(?:kenapa\s+)?kok\s+(?:gitu+\w*|ngaco+\w*|salah(?:\s+terus)?)|(?:ga+k?|nggak|tidak)\s+nyambung|bukan\s+(?:itu|gitu)(?:\s+maksud\w*)?|(?:gak|ga|nggak)\s+(?:paham|ngerti))\W*$/iu;
+const ACTIONABLE_BANKING_PATTERN =
+  /\b(?:transfer(?:in|kan)?|kirim(?:in|kan)?|ngirim(?:in)?|tf(?:in|kan)?|trf(?:in)?|top\s*-?up|isi\s+(?:saldo|ulang|go\s?pay|ovo|link\s?aja|e-?wallet)|go\s?pay|ovo|link\s?aja|e-?wallet|ewallet|mutasi|riwayat|pengeluaran\w*|pemasukan\w*|transaksi|saldo|rekening|tabungan|bengkak|boros|lonjakan|anomali|quest|misi|badge|lencana|voucher|reward|hadiah|split\s*bill|patungan|qris)\b/iu;
+const NEGATIVE_TONE_PATTERN =
+  /\b(?:anjing|anjg|anjir|anjay|bangsat|bgst|babi|kontol|kntl|memek|mmk|ngentot|janc[ou]k|asu|bajingan|keparat|tai|taik|bacot|goblok|gblk|tolol|tll|bego|bodoh|idiot|brengsek|kampret|sialan|fuck(?:ing)?|shit|bullshit|stupid|dumb|gajelas|ga\s*jelas|gak\s*jelas|gak\s*guna|ga\s*guna|sampah\s+banget|parah\s+banget\s+(?:lu|lo|kamu|sih|nih)|kesel\s+banget|capek\s+banget|stres\s+banget|lagi\s+badmood)\b/iu;
 
 function normalizeMobileShorthand(message: string): string {
   return message
@@ -71,7 +75,10 @@ export function classifyTier0Command(
   const trimmed = message.trim();
   const normalized = normalizeMobileShorthand(trimmed);
 
-  if (CONVERSATIONAL_REPAIR_PATTERN.test(normalized)) {
+  if (
+    CONVERSATIONAL_REPAIR_PATTERN.test(normalized) ||
+    (NEGATIVE_TONE_PATTERN.test(normalized) && !ACTIONABLE_BANKING_PATTERN.test(normalized))
+  ) {
     return {
       optimisticReaction: {
         mood: 'calm',

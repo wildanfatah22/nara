@@ -96,11 +96,16 @@ describe('mapAssistantPayloadToNara', () => {
     );
   });
 
-  it('returns calm mood for OUT_OF_SCOPE intent without payload', () => {
+  it('returns calm mood for OUT_OF_SCOPE and CLARIFICATION intents without payload', () => {
     const oos = mapAssistantPayloadToNara(null, { intentType: 'OUT_OF_SCOPE' });
     assert.equal(oos.mood, 'calm');
     assert.equal(oos.pose, 'standing');
     assert.equal(oos.captionHint, 'Topik di luar layanan perbankan NARA');
+
+    const clarification = mapAssistantPayloadToNara(null, { intentType: 'CLARIFICATION' });
+    assert.equal(clarification.mood, 'calm');
+    assert.equal(clarification.pose, 'standing');
+    assert.equal(clarification.captionHint, 'NARA siap bantu luruskan');
   });
 
   it('returns calm mood for privacy vault screen context', () => {

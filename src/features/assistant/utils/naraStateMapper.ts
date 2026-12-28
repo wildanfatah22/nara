@@ -54,6 +54,14 @@ export function mapAssistantPayloadToNara(
         captionHint: 'Topik di luar layanan perbankan NARA',
       };
     }
+    if (options?.intentType === 'CLARIFICATION') {
+      return {
+        mood: 'calm',
+        pose: 'standing',
+        prop: 'none',
+        captionHint: 'NARA siap bantu luruskan',
+      };
+    }
     return {
       mood: 'happy',
       pose: 'standing',
