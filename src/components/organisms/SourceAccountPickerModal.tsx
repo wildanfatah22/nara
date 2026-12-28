@@ -243,13 +243,13 @@ const styles = StyleSheet.create({
     backgroundColor: colors.bgPrimary,
   },
   accountCardSelected: {
-    backgroundColor: '#E9FBF7',
+    backgroundColor: colors.infoMint,
     borderColor: colors.brandTealPressed,
     borderWidth: 1.5,
   },
   accountCardDisabled: {
-    backgroundColor: '#F3F4F6',
-    borderColor: '#E5E7EB',
+    backgroundColor: colors.surfaceMuted,
+    borderColor: colors.borderLight,
   },
   accountInfo: {
     flex: 1,

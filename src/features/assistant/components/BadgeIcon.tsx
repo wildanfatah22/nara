@@ -12,7 +12,7 @@ import {
   Zap,
 } from 'lucide-react-native';
 import type { BadgeTier } from '@/services/api/types';
-import { colors } from '@/theme';
+import { badgeTierColors, colors } from '@/theme';
 
 interface BadgeIconProps {
   iconKey: string;
@@ -20,24 +20,6 @@ interface BadgeIconProps {
   unlocked: boolean;
   size?: 'xs' | 'md' | 'lg';
 }
-
-const TIER_VISUAL: Record<BadgeTier, { bg: string; border: string; icon: string }> = {
-  BRONZE: {
-    bg: '#FCE7D6',
-    border: '#D97736',
-    icon: '#9A4B16',
-  },
-  SILVER: {
-    bg: '#E8F4F8',
-    border: '#64748B',
-    icon: '#334155',
-  },
-  GOLD: {
-    bg: '#FEF3C7',
-    border: '#D97706',
-    icon: '#B45309',
-  },
-};
 
 const DIMENSIONS = {
   xs: { box: 22, iconSize: 12, borderWidth: 1.2 },
@@ -54,7 +36,7 @@ export const BADGE_TIER_LABEL: Record<BadgeTier, string> = {
 
 export function BadgeIcon({ iconKey, tier, unlocked, size = 'md' }: BadgeIconProps) {
   const dim = DIMENSIONS[size] ?? DIMENSIONS.md;
-  const tierPalette = TIER_VISUAL[tier] ?? TIER_VISUAL.BRONZE;
+  const tierPalette = badgeTierColors[tier] ?? badgeTierColors.BRONZE;
   const palette = unlocked
     ? tierPalette
     : {

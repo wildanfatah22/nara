@@ -1,6 +1,7 @@
 import * as SecureStore from 'expo-secure-store';
 import { Platform } from 'react-native';
 import type { StateStorage } from 'zustand/middleware';
+import { randomUuid } from './idempotency';
 
 const LEGACY_ACCESS_TOKEN_KEY = 'wondr_access_token';
 const LEGACY_REFRESH_TOKEN_KEY = 'wondr_refresh_token';
@@ -97,7 +98,7 @@ export const secureStorage = {
       deviceIdCache = existing;
       return existing;
     }
-    const generated = `wondr-rn-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
+    const generated = `wondr-rn-${randomUuid()}`;
     await setItem(DEVICE_ID_KEY, generated);
     deviceIdCache = generated;
     return generated;

@@ -43,11 +43,27 @@ export const colors = {
   bgSecondary: '#F7F8FA',
   surfaceMuted: '#EFEFF1',
   surfaceDark: '#1C1D21',
+  scannerBg: '#161D22',
+  shadow: '#000000',
   textPrimary: '#1A1A1A',
   textSecondary: '#6E7179',
   textMuted: '#9CA0A8',
   borderLight: '#E6E8EC',
   overlayBackdrop: 'rgba(0, 0, 0, 0.55)',
+
+  // Feature-specific surfaces & accents
+  categoryBlue: '#4B8BFF',
+  categorySlate: '#64748B',
+  tileGold: '#FDE69A',
+  rekapHeaderTeal: '#5CC9BE',
+  portfolioMint: '#C2EFE7',
+  portfolioMintLight: '#D6F7F1',
+  portfolioMintDeep: '#B1E9DF',
+  portfolioSavingsHeader: '#FA9E5C',
+  portfolioDplkHeader: '#DFD4FF',
+  portfolioCreditHeader: '#C4CFFF',
+  portfolioCreditBlue: '#4B6EEB',
+  flagRed: '#DC2626',
 
   // Quick-feature grid tile pastels (4x2)
   tileBlue: '#CFE8FF',
@@ -59,6 +75,13 @@ export const colors = {
   tileLime: '#E7F3B5',
   tileLavender: '#E4DCFF',
   tileGray: '#F1F2F4',
+} as const;
+
+/** RPG badge tier palettes from 02_ARCHITECTURE_AND_MVP_SPECS.md §2.2. */
+export const badgeTierColors = {
+  BRONZE: { bg: '#FCE7D6', border: '#D97736', icon: '#9A4B16' },
+  SILVER: { bg: '#E8F4F8', border: '#64748B', icon: '#334155' },
+  GOLD: { bg: '#FEF3C7', border: '#D97706', icon: '#B45309' },
 } as const;
 
 /** NARA's own palette from the mascot character sheet. Never recolor NARA with app tokens. */

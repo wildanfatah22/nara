@@ -255,7 +255,7 @@ export function PortfolioScreen({ navigation }: Props) {
                 >
                   <View style={styles.folderTitleRow}>
                     <View style={styles.folderIconCircle}>
-                      <CreditCard size={17} color="#4B6EEB" />
+                      <CreditCard size={17} color={colors.portfolioCreditBlue} />
                     </View>
                     <Text style={styles.folderTitle}>Kartu Kredit</Text>
                   </View>
@@ -320,7 +320,7 @@ const styles = StyleSheet.create({
     left: 0,
     right: 0,
     height: 220,
-    backgroundColor: '#C2EFE7',
+    backgroundColor: colors.portfolioMint,
     overflow: 'hidden',
   },
   backdropCircleLarge: {
@@ -330,7 +330,7 @@ const styles = StyleSheet.create({
     width: 220,
     height: 220,
     borderRadius: 110,
-    backgroundColor: '#D6F7F1',
+    backgroundColor: colors.portfolioMintLight,
   },
   backdropCircleSmall: {
     position: 'absolute',
@@ -339,7 +339,7 @@ const styles = StyleSheet.create({
     width: 140,
     height: 140,
     borderRadius: 70,
-    backgroundColor: '#B1E9DF',
+    backgroundColor: colors.portfolioMintDeep,
   },
   safeArea: {
     flex: 1,
@@ -418,13 +418,13 @@ const styles = StyleSheet.create({
     paddingVertical: spacing.md,
   },
   savingsHeader: {
-    backgroundColor: '#FA9E5C',
+    backgroundColor: colors.portfolioSavingsHeader,
   },
   dplkHeader: {
-    backgroundColor: '#DFD4FF',
+    backgroundColor: colors.portfolioDplkHeader,
   },
   creditHeader: {
-    backgroundColor: '#C4CFFF',
+    backgroundColor: colors.portfolioCreditHeader,
   },
   folderTitleRow: {
     flexDirection: 'row',
@@ -476,7 +476,7 @@ const styles = StyleSheet.create({
   },
   flagRed: {
     flex: 1,
-    backgroundColor: '#DC2626',
+    backgroundColor: colors.flagRed,
   },
   flagWhite: {
     flex: 1,

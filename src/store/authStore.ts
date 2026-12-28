@@ -17,7 +17,6 @@ interface AuthState {
   refreshToken: string | null;
   isAuthenticated: boolean;
   user: UserProfile | null;
-  lastActivityAt: number;
   /** When the app last went to the background; persisted so a cold boot can tell how long ago. */
   leftAppAt: number | null;
   /** False until the persisted session is read back from SecureStore (see HydrationGate). */
@@ -27,7 +26,6 @@ interface AuthState {
   setSession: (session: AuthSessionData) => Promise<void>;
   clearLocalSession: () => Promise<void>;
   logout: () => Promise<void>;
-  touchActivity: () => void;
 }
 
 // Same middleware stack as Sesi 4: persist(immer(...)) on an encrypted SecureStore adapter.
@@ -38,7 +36,6 @@ export const useAuthStore = create<AuthState>()(
       refreshToken: null,
       isAuthenticated: false,
       user: null,
-      lastActivityAt: Date.now(),
       leftAppAt: null,
       hasHydrated: false,
 
@@ -62,7 +59,6 @@ export const useAuthStore = create<AuthState>()(
           s.refreshToken = session.refreshToken;
           s.isAuthenticated = true;
           s.user = session.user;
-          s.lastActivityAt = Date.now();
           s.leftAppAt = null;
         });
       },
@@ -79,7 +75,6 @@ export const useAuthStore = create<AuthState>()(
           s.refreshToken = null;
           s.isAuthenticated = false;
           s.user = null;
-          s.lastActivityAt = Date.now();
           s.leftAppAt = null;
         });
       },
@@ -93,12 +88,6 @@ export const useAuthStore = create<AuthState>()(
           }
         }
         await get().clearLocalSession();
-      },
-
-      touchActivity: () => {
-        set((s) => {
-          s.lastActivityAt = Date.now();
-        });
       },
     })),
     {
@@ -130,7 +119,7 @@ async function finishColdBoot(): Promise<void> {
       refreshToken !== null;
     if (restorable) {
       useUiStore.getState().resetPrivacyMasks();
-      useAuthStore.setState({ leftAppAt: null, lastActivityAt: Date.now() });
+      useAuthStore.setState({ leftAppAt: null });
     } else {
       await useAuthStore.getState().clearLocalSession();
     }

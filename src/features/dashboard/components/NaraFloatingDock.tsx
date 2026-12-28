@@ -16,7 +16,6 @@ interface NaraFloatingDockProps {
   onPressQris: () => void;
   onOpenChat: (options?: { autoStartVoice?: boolean }) => void;
   onOpenRewards: () => void;
-  onTouchActivity: () => void;
 }
 
 export function NaraFloatingDock({
@@ -24,7 +23,6 @@ export function NaraFloatingDock({
   onPressQris,
   onOpenChat,
   onOpenRewards,
-  onTouchActivity,
 }: NaraFloatingDockProps) {
   const { data: rewardsWallet } = useRewardsWallet();
   const hasDismissedDockNudge = useUiStore((s) => s.hasDismissedDockNudge);
@@ -36,7 +34,6 @@ export function NaraFloatingDock({
   );
 
   const handleNudgePress = (action: NaraDockNudgeAction) => {
-    onTouchActivity();
     if (action === 'REWARDS') {
       onOpenRewards();
       return;
@@ -79,25 +76,14 @@ export function NaraFloatingDock({
       ) : null}
 
       <View pointerEvents="box-none" style={styles.buttonsRow}>
-        <FloatingQRISButton
-          onPress={() => {
-            onTouchActivity();
-            onPressQris();
-          }}
-        />
+        <FloatingQRISButton onPress={onPressQris} />
 
         <Pressable
           onPressIn={() => {
             prefetchAssistantContext();
           }}
-          onPress={() => {
-            onTouchActivity();
-            onOpenChat();
-          }}
-          onLongPress={() => {
-            onTouchActivity();
-            onOpenChat({ autoStartVoice: true });
-          }}
+          onPress={() => onOpenChat()}
+          onLongPress={() => onOpenChat({ autoStartVoice: true })}
           delayLongPress={350}
           style={({ pressed }) => [styles.sahabatBtn, pressed && styles.sahabatPressed]}
           accessibilityRole="button"
@@ -144,7 +130,7 @@ const styles = StyleSheet.create({
     paddingLeft: spacing.md,
     paddingRight: spacing.sm,
     paddingVertical: spacing.xs + 2,
-    shadowColor: '#000',
+    shadowColor: colors.shadow,
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.18,
     shadowRadius: 8,
@@ -178,7 +164,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.sm,
-    shadowColor: '#000',
+    shadowColor: colors.shadow,
     shadowOffset: { width: 0, height: 6 },
     shadowOpacity: 0.2,
     shadowRadius: 8,

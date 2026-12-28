@@ -1,7 +1,8 @@
 import React, { type ReactNode } from 'react';
-import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { BrandedLoader } from '@/components/atoms/BrandedLoader';
 import { useAuthStore } from '@/store/authStore';
-import { colors, spacing, typography } from '@/theme';
+import { colors } from '@/theme';
 
 /**
  * Holds the navigator until the persisted session is read back from SecureStore (~50-150 ms),
@@ -13,8 +14,7 @@ export function HydrationGate({ children }: { children: ReactNode }) {
 
   return (
     <View style={styles.screen} accessibilityLabel="Memeriksa sesi kamu">
-      <ActivityIndicator size="large" color={colors.brandOrange} />
-      <Text style={styles.label}>Memeriksa sesi kamu...</Text>
+      <BrandedLoader visible variant="light" />
     </View>
   );
 }
@@ -22,13 +22,6 @@ export function HydrationGate({ children }: { children: ReactNode }) {
 const styles = StyleSheet.create({
   screen: {
     flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: spacing.md,
     backgroundColor: colors.bgPrimary,
-  },
-  label: {
-    ...typography.caption,
-    color: colors.textSecondary,
   },
 });

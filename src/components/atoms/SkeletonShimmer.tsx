@@ -1,6 +1,7 @@
 import React, { useEffect } from 'react';
 import { StyleSheet, type StyleProp, type ViewStyle } from 'react-native';
 import Animated, {
+  cancelAnimation,
   useAnimatedStyle,
   useSharedValue,
   withRepeat,
@@ -25,18 +26,21 @@ export function SkeletonShimmer({
   const opacity = useSharedValue(0.45);
 
   useEffect(() => {
-    opacity.value = withRepeat(
-      withSequence(
-        withTiming(0.95, { duration: 650 }),
-        withTiming(0.45, { duration: 650 })
-      ),
-      -1,
-      false
+    opacity.set(
+      withRepeat(
+        withSequence(
+          withTiming(0.95, { duration: 650 }),
+          withTiming(0.45, { duration: 650 })
+        ),
+        -1,
+        false
+      )
     );
+    return () => cancelAnimation(opacity);
   }, [opacity]);
 
   const animatedStyle = useAnimatedStyle(() => ({
-    opacity: opacity.value,
+    opacity: opacity.get(),
   }));
 
   return (

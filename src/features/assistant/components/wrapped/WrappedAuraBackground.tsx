@@ -33,25 +33,30 @@ const AuraZone = memo(function AuraZone({ zone, colorA, colorB, variant, isActiv
 
   useEffect(() => {
     if (isActive) {
-      drift.value = withRepeat(
-        withTiming(1, { duration: 4800, easing: Easing.inOut(Easing.sin) }),
-        -1,
-        true
+      drift.set(
+        withRepeat(
+          withTiming(1, { duration: 4800, easing: Easing.inOut(Easing.sin) }),
+          -1,
+          true
+        )
       );
     } else {
       cancelAnimation(drift);
-      drift.value = 0;
+      drift.set(0);
     }
     return () => cancelAnimation(drift);
   }, [drift, isActive]);
 
-  const animatedStyle = useAnimatedStyle(() => ({
-    transform: [
-      { translateY: (isTop ? -1 : 1) * 16 * drift.value },
-      { scale: 1 + 0.06 * drift.value },
-    ],
-    opacity: 0.82 + 0.18 * drift.value,
-  }));
+  const animatedStyle = useAnimatedStyle(() => {
+    const value = drift.get();
+    return {
+      transform: [
+        { translateY: (isTop ? -1 : 1) * 16 * value },
+        { scale: 1 + 0.06 * value },
+      ],
+      opacity: 0.82 + 0.18 * value,
+    };
+  });
 
   const edgeY = isTop ? 0 : ZONE_HEIGHT;
 

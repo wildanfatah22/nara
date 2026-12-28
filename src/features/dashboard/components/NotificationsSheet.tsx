@@ -215,7 +215,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   iconDanger: {
-    backgroundColor: '#FEE2E2',
+    backgroundColor: colors.dangerSurface,
   },
   iconTeal: {
     backgroundColor: colors.infoMint,

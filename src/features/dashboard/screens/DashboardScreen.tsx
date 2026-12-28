@@ -11,7 +11,6 @@ import { useConfirmUnlinkEwallet } from '@/features/ewallet/hooks/useConfirmUnli
 import { GrowthTabView } from '@/features/growth/components/GrowthTabView';
 import { InsightTabView } from '@/features/insight/components/InsightTabView';
 import { TransaksiTabView } from '@/features/transaksi/components/TransaksiTabView';
-import { useAuthStore } from '@/store/authStore';
 import { useUiStore, type DashboardTab } from '@/store/uiStore';
 import { colors, radius, spacing } from '@/theme';
 import { useWidgetSync } from '@/widget/useWidgetSync';
@@ -29,7 +28,6 @@ const DASHBOARD_TABS = [
 
 export function DashboardScreen({ navigation }: Props) {
   const insets = useSafeAreaInsets();
-  const touchActivity = useAuthStore((s) => s.touchActivity);
   const activeDashboardTab = useUiStore((s) => s.activeDashboardTab);
   const setActiveDashboardTab = useUiStore((s) => s.setActiveDashboardTab);
   const shouldShowDashboardSkeleton = useUiStore((s) => s.shouldShowDashboardSkeleton);
@@ -59,7 +57,6 @@ export function DashboardScreen({ navigation }: Props) {
   }, [shouldShowDashboardSkeleton, setShouldShowDashboardSkeleton]);
 
   const handleTabChange = (tab: DashboardTab) => {
-    touchActivity();
     setActiveDashboardTab(tab);
   };
 
@@ -136,10 +133,7 @@ export function DashboardScreen({ navigation }: Props) {
     <SafeAreaView style={styles.safeArea} edges={['top']}>
       <DashboardHeader
         onPressHistory={() => navigation.navigate('TransactionHistory')}
-        onPressProfile={() => {
-          touchActivity();
-          navigation.navigate('SahabatProfile');
-        }}
+        onPressProfile={() => navigation.navigate('SahabatProfile')}
         hasUnreadNotifications={hasUnreadNotif}
         onPressNotifications={() => {
           setHasUnreadNotif(false);
@@ -165,7 +159,6 @@ export function DashboardScreen({ navigation }: Props) {
           { paddingBottom: Math.max(insets.bottom, spacing.lg) + 128 },
         ]}
         showsVerticalScrollIndicator={false}
-        onScrollBeginDrag={touchActivity}
         refreshControl={
           <RefreshControl
             refreshing={refreshing}
@@ -188,7 +181,6 @@ export function DashboardScreen({ navigation }: Props) {
           )
         }
         onOpenRewards={() => navigation.navigate('RewardsWallet')}
-        onTouchActivity={touchActivity}
       />
 
       <NotificationsSheet

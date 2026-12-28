@@ -1,7 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   Animated,
-  BackHandler,
   Easing,
   Pressable,
   ScrollView,
@@ -13,35 +12,24 @@ import {
 } from 'react-native';
 import { KeyboardAvoidingView } from 'react-native-keyboard-controller';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { AlertCircle, AlertTriangle, ArrowLeft, Pencil, X } from 'lucide-react-native';
+import { AlertCircle, AlertTriangle, Pencil } from 'lucide-react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { RootStackParamList, TransferDraft } from '@/app/navigation/types';
-import {
-  BrandedLoader,
-  CustomNumpad,
-  MaintenanceBottomSheet,
-  NaraMascot,
-  SheetHandle,
-  SlideToConfirm,
-  SourceAccountPickerModal,
-} from '@/components';
-import { ENV } from '@/config/env';
+import { SheetHandle, SlideToConfirm, SourceAccountPickerModal } from '@/components';
 import { useAccounts } from '@/features/transaksi/hooks/useTransaksiData';
-import { useScreenCaptureGuard } from '@/hooks/useScreenCaptureGuard';
 import type { AccountItem, TransferMethodOption } from '@/services/api/types';
-import { useUiStore } from '@/store/uiStore';
-import { colors, interaction, radius, spacing, typography } from '@/theme';
+import { colors, radius, spacing, typography } from '@/theme';
 import { formatIDR } from '@/utils/formatters';
-import { MAX_TRANSFER_NOTE_LENGTH, PIN_LENGTH } from '@/utils/validators';
+import { createIdempotencyKey } from '@/utils/idempotency';
+import { MAX_TRANSFER_NOTE_LENGTH } from '@/utils/validators';
 import { DraftExpiredSheet } from '../components/DraftExpiredSheet';
-import { usePinSubmission } from '../hooks/usePinSubmission';
+import {
+  TransferConfirmPinStep,
+  TransferSheetHeader,
+} from '../components/TransferConfirmPinStep';
 import { isDraftExpired } from '../utils/draftExpiry';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'TransferConfirm'>;
-
-function createIdempotencyKey(): string {
-  return `idem-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
-}
 
 /**
  * Transfer confirmation as a sheet over the screen it came from (NARA chat or "Isi nominal"):
@@ -143,7 +131,7 @@ export function TransferConfirmScreen({ navigation, route }: Props) {
             <SheetHandle style={styles.handle} />
 
             {step === 'pin' ? (
-              <PinStep
+              <TransferConfirmPinStep
                 draft={effectiveDraft}
                 total={total}
                 idempotencyKey={idempotencyKey}
@@ -166,7 +154,7 @@ export function TransferConfirmScreen({ navigation, route }: Props) {
                 keyboardShouldPersistTaps="handled"
                 showsVerticalScrollIndicator={false}
               >
-                <SheetHeader title={title} onClose={close} />
+                <TransferSheetHeader title={title} onClose={close} />
 
                 <Text style={styles.amount} adjustsFontSizeToFit numberOfLines={1}>
                   {formatIDR(effectiveDraft.amount)}
@@ -346,150 +334,6 @@ export function TransferConfirmScreen({ navigation, route }: Props) {
   );
 }
 
-/** The PIN step inside the same sheet; mounted only while shown, so the capture guard is too. */
-function PinStep({
-  draft,
-  total,
-  idempotencyKey,
-  onBack,
-  onClose,
-  onDone,
-  onMockLockClosed,
-  bottomInset,
-}: {
-  draft: TransferDraft;
-  total: number;
-  idempotencyKey: string;
-  onBack: () => void;
-  onClose: () => void;
-  onDone: Parameters<typeof usePinSubmission>[0]['onDone'];
-  onMockLockClosed: () => void;
-  bottomInset: number;
-}) {
-  // FLAG_SECURE / iOS capture guard, gated by FEATURES.screenCaptureGuard.
-  useScreenCaptureGuard();
-  const openComingSoon = useUiStore((s) => s.openComingSoon);
-  const {
-    pin,
-    errorMsg,
-    lockedMessage,
-    isExpired,
-    isSubmitting,
-    handleDigit,
-    handleBackspace,
-    handleCloseLockedSheet,
-    dismissExpired,
-  } = usePinSubmission({ draft, idempotencyKey, onDone, onMockLockClosed });
-
-  // Android back returns to the confirmation instead of leaving the sheet.
-  useEffect(() => {
-    const sub = BackHandler.addEventListener('hardwareBackPress', () => {
-      if (!isSubmitting) onBack();
-      return true;
-    });
-    return () => sub.remove();
-  }, [isSubmitting, onBack]);
-
-  const { recipient } = draft.inquiry;
-
-  return (
-    <View>
-      <SheetHeader title="Masukkan PIN" onClose={onClose} onBack={onBack} />
-
-      <View style={styles.summary}>
-        {draft.fromChat ? (
-          <NaraMascot variant="head" mood="calm" size={28} />
-        ) : (
-          <View style={styles.initials}>
-            <Text style={styles.initialsText}>{recipient.initials}</Text>
-          </View>
-        )}
-        <Text style={styles.summaryText} numberOfLines={2}>
-          <Text style={styles.toStrong}>{formatIDR(total)}</Text> ke {recipient.accountHolderName},{' '}
-          {recipient.bankName}
-        </Text>
-      </View>
-
-      <View style={styles.dotsRow} accessibilityLabel={`${pin.length} dari ${PIN_LENGTH} digit`}>
-        {Array.from({ length: PIN_LENGTH }).map((_, idx) => (
-          <View
-            key={idx}
-            style={[
-              styles.pinDot,
-              idx < pin.length && styles.pinDotFilled,
-              errorMsg ? styles.pinDotError : null,
-            ]}
-          />
-        ))}
-      </View>
-
-      {errorMsg ? <Text style={styles.errorText}>{errorMsg}</Text> : null}
-      {ENV.USE_MOCK_API ? <Text style={styles.demoHint}>Mode Mock · PIN Demo: 123456</Text> : null}
-
-      <Pressable
-        onPress={() => openComingSoon('Lupa PIN')}
-        style={styles.forgot}
-        accessibilityRole="button"
-        hitSlop={8}
-      >
-        <Text style={styles.link}>Lupa PIN?</Text>
-      </Pressable>
-
-      {/* Edge to edge, down under the home indicator, like the full-screen PIN keypad. */}
-      <View style={[styles.keypad, { paddingBottom: bottomInset }]}>
-        <CustomNumpad onDigit={handleDigit} onBackspace={handleBackspace} showTripleZero={false} />
-      </View>
-
-      <MaintenanceBottomSheet
-        visible={lockedMessage !== null}
-        title="PIN Terblokir Sementara"
-        message={lockedMessage ?? ''}
-        onClose={handleCloseLockedSheet}
-      />
-      <DraftExpiredSheet visible={isExpired} onDismiss={dismissExpired} />
-      <BrandedLoader visible={isSubmitting} variant="overlay" />
-    </View>
-  );
-}
-
-function SheetHeader({
-  title,
-  onClose,
-  onBack,
-}: {
-  title: string;
-  onClose: () => void;
-  onBack?: () => void;
-}) {
-  return (
-    <View style={styles.header}>
-      {onBack ? (
-        <Pressable
-          onPress={onBack}
-          style={styles.headerBtnPlain}
-          accessibilityRole="button"
-          accessibilityLabel="Kembali ke konfirmasi"
-          hitSlop={8}
-        >
-          <ArrowLeft size={22} color={colors.textPrimary} />
-        </Pressable>
-      ) : null}
-      <Text style={styles.headerTitle} accessibilityRole="header">
-        {title}
-      </Text>
-      <Pressable
-        onPress={onClose}
-        style={({ pressed }) => [styles.closeBtn, pressed && interaction.pressed]}
-        accessibilityRole="button"
-        accessibilityLabel="Tutup"
-        hitSlop={8}
-      >
-        <X size={18} color={colors.textPrimary} />
-      </Pressable>
-    </View>
-  );
-}
-
 /** Slides the sheet up once when the route opens (the backdrop fades with the route). */
 function SlideUp({ children }: { children: React.ReactNode }) {
   const [offset] = useState(() => new Animated.Value(SLIDE_DISTANCE));
@@ -527,30 +371,6 @@ const styles = StyleSheet.create({
   handle: {
     alignSelf: 'center',
     marginTop: spacing.sm,
-  },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.md,
-    paddingTop: spacing.md,
-    paddingBottom: spacing.md,
-  },
-  headerBtnPlain: {
-    width: 28,
-    alignItems: 'flex-start',
-  },
-  headerTitle: {
-    ...typography.bodyBold,
-    flex: 1,
-    color: colors.textPrimary,
-  },
-  closeBtn: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: colors.tileGray,
   },
   amount: {
     ...typography.displayAmount,
@@ -699,72 +519,5 @@ const styles = StyleSheet.create({
     fontWeight: '800',
     color: colors.textPrimary,
     fontVariant: ['tabular-nums'],
-  },
-  summary: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.sm,
-    padding: spacing.md,
-    borderRadius: radius.md,
-    backgroundColor: colors.bgSecondary,
-  },
-  initials: {
-    width: 28,
-    height: 28,
-    borderRadius: 14,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: colors.tileBlue,
-  },
-  initialsText: {
-    ...typography.micro,
-    fontWeight: '700',
-    color: colors.textPrimary,
-  },
-  summaryText: {
-    ...typography.caption,
-    flex: 1,
-    color: colors.textPrimary,
-  },
-  dotsRow: {
-    flexDirection: 'row',
-    justifyContent: 'center',
-    gap: spacing.lg,
-    marginTop: spacing.xl,
-  },
-  pinDot: {
-    width: 14,
-    height: 14,
-    borderRadius: 7,
-    borderWidth: 1.5,
-    borderColor: colors.textMuted,
-  },
-  pinDotFilled: {
-    borderColor: colors.textPrimary,
-    backgroundColor: colors.textPrimary,
-  },
-  pinDotError: {
-    borderColor: colors.expenseCoral,
-  },
-  errorText: {
-    ...typography.captionMedium,
-    color: colors.expenseCoral,
-    textAlign: 'center',
-    marginTop: spacing.md,
-  },
-  demoHint: {
-    ...typography.caption,
-    color: colors.textSecondary,
-    textAlign: 'center',
-    marginTop: spacing.sm,
-  },
-  keypad: {
-    marginHorizontal: -spacing.lg,
-    backgroundColor: colors.bgSecondary,
-  },
-  forgot: {
-    alignSelf: 'center',
-    marginTop: spacing.lg,
-    marginBottom: spacing.md,
   },
 });
