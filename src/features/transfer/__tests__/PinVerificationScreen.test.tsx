@@ -91,6 +91,21 @@ describe('PinVerificationScreen', () => {
     expect(screen.getByText('PIN kamu terkunci.')).toBeTruthy();
   });
 
+  it('empties the dots after a wrong PIN so the next one can be typed straight away', async () => {
+    const { props } = setup();
+    await render(<PinVerificationScreen {...props} />);
+    await typePin('111111');
+
+    const { onError } = mockTransfer.mutate.mock.calls[0][1];
+    await act(async () =>
+      onError(new ApiClientError('PIN salah. Sisa 2 percobaan.', 401, 'INVALID_PIN'))
+    );
+    await typePin('123456');
+
+    expect(mockTransfer.mutate).toHaveBeenCalledTimes(2);
+    expect(mockTransfer.mutate.mock.calls[1][0]).toMatchObject({ payload: { pin: '123456' } });
+  });
+
   it('replaces the PIN screen with the receipt after success', async () => {
     const { navigation, props } = setup();
     await render(<PinVerificationScreen {...props} />);

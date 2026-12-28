@@ -69,4 +69,6 @@ export const BALANCE_AFFECTED_KEYS = [
   queryKeys.insights.categoryTxAll,
   queryKeys.history.all,
   queryKeys.assistant.rewards,
+  queryKeys.assistant.wrappedAll,
+  queryKeys.insights.highlight,
 ] as const;
